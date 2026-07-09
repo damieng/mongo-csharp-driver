@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -47,7 +46,7 @@ namespace MongoDB.Bson.Serialization
         {
             if (node == null)
             {
-                return node;
+                return node!;
             }
             switch (node.NodeType)
             {
@@ -121,7 +120,7 @@ namespace MongoDB.Bson.Serialization
         /// <returns>The Expression list (possibly modified).</returns>
         protected ReadOnlyCollection<Expression> Visit(ReadOnlyCollection<Expression> nodes)
         {
-            List<Expression> list = null;
+            List<Expression> list = null!;
             for (int i = 0, n = nodes.Count; i < n; i++)
             {
                 Expression node = this.Visit(nodes[i]);
@@ -155,7 +154,7 @@ namespace MongoDB.Bson.Serialization
         {
             Expression left = this.Visit(node.Left);
             Expression right = this.Visit(node.Right);
-            Expression conversion = this.Visit(node.Conversion);
+            Expression conversion = this.Visit(node.Conversion!);
             if (left != node.Left || right != node.Right || conversion != node.Conversion)
             {
                 if (node.NodeType == ExpressionType.Coalesce && node.Conversion != null)
@@ -223,7 +222,7 @@ namespace MongoDB.Bson.Serialization
         protected virtual IEnumerable<ElementInit> VisitElementInitList(
             ReadOnlyCollection<ElementInit> nodes)
         {
-            List<ElementInit> list = null;
+            List<ElementInit> list = null!;
             for (int i = 0, n = nodes.Count; i < n; i++)
             {
                 ElementInit node = this.VisitElementInit(nodes[i]);
@@ -305,7 +304,7 @@ namespace MongoDB.Bson.Serialization
         /// <returns>The MemberExpression (possibly modified).</returns>
         protected virtual Expression VisitMember(MemberExpression node)
         {
-            Expression exp = this.Visit(node.Expression);
+            Expression exp = this.Visit(node.Expression!);
             if (exp != node.Expression)
             {
                 return Expression.MakeMemberAccess(exp, node.Member);
@@ -358,7 +357,7 @@ namespace MongoDB.Bson.Serialization
         /// <returns>The MemberBinding list (possibly modified).</returns>
         protected virtual IEnumerable<MemberBinding> VisitMemberBindingList(ReadOnlyCollection<MemberBinding> nodes)
         {
-            List<MemberBinding> list = null;
+            List<MemberBinding> list = null!;
             for (int i = 0, n = nodes.Count; i < n; i++)
             {
                 MemberBinding node = this.VisitMemberBinding(nodes[i]);
@@ -436,7 +435,7 @@ namespace MongoDB.Bson.Serialization
         /// <returns>The MethodCallExpression (possibly modified).</returns>
         protected virtual Expression VisitMethodCall(MethodCallExpression node)
         {
-            Expression obj = this.Visit(node.Object);
+            Expression obj = this.Visit(node.Object!);
             IEnumerable<Expression> args = this.Visit(node.Arguments);
             if (obj != node.Object || args != node.Arguments)
             {
@@ -457,11 +456,11 @@ namespace MongoDB.Bson.Serialization
             {
                 if (node.Members != null)
                 {
-                    return Expression.New(node.Constructor, args, node.Members);
+                    return Expression.New(node.Constructor!, args, node.Members);
                 }
                 else
                 {
-                    return Expression.New(node.Constructor, args);
+                    return Expression.New(node.Constructor!, args);
                 }
             }
             return node;
@@ -479,11 +478,11 @@ namespace MongoDB.Bson.Serialization
             {
                 if (node.NodeType == ExpressionType.NewArrayInit)
                 {
-                    return Expression.NewArrayInit(node.Type.GetElementType(), exprs);
+                    return Expression.NewArrayInit(node.Type.GetElementType()!, exprs);
                 }
                 else
                 {
-                    return Expression.NewArrayBounds(node.Type.GetElementType(), exprs);
+                    return Expression.NewArrayBounds(node.Type.GetElementType()!, exprs);
                 }
             }
             return node;

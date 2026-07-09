@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -51,7 +50,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             if (match.Success)
             {
                 IPAddress address;
-                if (IPAddress.TryParse(match.Groups["address"].Value, out address))
+                if (IPAddress.TryParse(match.Groups["address"].Value, out address!))
                 {
                     int port;
                     if (int.TryParse(match.Groups["port"].Value, out port))

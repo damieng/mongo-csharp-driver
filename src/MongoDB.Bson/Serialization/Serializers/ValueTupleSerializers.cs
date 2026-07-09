@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -35,7 +34,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             var itemSerializersArray = itemSerializers.ToArray();
             var valueTupleSerializerType = CreateValueTupleSerializerType(itemSerializersArray);
-            return (IBsonSerializer)Activator.CreateInstance(valueTupleSerializerType, itemSerializersArray);
+            return (IBsonSerializer)Activator.CreateInstance(valueTupleSerializerType, itemSerializersArray)!;
 
             static Type CreateValueTupleSerializerType(IBsonSerializer[] itemSerializersArray)
             {
@@ -115,7 +114,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             var reader = context.Reader;
 
-            T1 item1 = default;
+            T1 item1 = default!;
             switch (reader.GetCurrentBsonType())
             {
                 case BsonType.Array:
@@ -142,11 +141,11 @@ namespace MongoDB.Bson.Serialization.Serializers
                     throw new BsonSerializationException($"Cannot deserialize a ValueTuple when BsonType is: {reader.CurrentBsonType}.");
             }
 
-            return new ValueTuple<T1>(item1);
+            return new ValueTuple<T1>(item1!);
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -243,8 +242,8 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             var reader = context.Reader;
 
-            T1 item1 = default;
-            T2 item2 = default;
+            T1 item1 = default!;
+            T2 item2 = default!;
             switch (reader.GetCurrentBsonType())
             {
                 case BsonType.Array:
@@ -273,11 +272,11 @@ namespace MongoDB.Bson.Serialization.Serializers
                     throw new BsonSerializationException($"Cannot deserialize a ValueTuple when BsonType is: {reader.CurrentBsonType}.");
             }
 
-            return new ValueTuple<T1, T2>(item1, item2);
+            return new ValueTuple<T1, T2>(item1!, item2!);
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -389,9 +388,9 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             var reader = context.Reader;
 
-            T1 item1 = default;
-            T2 item2 = default;
-            T3 item3 = default;
+            T1 item1 = default!;
+            T2 item2 = default!;
+            T3 item3 = default!;
             switch (reader.GetCurrentBsonType())
             {
                 case BsonType.Array:
@@ -422,11 +421,11 @@ namespace MongoDB.Bson.Serialization.Serializers
                     throw new BsonSerializationException($"Cannot deserialize a ValueTuple when BsonType is: {reader.CurrentBsonType}.");
             }
 
-            return new ValueTuple<T1, T2, T3>(item1, item2, item3);
+            return new ValueTuple<T1, T2, T3>(item1!, item2!, item3!);
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -553,10 +552,10 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             var reader = context.Reader;
 
-            T1 item1 = default;
-            T2 item2 = default;
-            T3 item3 = default;
-            T4 item4 = default;
+            T1 item1 = default!;
+            T2 item2 = default!;
+            T3 item3 = default!;
+            T4 item4 = default!;
             switch (reader.GetCurrentBsonType())
             {
                 case BsonType.Array:
@@ -589,11 +588,11 @@ namespace MongoDB.Bson.Serialization.Serializers
                     throw new BsonSerializationException($"Cannot deserialize a ValueTuple when BsonType is: {reader.CurrentBsonType}.");
             }
 
-            return new ValueTuple<T1, T2, T3, T4>(item1, item2, item3, item4);
+            return new ValueTuple<T1, T2, T3, T4>(item1!, item2!, item3!, item4!);
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -735,11 +734,11 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             var reader = context.Reader;
 
-            T1 item1 = default;
-            T2 item2 = default;
-            T3 item3 = default;
-            T4 item4 = default;
-            T5 item5 = default;
+            T1 item1 = default!;
+            T2 item2 = default!;
+            T3 item3 = default!;
+            T4 item4 = default!;
+            T5 item5 = default!;
             switch (reader.GetCurrentBsonType())
             {
                 case BsonType.Array:
@@ -774,11 +773,11 @@ namespace MongoDB.Bson.Serialization.Serializers
                     throw new BsonSerializationException($"Cannot deserialize a ValueTuple when BsonType is: {reader.CurrentBsonType}.");
             }
 
-            return new ValueTuple<T1, T2, T3, T4, T5>(item1, item2, item3, item4, item5);
+            return new ValueTuple<T1, T2, T3, T4, T5>(item1!, item2!, item3!, item4!, item5!);
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -935,12 +934,12 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             var reader = context.Reader;
 
-            T1 item1 = default;
-            T2 item2 = default;
-            T3 item3 = default;
-            T4 item4 = default;
-            T5 item5 = default;
-            T6 item6 = default;
+            T1 item1 = default!;
+            T2 item2 = default!;
+            T3 item3 = default!;
+            T4 item4 = default!;
+            T5 item5 = default!;
+            T6 item6 = default!;
             switch (reader.GetCurrentBsonType())
             {
                 case BsonType.Array:
@@ -977,11 +976,11 @@ namespace MongoDB.Bson.Serialization.Serializers
                     throw new BsonSerializationException($"Cannot deserialize a ValueTuple when BsonType is: {reader.CurrentBsonType}.");
             }
 
-            return new ValueTuple<T1, T2, T3, T4, T5, T6>(item1, item2, item3, item4, item5, item6);
+            return new ValueTuple<T1, T2, T3, T4, T5, T6>(item1!, item2!, item3!, item4!, item5!, item6!);
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -1153,13 +1152,13 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             var reader = context.Reader;
 
-            T1 item1 = default;
-            T2 item2 = default;
-            T3 item3 = default;
-            T4 item4 = default;
-            T5 item5 = default;
-            T6 item6 = default;
-            T7 item7 = default;
+            T1 item1 = default!;
+            T2 item2 = default!;
+            T3 item3 = default!;
+            T4 item4 = default!;
+            T5 item5 = default!;
+            T6 item6 = default!;
+            T7 item7 = default!;
             switch (reader.GetCurrentBsonType())
             {
                 case BsonType.Array:
@@ -1198,11 +1197,11 @@ namespace MongoDB.Bson.Serialization.Serializers
                     throw new BsonSerializationException($"Cannot deserialize a ValueTuple when BsonType is: {reader.CurrentBsonType}.");
             }
 
-            return new ValueTuple<T1, T2, T3, T4, T5, T6, T7>(item1, item2, item3, item4, item5, item6, item7);
+            return new ValueTuple<T1, T2, T3, T4, T5, T6, T7>(item1!, item2!, item3!, item4!, item5!, item6!, item7!);
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -1390,13 +1389,13 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             var reader = context.Reader;
 
-            T1 item1 = default;
-            T2 item2 = default;
-            T3 item3 = default;
-            T4 item4 = default;
-            T5 item5 = default;
-            T6 item6 = default;
-            T7 item7 = default;
+            T1 item1 = default!;
+            T2 item2 = default!;
+            T3 item3 = default!;
+            T4 item4 = default!;
+            T5 item5 = default!;
+            T6 item6 = default!;
+            T7 item7 = default!;
             TRest rest = default;
             switch (reader.GetCurrentBsonType())
             {
@@ -1438,11 +1437,11 @@ namespace MongoDB.Bson.Serialization.Serializers
                     throw new BsonSerializationException($"Cannot deserialize a ValueTuple when BsonType is: {reader.CurrentBsonType}.");
             }
 
-            return new ValueTuple<T1, T2, T3, T4, T5, T6, T7, TRest>(item1, item2, item3, item4, item5, item6, item7, rest);
+            return new ValueTuple<T1, T2, T3, T4, T5, T6, T7, TRest>(item1!, item2!, item3!, item4!, item5!, item6!, item7!, rest);
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }

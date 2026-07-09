@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -45,10 +44,10 @@ namespace MongoDB.Bson.Serialization
                 var classMap = BsonClassMap.LookupClassMap(type);
                 var classMapSerializerDefinition = typeof(BsonClassMapSerializer<>);
                 var classMapSerializerType = classMapSerializerDefinition.MakeGenericType(type);
-                return (IBsonSerializer)Activator.CreateInstance(classMapSerializerType, classMap);
+                return (IBsonSerializer)Activator.CreateInstance(classMapSerializerType, classMap)!;
             }
 
-            return null;
+            return null!;
         }
     }
 }

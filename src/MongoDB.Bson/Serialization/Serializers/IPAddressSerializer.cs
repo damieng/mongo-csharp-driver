@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -47,7 +46,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
             var stringValue = bsonReader.ReadString();
             IPAddress address;
-            if (IPAddress.TryParse(stringValue, out address))
+            if (IPAddress.TryParse(stringValue, out address!))
             {
                 return address;
             }

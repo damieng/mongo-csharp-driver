@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -88,7 +87,7 @@ namespace MongoDB.Bson.Serialization
             if (bsonReader.GetCurrentBsonType() == BsonType.Null)
             {
                 bsonReader.ReadNull();
-                return default(TClass);
+                return default(TClass)!;
             }
 
             var discriminatorConvention = _classMap.GetDiscriminatorConvention();
@@ -121,12 +120,12 @@ namespace MongoDB.Bson.Serialization
                 throw new FormatException(message);
             }
 
-            Dictionary<string, object> values = null;
+            Dictionary<string, object> values = null!;
             // Important for struct support:
             // should use object variable here, so created value should be boxed right away!
-            object document = null;
+            object document = null!;
 
-            ISupportInitialize supportsInitialization = null;
+            ISupportInitialize supportsInitialization = null!;
             if (_classMap.HasCreatorMaps)
             {
                 // for creator-based deserialization we first gather the values in a dictionary and then call a matching creator
@@ -142,7 +141,7 @@ namespace MongoDB.Bson.Serialization
                     throw new BsonSerializationException($"{nameof(BsonClassMap)} did not provide an instance of {typeof(TClass).Name}.");
                 }
 
-                supportsInitialization = document as ISupportInitialize;
+                supportsInitialization = (document as ISupportInitialize)!;
                 if (supportsInitialization != null)
                 {
                     supportsInitialization.BeginInit();
@@ -184,7 +183,7 @@ namespace MongoDB.Bson.Serialization
                         else
                         {
                             var value = DeserializeMemberValue(context, memberMap);
-                            values[elementName] = value;
+                            values![elementName] = value;
                         }
                     }
                     else
@@ -195,7 +194,7 @@ namespace MongoDB.Bson.Serialization
                         }
                         else
                         {
-                            DeserializeExtraElementValue(context, values, elementName, memberMap);
+                            DeserializeExtraElementValue(context, values!, elementName, memberMap);
                         }
                     }
 
@@ -225,7 +224,7 @@ namespace MongoDB.Bson.Serialization
                         }
                         else
                         {
-                            DeserializeExtraElementValue(context, values, elementName, extraElementsMemberMap);
+                            DeserializeExtraElementValue(context, values!, elementName, extraElementsMemberMap);
                         }
                         bitArray.SetMemberIndex(extraElementsMemberMapIndex);
                     }
@@ -275,7 +274,7 @@ namespace MongoDB.Bson.Serialization
                     }
                     else if (memberMap.IsDefaultValueSpecified && !memberMap.IsReadOnly)
                     {
-                        values[memberMap.ElementName] = memberMap.DefaultValue;
+                        values![memberMap.ElementName] = memberMap.DefaultValue;
                     }
                 }
             }
@@ -289,11 +288,11 @@ namespace MongoDB.Bson.Serialization
                 return (TClass)document;
             }
 
-            return CreateInstanceUsingCreator(values);
+            return CreateInstanceUsingCreator(values!);
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -329,9 +328,9 @@ namespace MongoDB.Bson.Serialization
                 return true;
             }
 
-            id = null;
-            idNominalType = null;
-            idGenerator = null;
+            id = null!;
+            idNominalType = null!;
+            idGenerator = null!;
             return false;
         }
 
@@ -357,7 +356,7 @@ namespace MongoDB.Bson.Serialization
                 }
             }
 
-            serializationInfo = null;
+            serializationInfo = null!;
             return false;
         }
 
@@ -495,13 +494,13 @@ namespace MongoDB.Bson.Serialization
                     }
                     else
                     {
-                        extraElements = (IDictionary<string, object>)Activator.CreateInstance(extraElementsMemberMap.MemberType);
+                        extraElements = (IDictionary<string, object>)Activator.CreateInstance(extraElementsMemberMap.MemberType)!;
                     }
-                    extraElementsMemberMap.Setter(obj, extraElements);
+                    extraElementsMemberMap.Setter(obj, extraElements!);
                 }
 
                 var bsonValue = BsonValueSerializer.Instance.Deserialize(context);
-                extraElements[elementName] = BsonTypeMapper.MapToDotNetValue(bsonValue);
+                extraElements[elementName] = BsonTypeMapper.MapToDotNetValue(bsonValue)!;
             }
         }
 
@@ -515,7 +514,7 @@ namespace MongoDB.Bson.Serialization
             {
                 BsonDocument extraElements;
                 object obj;
-                if (values.TryGetValue(extraElementsMemberMap.ElementName, out obj))
+                if (values.TryGetValue(extraElementsMemberMap.ElementName, out obj!))
                 {
                     extraElements = (BsonDocument)obj;
                 }
@@ -532,7 +531,7 @@ namespace MongoDB.Bson.Serialization
             {
                 IDictionary<string, object> extraElements;
                 object obj;
-                if (values.TryGetValue(extraElementsMemberMap.ElementName, out obj))
+                if (values.TryGetValue(extraElementsMemberMap.ElementName, out obj!))
                 {
                     extraElements = (IDictionary<string, object>)obj;
                 }
@@ -544,13 +543,13 @@ namespace MongoDB.Bson.Serialization
                     }
                     else
                     {
-                        extraElements = (IDictionary<string, object>)Activator.CreateInstance(extraElementsMemberMap.MemberType);
+                        extraElements = (IDictionary<string, object>)Activator.CreateInstance(extraElementsMemberMap.MemberType)!;
                     }
-                    values.Add(extraElementsMemberMap.ElementName, extraElements);
+                    values.Add(extraElementsMemberMap.ElementName, extraElements!);
                 }
 
                 var bsonValue = BsonValueSerializer.Instance.Deserialize(context);
-                extraElements[elementName] = BsonTypeMapper.MapToDotNetValue(bsonValue);
+                extraElements[elementName] = BsonTypeMapper.MapToDotNetValue(bsonValue)!;
             }
         }
 
@@ -578,12 +577,12 @@ namespace MongoDB.Bson.Serialization
             var idMemberMap = _classMap.IdMemberMap;
             if (idMemberMap != null && args.SerializeIdFirst)
             {
-                SerializeMember(context, document, idMemberMap);
+                SerializeMember(context, document!, idMemberMap);
             }
 
             if (ShouldSerializeDiscriminator(args.NominalType))
             {
-                SerializeDiscriminator(context, args.NominalType, document);
+                SerializeDiscriminator(context, args.NominalType, document!);
             }
 
             for (var i = 0; i < _classMap.AllMemberMaps.Count; i++)
@@ -591,7 +590,7 @@ namespace MongoDB.Bson.Serialization
                 var memberMap = _classMap.AllMemberMaps[i];
                 if (memberMap != idMemberMap || !args.SerializeIdFirst)
                 {
-                    SerializeMember(context, document, memberMap);
+                    SerializeMember(context, document!, memberMap);
                 }
             }
 
@@ -691,16 +690,16 @@ namespace MongoDB.Bson.Serialization
         {
             internal ref struct MembersBitArray()
             {
-                private readonly ArrayPool<uint> _arrayPool;
+                private readonly ArrayPool<uint>? _arrayPool;
                 private readonly Span<uint> _bitArray;
-                private readonly uint[] _rentedBuffer;
+                private readonly uint[]? _rentedBuffer;
                 private bool _isDisposed = false;
 
                 public MembersBitArray(Span<uint> bitArray) : this()
                 {
-                    _arrayPool = null;
+                    _arrayPool = null!;
                     _bitArray = bitArray;
-                    _rentedBuffer = null;
+                    _rentedBuffer = null!;
 
                     _bitArray.Clear();
                 }
@@ -715,7 +714,7 @@ namespace MongoDB.Bson.Serialization
                 }
 
                 public Span<uint> Span => _bitArray;
-                public ArrayPool<uint> ArrayPool => _arrayPool;
+                public ArrayPool<uint> ArrayPool => _arrayPool!;
 
                 public void SetMemberIndex(int memberMapIndex) =>
                     _bitArray[memberMapIndex >> 5] |= 1U << (memberMapIndex & 31);
@@ -727,7 +726,7 @@ namespace MongoDB.Bson.Serialization
 
                     if (_rentedBuffer != null)
                     {
-                        _arrayPool.Return(_rentedBuffer);
+                        _arrayPool!.Return(_rentedBuffer);
                     }
                     _isDisposed = true;
                 }

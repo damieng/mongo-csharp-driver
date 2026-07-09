@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -169,7 +168,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 var value = (TValue)noArgumentConstructorInfo.Invoke(null);
                 foreach (var item in (IEnumerable<TItem>)accumulator)
                 {
-                    addMethodInfo.Invoke(value, new object[] { item });
+                    addMethodInfo.Invoke(value, new object[] { item !});
                 }
                 return value;
             }
@@ -197,7 +196,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     return constructorInfo;
                 }
             }
-            return null;
+            return null!;
         }
 
         // explicit interface implementations

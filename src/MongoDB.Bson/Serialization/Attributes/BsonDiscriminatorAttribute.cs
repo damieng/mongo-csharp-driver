@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -25,7 +24,7 @@ namespace MongoDB.Bson.Serialization.Attributes
     public class BsonDiscriminatorAttribute : Attribute, IBsonClassMapAttribute
     {
         // private fields
-        private string _discriminator;
+        private string? _discriminator;
         private bool _required;
         private bool _rootClass;
 
@@ -52,7 +51,7 @@ namespace MongoDB.Bson.Serialization.Attributes
         /// </summary>
         public string Discriminator
         {
-            get { return _discriminator; }
+            get { return _discriminator!; }
         }
 
         /// <summary>

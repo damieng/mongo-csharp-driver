@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -88,7 +87,7 @@ namespace MongoDB.Bson.Serialization.Conventions
             }
 
             IBsonSerializer Reconfigure(IBsonSerializer s)
-                => s.ValueType.IsEnum ? (s as IRepresentationConfigurable)?.WithRepresentation(_representation) : null;
+                => (s.ValueType.IsEnum ? (s as IRepresentationConfigurable)?.WithRepresentation(_representation) : null)!;
 
             bool CouldApply(Type type)
             {
@@ -104,7 +103,7 @@ namespace MongoDB.Bson.Serialization.Conventions
 
                     return t.IsEnum ||
                            t.IsNullableEnum() ||
-                           (t.IsArray && CouldApplyCore(t.GetElementType())) || // This is covered by IEnumerable<T>, but it's a good short-circuit
+                           (t.IsArray && CouldApplyCore(t.GetElementType()!)) || // This is covered by IEnumerable<T>, but it's a good short-circuit
                            t.GetInterfaces().Prepend(t).Any(
                                i =>
                                    i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>) && CouldApplyCore(i.GetGenericArguments()[0]) || // IEnumerable<T>

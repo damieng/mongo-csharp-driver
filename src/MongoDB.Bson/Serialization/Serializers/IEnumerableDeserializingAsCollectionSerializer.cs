@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -103,7 +102,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             if (reader.GetCurrentBsonType() == BsonType.Null)
             {
                 reader.ReadNull();
-                return null;
+                return null!;
             }
             else
             {
@@ -121,7 +120,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -165,7 +164,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         public bool TryGetItemSerializationInfo(out BsonSerializationInfo serializationInfo)
         {
             var itemSerializer = _lazyItemSerializer.Value;
-            serializationInfo = new BsonSerializationInfo(null, itemSerializer, itemSerializer.ValueType);
+            serializationInfo = new BsonSerializationInfo(null!, itemSerializer, itemSerializer.ValueType);
             return true;
         }
 

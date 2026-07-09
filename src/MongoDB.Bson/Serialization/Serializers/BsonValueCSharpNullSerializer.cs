@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -52,21 +51,21 @@ namespace MongoDB.Bson.Serialization.Serializers
             if (bsonType == BsonType.Document && IsCSharpNullRepresentation(bsonReader))
             {
                 // if IsCSharpNullRepresentation returns true it will have consumed the document representing C# null
-                return null;
+                return null!;
             }
 
             // handle BSON null for backward compatibility with existing data (new data would have _csharpnull)
             if (bsonType == BsonType.Null && (args.NominalType != typeof(BsonValue) && args.NominalType != typeof(BsonNull)))
             {
                 bsonReader.ReadNull();
-                return null;
+                return null!;
             }
 
             return _wrappedSerializer.Deserialize(context);
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }

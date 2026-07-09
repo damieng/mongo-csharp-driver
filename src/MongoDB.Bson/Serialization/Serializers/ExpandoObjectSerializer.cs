@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -78,7 +77,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <param name="value">The value.</param>
         protected override void SetValueForMember(ExpandoObject document, string memberName, object value)
         {
-            ((IDictionary<string, object>)document)[memberName] = value;
+            ((IDictionary<string, object?>)document)[memberName] = value;
         }
 
         /// <summary>
@@ -90,7 +89,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <returns><c>true</c> if the member should be serialized; otherwise <c>false</c>.</returns>
         protected override bool TryGetValueForMember(ExpandoObject value, string memberName, out object memberValue)
         {
-            return ((IDictionary<string, object>)value).TryGetValue(memberName, out memberValue);
+            return ((IDictionary<string, object?>)value).TryGetValue(memberName, out memberValue!);
         }
     }
 }

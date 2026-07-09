@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -20,6 +19,6 @@ namespace MongoDB.Bson.Serialization
 {
     internal interface ICreatorSelector
     {
-        BsonCreatorMap SelectCreator(BsonClassMap classMap, Dictionary<string, object> values);
+        BsonCreatorMap? SelectCreator(BsonClassMap classMap, Dictionary<string, object> values);
     }
 }

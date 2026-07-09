@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -56,16 +55,16 @@ namespace MongoDB.Bson.Serialization.Conventions
                 var attributePacks = new List<IConventionPack>();
                 foreach (var container in __conventionPacks)
                 {
-                    if (container.Filter(type))
+                    if (container.Filter!(type))
                     {
 
                         if (container.Name == "__attributes__")
                         {
-                            attributePacks.Add(container.Pack);
+                            attributePacks.Add(container.Pack!);
                         }
                         else
                         {
-                            pack.Append(container.Pack);
+                            pack.Append(container.Pack!);
                         }
                     }
                 }
@@ -136,9 +135,9 @@ namespace MongoDB.Bson.Serialization.Conventions
         // private class
         private class ConventionPackContainer
         {
-            public Func<Type, bool> Filter;
-            public string Name;
-            public IConventionPack Pack;
+            public Func<Type, bool>? Filter;
+            public string? Name;
+            public IConventionPack? Pack;
         }
     }
 }

@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -77,7 +76,7 @@ namespace MongoDB.Bson.Serialization.Conventions
             {
                 return argument;
             }
-            return null;
+            return null!;
         }
 
         private Type GetMemberType(MemberInfo memberInfo)
@@ -112,19 +111,19 @@ namespace MongoDB.Bson.Serialization.Conventions
                 return methodInfo.GetParameters();
             }
 
-            return null;
+            return null!;
         }
 
         private MemberInfo Match(Type classType, MemberTypes memberType, BindingFlags visibility, ParameterInfo parameter)
         {
             var classTypeInfo = classType.GetTypeInfo();
             var bindingAttr = BindingFlags.IgnoreCase | BindingFlags.Instance;
-            var memberInfos = classTypeInfo.GetMember(parameter.Name, memberType, bindingAttr | visibility);
+            var memberInfos = classTypeInfo.GetMember(parameter.Name!, memberType, bindingAttr | visibility);
             if (memberInfos.Length == 1 && GetMemberType(memberInfos[0]) == parameter.ParameterType)
             {
                 return memberInfos[0];
             }
-            return null;
+            return null!;
         }
     }
 }

@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -46,8 +45,8 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             var classMapDefinition = typeof(BsonClassMap<>);
             var classMapType = classMapDefinition.MakeGenericType(typeof(TInterface));
-            var classMap = (BsonClassMap)Activator.CreateInstance(classMapType);
-            classMap.AutoMap();
+            var classMap = (BsonClassMap)Activator.CreateInstance(classMapType)!;
+            classMap!.AutoMap();
             classMap.SetDiscriminatorConvention(BsonSerializer.LookupDiscriminatorConvention(typeof(TInterface)));
             classMap.Freeze();
             return new BsonClassMapSerializer<TInterface>(classMap);
@@ -65,7 +64,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// Initializes a new instance of the <see cref="DiscriminatedInterfaceSerializer{TInterface}" /> class.
         /// </summary>
         public DiscriminatedInterfaceSerializer()
-            : this(discriminatorConvention: null)
+            : this(discriminatorConvention: null!)
         {
         }
 
@@ -76,7 +75,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <exception cref="System.ArgumentException">interfaceType</exception>
         /// <exception cref="System.ArgumentNullException">interfaceType</exception>
         public DiscriminatedInterfaceSerializer(IDiscriminatorConvention discriminatorConvention)
-            : this(discriminatorConvention, CreateInterfaceSerializer(), objectSerializer: null)
+            : this(discriminatorConvention, CreateInterfaceSerializer(), objectSerializer: null!)
         {
         }
 
@@ -88,7 +87,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <exception cref="System.ArgumentException">interfaceType</exception>
         /// <exception cref="System.ArgumentNullException">interfaceType</exception>
         public DiscriminatedInterfaceSerializer(IDiscriminatorConvention discriminatorConvention, IBsonSerializer<TInterface> interfaceSerializer)
-            : this(discriminatorConvention, interfaceSerializer, objectSerializer: null)
+            : this(discriminatorConvention, interfaceSerializer, objectSerializer: null!)
         {
         }
 
@@ -155,7 +154,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             if (bsonReader.GetCurrentBsonType() == BsonType.Null)
             {
                 bsonReader.ReadNull();
-                return default(TInterface);
+                return default(TInterface)!;
             }
             else
             {
@@ -172,7 +171,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -215,7 +214,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 return documentSerializer.TryGetMemberSerializationInfo(memberName, out serializationInfo);
             }
 
-            serializationInfo = null;
+            serializationInfo = null!;
             return false;
         }
     }

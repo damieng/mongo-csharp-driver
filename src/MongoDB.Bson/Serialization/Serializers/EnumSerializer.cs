@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -109,7 +108,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -294,7 +293,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             }
 
             var enumSerializerType = typeof(EnumSerializer<>).MakeGenericType(valueType);
-            return (IBsonSerializer)Activator.CreateInstance(enumSerializerType);
+            return (IBsonSerializer)Activator.CreateInstance(enumSerializerType)!;
         }
     }
 }

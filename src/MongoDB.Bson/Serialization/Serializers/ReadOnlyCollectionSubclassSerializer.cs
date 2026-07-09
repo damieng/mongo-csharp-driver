@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -71,7 +70,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         protected override TValue FinalizeResult(object accumulator)
         {
             // the subclass must have a constructor that takes an IList<T> to wrap
-            return (TValue)Activator.CreateInstance(typeof(TValue), accumulator);
+            return (TValue)Activator.CreateInstance(typeof(TValue), accumulator)!;
         }
     }
 }

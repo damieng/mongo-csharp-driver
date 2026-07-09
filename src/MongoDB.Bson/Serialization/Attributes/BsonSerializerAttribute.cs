@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -26,7 +25,7 @@ namespace MongoDB.Bson.Serialization.Attributes
     public class BsonSerializerAttribute : Attribute, IBsonMemberMapAttribute
     {
         // private fields
-        private Type _serializerType;
+        private Type? _serializerType;
 
         // constructors
         /// <summary>
@@ -51,7 +50,7 @@ namespace MongoDB.Bson.Serialization.Attributes
         /// </summary>
         public Type SerializerType
         {
-            get { return _serializerType; }
+            get { return _serializerType!; }
             set { _serializerType = value; }
         }
 
@@ -80,7 +79,7 @@ namespace MongoDB.Bson.Serialization.Attributes
                 throw new InvalidOperationException(message);
             }
 
-            var serializerTypeInfo = _serializerType.GetTypeInfo();
+            var serializerTypeInfo = _serializerType!.GetTypeInfo();
             if (serializerTypeInfo.ContainsGenericParameters && !typeInfo.IsGenericType)
             {
                 var message = "Cannot create a serializer because the serializer type is an open generic type and the type to serialize is not generic.";
@@ -90,12 +89,12 @@ namespace MongoDB.Bson.Serialization.Attributes
             if (serializerTypeInfo.ContainsGenericParameters)
             {
                 var genericArguments = typeInfo.GetGenericArguments();
-                var closedSerializerType = _serializerType.MakeGenericType(genericArguments);
-                return (IBsonSerializer)Activator.CreateInstance(closedSerializerType);
+                var closedSerializerType = _serializerType!.MakeGenericType(genericArguments);
+                return (IBsonSerializer)Activator.CreateInstance(closedSerializerType)!;
             }
             else
             {
-                return (IBsonSerializer)Activator.CreateInstance(_serializerType);
+                return (IBsonSerializer)Activator.CreateInstance(_serializerType!)!;
             }
         }
     }

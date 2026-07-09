@@ -96,8 +96,8 @@ namespace MongoDB.Bson
             {
                 using (var bsonWriter = new BsonBinaryWriter(memoryStream, writerSettings ?? BsonBinaryWriterSettings.Defaults))
                 {
-                    var context = BsonSerializationContext.CreateRoot(bsonWriter, configurator);
-                    serializer.Serialize(context, args, obj);
+                    var context = BsonSerializationContext.CreateRoot(bsonWriter, configurator!);
+                    serializer.Serialize(context, args, obj!);
                 }
                 return memoryStream.ToArray();
             }
@@ -197,7 +197,7 @@ namespace MongoDB.Bson
             var document = new BsonDocument();
             using var bsonWriter = new BsonDocumentWriter(document, bsonDocumentWriterSettings);
 
-            var context = BsonSerializationContext.CreateRoot(bsonWriter, configurator);
+            var context = BsonSerializationContext.CreateRoot(bsonWriter, configurator!);
             serializer.Serialize(context, args, obj);
 
             return document;
@@ -268,8 +268,8 @@ namespace MongoDB.Bson
             {
                 using (var bsonWriter = new JsonWriter(stringWriter, writerSettings ?? JsonWriterSettings.Defaults))
                 {
-                    var context = BsonSerializationContext.CreateRoot(bsonWriter, configurator);
-                    serializer.Serialize(context, args, obj);
+                    var context = BsonSerializationContext.CreateRoot(bsonWriter, configurator!);
+                    serializer.Serialize(context, args, obj!);
                 }
                 return stringWriter.ToString();
             }

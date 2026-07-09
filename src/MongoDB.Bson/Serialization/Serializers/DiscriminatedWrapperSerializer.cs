@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -77,7 +76,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             var actualType = _discriminatorConvention.GetActualType(bsonReader, nominalType);
             var serializer = BsonSerializer.LookupSerializer(actualType);
 
-            TValue value = default(TValue);
+            TValue value = default(TValue)!;
             _helper.DeserializeMembers(context, (elementName, flag) =>
             {
                 switch (flag)
@@ -92,11 +91,11 @@ namespace MongoDB.Bson.Serialization.Serializers
                 }
             });
 
-            return value;
+            return value!;
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -145,7 +144,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             var bsonWriter = context.Writer;
             var nominalType = args.NominalType;
-            var actualType = value.GetType();
+            var actualType = value!.GetType();
             var discriminator = _discriminatorConvention.GetDiscriminator(nominalType, actualType);
 
             bsonWriter.WriteStartDocument();

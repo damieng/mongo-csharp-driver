@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -86,7 +85,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
         // public methods
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -120,7 +119,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
                 case BsonType.Document:
                     int length = 0;
-                    byte[] bytes = null;
+                    byte[] bytes = null!;
                     _helper.DeserializeMembers(context, (elementName, flag) =>
                     {
                         switch (flag)
@@ -129,7 +128,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                             case Flags.Bytes: bytes = bsonReader.ReadBytes(); break;
                         }
                     });
-                    bitArray = new BitArray(bytes);
+                    bitArray = new BitArray(bytes!);
                     bitArray.Length = length;
                     return bitArray;
 

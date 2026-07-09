@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -110,7 +109,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         public bool TryGetItemSerializationInfo(out BsonSerializationInfo serializationInfo)
         {
             serializationInfo = new BsonSerializationInfo(
-                null,
+                null!,
                 BsonValueSerializer.Instance,
                 typeof(BsonValue));
             return true;

@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -48,7 +47,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             var itemSerializersArray = itemSerializers.ToArray();
             var tupleSerializerType = CreateTupleSerializerType(itemSerializersArray);
-            return (IBsonSerializer)Activator.CreateInstance(tupleSerializerType, itemSerializersArray);
+            return (IBsonSerializer)Activator.CreateInstance(tupleSerializerType, itemSerializersArray)!;
 
             static Type CreateTupleSerializerType(IBsonSerializer[] itemSerializersArray)
             {
@@ -150,7 +149,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
         // public methods
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -254,7 +253,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
         // public methods
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -386,7 +385,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -509,7 +508,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
         // public methods
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -661,7 +660,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
         // public methods
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -829,7 +828,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
         // public methods
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -1013,7 +1012,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
         // public methods
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -1092,6 +1091,7 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// <typeparam name="T7">The type of item 7.</typeparam>
     /// <typeparam name="TRest">The type of the rest item.</typeparam>
     public sealed class TupleSerializer<T1, T2, T3, T4, T5, T6, T7, TRest> : SealedClassSerializerBase<Tuple<T1, T2, T3, T4, T5, T6, T7, TRest>>, IBsonTupleSerializer
+        where TRest : notnull
     {
         // private fields
         private readonly Lazy<IBsonSerializer<T1>> _lazyItem1Serializer;
@@ -1213,7 +1213,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
         // public methods
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }

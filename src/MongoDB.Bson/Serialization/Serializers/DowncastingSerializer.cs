@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -57,7 +56,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             IBsonSerializer derivedTypeSerializer)
         {
             var downcastingSerializerType = typeof(DowncastingSerializer<,>).MakeGenericType(baseType, derivedType);
-            return (IBsonSerializer)Activator.CreateInstance(downcastingSerializerType, derivedTypeSerializer);
+            return (IBsonSerializer)Activator.CreateInstance(downcastingSerializerType, derivedTypeSerializer)!;
         }
     }
 
@@ -101,7 +100,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -117,7 +116,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <inheritdoc/>
         public override void Serialize(BsonSerializationContext context, BsonSerializationArgs args, TBase value)
         {
-            _derivedSerializer.Serialize(context, (TDerived)value);
+            _derivedSerializer.Serialize(context, (TDerived)value!);
         }
 
         /// <inheritdoc/>

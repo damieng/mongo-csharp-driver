@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -63,7 +62,7 @@ namespace MongoDB.Bson.Serialization
 
         private static bool IsOrIsChildOf(Type type, Type parent)
         {
-            return type == parent || (type != null) && (type != typeof(object) && IsOrIsChildOf(type.GetTypeInfo().BaseType, parent));
+            return type == parent || (type != null) && (type != typeof(object) && IsOrIsChildOf(type.GetTypeInfo().BaseType!, parent));
         }
 
         /// <inheritdoc/>
@@ -81,7 +80,7 @@ namespace MongoDB.Bson.Serialization
             }
 
             Type serializerType;
-            if (__serializerTypes.TryGetValue(type, out serializerType))
+            if (__serializerTypes.TryGetValue(type, out serializerType!))
             {
                 return CreateSerializer(serializerType, serializerRegistry);
             }
@@ -91,7 +90,7 @@ namespace MongoDB.Bson.Serialization
                 var genericTypeDefinition = type.GetGenericTypeDefinition();
 
                 Type serializerTypeDefinition;
-                if (__serializerTypes.TryGetValue(genericTypeDefinition, out serializerTypeDefinition))
+                if (__serializerTypes.TryGetValue(genericTypeDefinition, out serializerTypeDefinition!))
                 {
                     return CreateGenericSerializer(serializerTypeDefinition, typeInfo.GetGenericArguments(), serializerRegistry);
                 }
@@ -107,7 +106,7 @@ namespace MongoDB.Bson.Serialization
 
             if (type.IsArray)
             {
-                var elementType = type.GetElementType();
+                var elementType = type.GetElementType()!;
                 switch (type.GetArrayRank())
                 {
                     case 1:
@@ -136,11 +135,11 @@ namespace MongoDB.Bson.Serialization
 
         private IBsonSerializer GetCollectionSerializer(Type type, IBsonSerializerRegistry serializerRegistry)
         {
-            Type implementedGenericDictionaryInterface = null;
-            Type implementedGenericEnumerableInterface = null;
-            Type implementedGenericSetInterface = null;
-            Type implementedDictionaryInterface = null;
-            Type implementedEnumerableInterface = null;
+            Type implementedGenericDictionaryInterface = null!;
+            Type implementedGenericEnumerableInterface = null!;
+            Type implementedGenericSetInterface = null!;
+            Type implementedDictionaryInterface = null!;
+            Type implementedEnumerableInterface = null!;
 
             var implementedInterfaces = new List<Type>(type.GetTypeInfo().GetInterfaces());
             var typeInfo = type.GetTypeInfo();
@@ -273,7 +272,7 @@ namespace MongoDB.Bson.Serialization
                 }
             }
 
-            return null;
+            return null!;
         }
 
         private List<Type> GetImplementedInterfaces(Type type)
@@ -291,7 +290,7 @@ namespace MongoDB.Bson.Serialization
                 || typeInfo.IsGenericTypeDefinition
                 || typeInfo.GetGenericArguments().Length != 2)
             {
-                return null;
+                return null!;
             }
 
             var keyType = typeInfo.GetGenericArguments()[0];
@@ -329,7 +328,7 @@ namespace MongoDB.Bson.Serialization
                     serializerRegistry: serializerRegistry);
             }
 
-            return null;
+            return null!;
 
         }
 

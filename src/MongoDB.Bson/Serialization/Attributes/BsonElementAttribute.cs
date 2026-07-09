@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -25,7 +24,7 @@ namespace MongoDB.Bson.Serialization.Attributes
     public class BsonElementAttribute : Attribute, IBsonMemberMapAttribute
     {
         // private fields
-        private string _elementName;
+        private string? _elementName;
         private int _order = int.MaxValue;
 
         // constructors
@@ -50,7 +49,7 @@ namespace MongoDB.Bson.Serialization.Attributes
         /// </summary>
         public string ElementName
         {
-            get { return _elementName; }
+            get { return _elementName!; }
         }
 
         /// <summary>
@@ -71,7 +70,7 @@ namespace MongoDB.Bson.Serialization.Attributes
         {
             if (!string.IsNullOrEmpty(_elementName))
             {
-                memberMap.SetElementName(_elementName);
+                memberMap.SetElementName(_elementName!);
             }
             memberMap.SetOrder(_order);
         }

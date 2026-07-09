@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -227,7 +226,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
                 case BsonType.Null:
                     bsonReader.ReadNull();
-                    return null;
+                    return null!;
 
                 case BsonType.ObjectId:
                     return bsonReader.ReadObjectId();
@@ -242,7 +241,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -405,7 +404,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 }
                 else
                 {
-                    object value = null;
+                    object value = null!;
                     var wasValuePresent = false;
 
                     bsonReader.ReadStartDocument();
@@ -434,7 +433,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                         throw new FormatException("_v element missing.");
                     }
 
-                    return value;
+                    return value!;
                 }
             }
         }
@@ -570,7 +569,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 static bool IsAllowedType(Type type) =>
                     typeof(BsonValue).IsAssignableFrom(type) ||
                     __allowedNonGenericTypesSet.Contains(type) ||
-                    type.IsArray && AllowedTypesImplementation(type.GetElementType()) ||
+                    type.IsArray && AllowedTypesImplementation(type.GetElementType()!) ||
                     type.IsEnum;
 
                 static bool IsAllowedGenericType(Type type) =>

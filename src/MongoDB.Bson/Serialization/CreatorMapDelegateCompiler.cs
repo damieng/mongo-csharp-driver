@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -28,8 +27,8 @@ namespace MongoDB.Bson.Serialization
     public class CreatorMapDelegateCompiler : ExpressionVisitor
     {
         // private fields
-        private ParameterExpression _prototypeParameter;
-        private Dictionary<MemberInfo, ParameterExpression> _parameters;
+        private ParameterExpression? _prototypeParameter;
+        private Dictionary<MemberInfo, ParameterExpression>? _parameters;
 
         // public methods
         /// <summary>
@@ -99,7 +98,7 @@ namespace MongoDB.Bson.Serialization
                 var memberInfo = node.Member;
 
                 ParameterExpression parameter;
-                if (!_parameters.TryGetValue(memberInfo, out parameter))
+                if (!_parameters!.TryGetValue(memberInfo, out parameter!))
                 {
                     var parameterName = string.Format("_p{0}_", _parameters.Count + 1); // avoid naming conflicts with body
                     parameter = Expression.Parameter(node.Type, parameterName);

@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -43,8 +42,8 @@ namespace MongoDB.Bson.Serialization
 
         // private fields
         // note: while _elementName could have been modeled with an _elementPath of length 1, treating this is a special case avoids some allocations
-        private readonly string _elementName;
-        private readonly IReadOnlyList<string> _elementPath;
+        private readonly string? _elementName;
+        private readonly IReadOnlyList<string>? _elementPath;
         private readonly IBsonSerializer _serializer;
         private readonly Type _nominalType;
 
@@ -81,7 +80,7 @@ namespace MongoDB.Bson.Serialization
                 {
                     throw new InvalidOperationException("When ElementPath is not null you must use it instead.");
                 }
-                return _elementName;
+                return _elementName!;
             }
         }
 
@@ -90,7 +89,7 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         public IReadOnlyList<string> ElementPath
         {
-            get { return _elementPath; }
+            get { return _elementPath!; }
         }
 
         /// <summary>
@@ -129,7 +128,7 @@ namespace MongoDB.Bson.Serialization
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }

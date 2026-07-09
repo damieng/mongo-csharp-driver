@@ -1,5 +1,4 @@
-﻿#nullable disable
-using System;
+﻿using System;
 using MongoDB.Bson.IO;
 
 namespace MongoDB.Bson.Serialization.Serializers

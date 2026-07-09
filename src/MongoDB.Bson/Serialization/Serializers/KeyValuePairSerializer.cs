@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -50,7 +49,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             var keyType = keySerializer.ValueType;
             var valueType = valueSerializer.ValueType;
             var keyValuePairSerializerType = typeof(KeyValuePairSerializer<,>).MakeGenericType(keyType, valueType);
-            return (IBsonSerializer)Activator.CreateInstance(keyValuePairSerializerType, [representation, keySerializer, valueSerializer]);
+            return (IBsonSerializer)Activator.CreateInstance(keyValuePairSerializerType, [representation, keySerializer, valueSerializer])!;
         }
     }
 
@@ -215,7 +214,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -262,7 +261,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             if (_representation != BsonType.Document)
             {
-                serializationInfo = null;
+                serializationInfo = null!;
                 return false;
             }
 
@@ -276,7 +275,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     return true;
             }
 
-            serializationInfo = null;
+            serializationInfo = null!;
             return false;
         }
 
@@ -303,7 +302,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     case Flags.Value: value = _lazyValueSerializer.Value.Deserialize(context); break;
                 }
             });
-            return new KeyValuePair<TKey, TValue>(key, value);
+            return new KeyValuePair<TKey, TValue>(key!, value!);
         }
 
         private void SerializeArrayRepresentation(BsonSerializationContext context, KeyValuePair<TKey, TValue> value)

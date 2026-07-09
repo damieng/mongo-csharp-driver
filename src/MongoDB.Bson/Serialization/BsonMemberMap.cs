@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -32,19 +31,19 @@ namespace MongoDB.Bson.Serialization
         private readonly Type _memberType;
         private readonly bool _memberTypeIsBsonValue;
 
-        private string _elementName;
+        private string? _elementName;
         private bool _frozen; // once a class map has been frozen no further changes are allowed
         private int _order;
-        private Func<object, object> _getter;
-        private Action<object, object> _setter;
-        private volatile IBsonSerializer _serializer;
-        private IIdGenerator _idGenerator;
+        private Func<object, object>? _getter;
+        private Action<object, object>? _setter;
+        private volatile IBsonSerializer? _serializer;
+        private IIdGenerator? _idGenerator;
         private bool _isRequired;
-        private Func<object, bool> _shouldSerializeMethod;
+        private Func<object, bool>? _shouldSerializeMethod;
         private bool _ignoreIfDefault;
         private bool _ignoreIfNull;
-        private object _defaultValue;
-        private Func<object> _defaultValueCreator;
+        private object? _defaultValue;
+        private Func<object>? _defaultValueCreator;
         private bool _defaultValueSpecified;
 
         // constructors
@@ -101,7 +100,7 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         public string ElementName
         {
-            get { return _elementName; }
+            get { return _elementName!; }
         }
 
         /// <summary>
@@ -162,7 +161,7 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         public IIdGenerator IdGenerator
         {
-            get { return _idGenerator; }
+            get { return _idGenerator!; }
         }
 
         /// <summary>
@@ -186,7 +185,7 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         public Func<object, bool> ShouldSerializeMethod
         {
-            get { return _shouldSerializeMethod; }
+            get { return _shouldSerializeMethod!; }
         }
 
         /// <summary>
@@ -210,7 +209,7 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         public object DefaultValue
         {
-            get { return _defaultValueCreator != null ? _defaultValueCreator() : _defaultValue; }
+            get { return _defaultValueCreator != null ? _defaultValueCreator() : _defaultValue!; }
         }
 
         /// <summary>
@@ -238,7 +237,7 @@ namespace MongoDB.Bson.Serialization
                     throw new NotSupportedException(
                        string.Format("Only fields and properties are supported by BsonMemberMap. The member {0} of class {1} is a {2}.",
                        _memberInfo.Name,
-                       _memberInfo.DeclaringType.Name,
+                       _memberInfo!.DeclaringType!.Name,
                        _memberInfo is FieldInfo ? "field" : "property"));
                 }
             }
@@ -266,7 +265,7 @@ namespace MongoDB.Bson.Serialization
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -325,15 +324,15 @@ namespace MongoDB.Bson.Serialization
                     }
 
                     var csharpNullSerializerType = csharpNullSerializerDefinition.MakeGenericType(_memberType);
-                    var csharpNullSerializer = (IBsonSerializer)Activator.CreateInstance(csharpNullSerializerType, wrappedSerializer);
-                    _serializer = csharpNullSerializer;
+                    var csharpNullSerializer = (IBsonSerializer)Activator.CreateInstance(csharpNullSerializerType, wrappedSerializer)!;
+                    _serializer = csharpNullSerializer!;
                 }
                 else
                 {
                     _serializer = BsonSerializer.LookupSerializer(_memberType);
                 }
             }
-            return _serializer;
+            return _serializer!;
         }
 
         /// <summary>
@@ -345,16 +344,16 @@ namespace MongoDB.Bson.Serialization
             if (_frozen) { ThrowFrozenException(); }
 
             _defaultValue = GetDefaultValue(_memberType);
-            _defaultValueCreator = null;
+            _defaultValueCreator = null!;
             _defaultValueSpecified = false;
             _elementName = _memberInfo.Name;
-            _idGenerator = null;
+            _idGenerator = null!;
             _ignoreIfDefault = false;
             _ignoreIfNull = false;
             _isRequired = false;
             _order = int.MaxValue;
-            _serializer = null;
-            _shouldSerializeMethod = null;
+            _serializer = null!;
+            _shouldSerializeMethod = null!;
 
             return this;
         }
@@ -386,7 +385,7 @@ namespace MongoDB.Bson.Serialization
         {
             if (_frozen) { ThrowFrozenException(); }
             _defaultValue = defaultValue;
-            _defaultValueCreator = null;
+            _defaultValueCreator = null!;
             _defaultValueSpecified = true;
             return this;
         }
@@ -571,7 +570,7 @@ namespace MongoDB.Bson.Serialization
                 case TypeCode.Object:
                     if (typeInfo.IsValueType)
                     {
-                        return Activator.CreateInstance(type);
+                        return Activator.CreateInstance(type)!;
                     }
                     break;
                 case TypeCode.Boolean: return false;
@@ -589,7 +588,7 @@ namespace MongoDB.Bson.Serialization
                 case TypeCode.Decimal: return 0M;
                 case TypeCode.DateTime: return DateTime.MinValue;
             }
-            return null;
+            return null!;
         }
 
         private Action<object, object> GetFieldSetter()
@@ -600,11 +599,11 @@ namespace MongoDB.Bson.Serialization
             {
                 var message = string.Format(
                     "The field '{0} {1}' of class '{2}' is readonly. To avoid this exception, call IsReadOnly to ensure that setting a value is allowed.",
-                    fieldInfo.FieldType.FullName, fieldInfo.Name, fieldInfo.DeclaringType.FullName);
+                    fieldInfo.FieldType.FullName, fieldInfo.Name, fieldInfo!.DeclaringType!.FullName);
                 throw new BsonSerializationException(message);
             }
 
-            if (fieldInfo.DeclaringType.IsValueType)
+            if (fieldInfo!.DeclaringType!.IsValueType)
             {
                 // Fallback to reflection for value type to avoid boxing-unboxing problems
                 return (instance, value) => fieldInfo.SetValue(instance, value);
@@ -630,7 +629,7 @@ namespace MongoDB.Bson.Serialization
                 {
                     var message = string.Format(
                         "The property '{0} {1}' of class '{2}' has no 'get' accessor.",
-                        propertyInfo.PropertyType.FullName, propertyInfo.Name, propertyInfo.DeclaringType.FullName);
+                        propertyInfo.PropertyType.FullName, propertyInfo.Name, propertyInfo!.DeclaringType!.FullName);
                     throw new BsonSerializationException(message);
                 }
             }
@@ -640,7 +639,7 @@ namespace MongoDB.Bson.Serialization
             var lambdaExpression = Expression.Lambda<Func<object, object>>(
                 Expression.Convert(
                     Expression.MakeMemberAccess(
-                        Expression.Convert(objParameter, _memberInfo.DeclaringType),
+                        Expression.Convert(objParameter, _memberInfo.DeclaringType!),
                         _memberInfo
                     ),
                     typeof(object)
@@ -659,11 +658,11 @@ namespace MongoDB.Bson.Serialization
             {
                 var message = string.Format(
                     "The property '{0} {1}' of class '{2}' has no 'set' accessor. To avoid this exception, call IsReadOnly to ensure that setting a value is allowed.",
-                    propertyInfo.PropertyType.FullName, propertyInfo.Name, propertyInfo.DeclaringType.FullName);
+                    propertyInfo.PropertyType.FullName, propertyInfo.Name, propertyInfo!.DeclaringType!.FullName);
                 throw new BsonSerializationException(message);
             }
 
-            if (propertyInfo.DeclaringType.IsValueType)
+            if (propertyInfo!.DeclaringType!.IsValueType)
             {
                 // Fallback to reflection for value type to avoid boxing-unboxing problems
                 return (instance, value) => propertyInfo.SetValue(instance, value);
@@ -674,8 +673,8 @@ namespace MongoDB.Bson.Serialization
             var valueParameter = Expression.Parameter(typeof(object), "value");
             var lambdaExpression = Expression.Lambda<Action<object, object>>(
                 Expression.Call(
-                    Expression.Convert(objParameter, _memberInfo.DeclaringType),
-                    setMethodInfo,
+                    Expression.Convert(objParameter, _memberInfo.DeclaringType!),
+                    setMethodInfo!,
                     Expression.Convert(valueParameter, _memberType)
                 ),
                 objParameter,

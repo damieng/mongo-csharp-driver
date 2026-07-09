@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -21,9 +20,9 @@ namespace MongoDB.Bson.Serialization
     internal class MostArgumentsCreatorSelector : ICreatorSelector
     {
         // public methods
-        public BsonCreatorMap SelectCreator(BsonClassMap classMap, Dictionary<string, object> values)
+        public BsonCreatorMap? SelectCreator(BsonClassMap classMap, Dictionary<string, object> values)
         {
-            MatchData bestMatch = null;
+            MatchData bestMatch = null!;
 
             foreach (var creatorMap in classMap.CreatorMaps)
             {
@@ -83,7 +82,7 @@ namespace MongoDB.Bson.Serialization
                 }
                 else
                 {
-                    return null;
+                    return null!;
                 }
             }
 
@@ -93,7 +92,7 @@ namespace MongoDB.Bson.Serialization
         // nested classes
         private class MatchData
         {
-            public BsonCreatorMap CreatorMap;
+            public BsonCreatorMap? CreatorMap;
             public int ArgumentCount;
             public int DefaultValueCount;
         }

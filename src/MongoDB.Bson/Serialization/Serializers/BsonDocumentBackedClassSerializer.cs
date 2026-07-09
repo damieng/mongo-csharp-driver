@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -42,7 +41,7 @@ namespace MongoDB.Bson.Serialization
 
         // public methods
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -65,7 +64,7 @@ namespace MongoDB.Bson.Serialization
         /// </returns>
         public virtual bool TryGetMemberSerializationInfo(string memberName, out BsonSerializationInfo serializationInfo)
         {
-            return _memberSerializationInfo.TryGetValue(memberName, out serializationInfo);
+            return _memberSerializationInfo.TryGetValue(memberName, out serializationInfo!);
         }
 
         // protected methods

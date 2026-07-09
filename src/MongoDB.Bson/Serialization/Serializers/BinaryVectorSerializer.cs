@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -43,7 +42,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             if (type.IsArray)
             {
                 var itemType = type.GetElementType();
-                return CreateArraySerializer(itemType, binaryVectorDataType);
+                return CreateArraySerializer(itemType!, binaryVectorDataType);
             }
 
             // BinaryVector
@@ -51,7 +50,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 type == typeof(BinaryVectorInt8) ||
                 type == typeof(BinaryVectorPackedBit))
             {
-                return CreateBinaryVectorSerializer(type, GetItemType(type.BaseType), binaryVectorDataType);
+                return CreateBinaryVectorSerializer(type, GetItemType(type.BaseType!), binaryVectorDataType);
             }
 
             // Memory/ReadonlyMemory
@@ -80,7 +79,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         }
 
         private static IBsonSerializer CreateSerializerInstance(Type serializerType, BinaryVectorDataType binaryVectorDataType) =>
-             (IBsonSerializer)Activator.CreateInstance(serializerType, binaryVectorDataType);
+             (IBsonSerializer)Activator.CreateInstance(serializerType, binaryVectorDataType)!;
     }
 
     /// <summary>
@@ -111,7 +110,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         public override int GetHashCode() => 0;
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }

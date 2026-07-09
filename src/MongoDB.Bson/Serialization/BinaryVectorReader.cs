@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -91,13 +90,13 @@ namespace MongoDB.Bson.Serialization
             {
                 case BinaryVectorDataType.Float32:
                     ValidateItemTypeForBinaryVector<TItem, float, BinaryVectorFloat32>();
-                    return new BinaryVectorFloat32(AsTypedArrayOrThrow<float>()) as BinaryVector<TItem>;
+                    return (new BinaryVectorFloat32(AsTypedArrayOrThrow<float>()) as BinaryVector<TItem>)!;
                 case BinaryVectorDataType.Int8:
                     ValidateItemTypeForBinaryVector<TItem, sbyte, BinaryVectorInt8>();
-                    return new BinaryVectorInt8(AsTypedArrayOrThrow<sbyte>()) as BinaryVector<TItem>;
+                    return (new BinaryVectorInt8(AsTypedArrayOrThrow<sbyte>()) as BinaryVector<TItem>)!;
                 case BinaryVectorDataType.PackedBit:
                     ValidateItemTypeForBinaryVector<TItem, byte, BinaryVectorPackedBit>();
-                    return new BinaryVectorPackedBit(AsTypedArrayOrThrow<byte>(), padding) as BinaryVector<TItem>;
+                    return (new BinaryVectorPackedBit(AsTypedArrayOrThrow<byte>(), padding) as BinaryVector<TItem>)!;
                 default:
                     throw new NotSupportedException($"Vector data type {vectorDataType} is not supported.");
             }

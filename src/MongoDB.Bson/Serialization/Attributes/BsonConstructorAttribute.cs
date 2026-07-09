@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -25,7 +24,7 @@ namespace MongoDB.Bson.Serialization.Attributes
     public class BsonConstructorAttribute : Attribute, IBsonCreatorMapAttribute
     {
         // private fields
-        private string[] _argumentNames;
+        private string[]? _argumentNames;
 
         // constructors
         /// <summary>
@@ -49,7 +48,7 @@ namespace MongoDB.Bson.Serialization.Attributes
         /// </summary>
         public string[] ArgumentNames
         {
-            get { return _argumentNames; }
+            get { return _argumentNames!; }
         }
 
         // public methods

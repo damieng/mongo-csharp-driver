@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -48,17 +47,17 @@ namespace MongoDB.Bson.Serialization
         private readonly BsonTrie<int> _elementTrie;
 
         private bool _frozen; // once a class map has been frozen no further changes are allowed
-        private BsonClassMap _baseClassMap; // null for class object and interfaces
-        private volatile IDiscriminatorConvention _discriminatorConvention;
-        private Func<object> _creator;
-        private string _discriminator;
+        private BsonClassMap? _baseClassMap; // null for class object and interfaces
+        private volatile IDiscriminatorConvention? _discriminatorConvention;
+        private Func<object>? _creator;
+        private string? _discriminator;
         private bool _discriminatorIsRequired;
         private bool _hasRootClass;
         private bool _isRootClass;
-        private BsonMemberMap _idMemberMap;
+        private BsonMemberMap? _idMemberMap;
         private bool _ignoreExtraElements;
         private bool _ignoreExtraElementsIsInherited;
-        private BsonMemberMap _extraElementsMemberMap;
+        private BsonMemberMap? _extraElementsMemberMap;
         private int _extraElementsMemberIndex = -1;
         private List<Type> _knownTypes = new List<Type>();
 
@@ -106,7 +105,7 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         public BsonClassMap BaseClassMap
         {
-            get { return _baseClassMap; }
+            get { return _baseClassMap!; }
         }
 
         /// <summary>
@@ -146,7 +145,7 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         public string Discriminator
         {
-            get { return _discriminator; }
+            get { return _discriminator!; }
         }
 
         /// <summary>
@@ -162,7 +161,7 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         public BsonMemberMap ExtraElementsMemberMap
         {
-            get { return _extraElementsMemberMap; }
+            get { return _extraElementsMemberMap!; }
         }
 
         /// <summary>
@@ -186,7 +185,7 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         public BsonMemberMap IdMemberMap
         {
-            get { return _idMemberMap; }
+            get { return _idMemberMap!; }
         }
 
         /// <summary>
@@ -351,8 +350,8 @@ namespace MongoDB.Bson.Serialization
             // do the work of speculatively creating a new class map outside of holding any lock
             var classMapDefinition = typeof(BsonClassMap<>);
             var classMapType = classMapDefinition.MakeGenericType(classType);
-            var newClassMap = (BsonClassMap)Activator.CreateInstance(classMapType);
-            newClassMap.AutoMap();
+            var newClassMap = (BsonClassMap)Activator.CreateInstance(classMapType)!;
+            newClassMap!.AutoMap();
 
             BsonSerializer.ConfigLock.EnterWriteLock();
             try
@@ -410,7 +409,7 @@ namespace MongoDB.Bson.Serialization
             {
                 // note: class maps can NOT be replaced (because derived classes refer to existing instance)
                 __classMaps.Add(classMap.ClassType, classMap);
-                BsonSerializer.RegisterDiscriminator(classMap.ClassType, classMap.Discriminator);
+                BsonSerializer.RegisterDiscriminator(classMap.ClassType, classMap.Discriminator!);
             }
             finally
             {
@@ -546,7 +545,7 @@ namespace MongoDB.Bson.Serialization
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -674,7 +673,7 @@ namespace MongoDB.Bson.Serialization
                                 {
                                     message = string.Format(
                                         "The {0} '{1}' of type '{2}' cannot use element name '{3}' because it is already being used by {4} '{5}' of type '{6}'.",
-                                        fieldOrProperty, memberMap.MemberName, _classType.FullName, memberMap.ElementName, conflictingFieldOrProperty, conflictingMemberMap.MemberName, conflictingType.FullName);
+                                        fieldOrProperty, memberMap.MemberName, _classType.FullName, memberMap.ElementName, conflictingFieldOrProperty, conflictingMemberMap.MemberName, conflictingType!.FullName);
                                 }
                                 throw new BsonSerializationException(message);
                             }
@@ -739,7 +738,7 @@ namespace MongoDB.Bson.Serialization
             }
 
             // can be called whether frozen or not
-            return _declaredMemberMaps.Find(m => m.MemberName == memberName);
+            return _declaredMemberMaps.Find(m => m.MemberName == memberName)!;
         }
 
         /// <summary>
@@ -758,7 +757,7 @@ namespace MongoDB.Bson.Serialization
             int memberIndex;
             if (!_elementTrie.TryGetValue(elementName, out memberIndex))
             {
-                return null;
+                return null!;
             }
             var memberMap = _allMemberMaps[memberIndex];
             return memberMap;
@@ -814,7 +813,7 @@ namespace MongoDB.Bson.Serialization
             }
 
             if (_frozen) { ThrowFrozenException(); }
-            var creatorMap = new BsonCreatorMap(this, null, @delegate);
+            var creatorMap = new BsonCreatorMap(this, null!, @delegate);
             _creatorMaps.Add(creatorMap);
             return creatorMap;
         }
@@ -1056,12 +1055,12 @@ namespace MongoDB.Bson.Serialization
             if (_frozen) { ThrowFrozenException(); }
 
             _creatorMaps.Clear();
-            _creator = null;
+            _creator = null!;
             _declaredMemberMaps = new List<BsonMemberMap>();
             _discriminator = BsonUtils.GetFriendlyTypeName(_classType);
             _discriminatorIsRequired = false;
-            _extraElementsMemberMap = null;
-            _idMemberMap = null;
+            _extraElementsMemberMap = null!;
+            _idMemberMap = null!;
             _ignoreExtraElements = true; // TODO: should this really be false?
             _ignoreExtraElementsIsInherited = false;
             _isRootClass = false;
@@ -1170,7 +1169,7 @@ namespace MongoDB.Bson.Serialization
 
             if (_frozen) { ThrowFrozenException(); }
 
-            _idMemberMap = memberMap;
+            _idMemberMap = memberMap!;
         }
 
         /// <summary>
@@ -1283,11 +1282,11 @@ namespace MongoDB.Bson.Serialization
                 _declaredMemberMaps.Remove(memberMap);
                 if (_idMemberMap == memberMap)
                 {
-                    _idMemberMap = null;
+                    _idMemberMap = null!;
                 }
                 if (_extraElementsMemberMap == memberMap)
                 {
-                    _extraElementsMemberMap = null;
+                    _extraElementsMemberMap = null!;
                 }
             }
         }
@@ -1333,10 +1332,10 @@ namespace MongoDB.Bson.Serialization
                 }
 
                 // only cache if validation succeeds
-                _discriminatorConvention = discriminatorConvention;
+                _discriminatorConvention = discriminatorConvention!;
             }
 
-            return discriminatorConvention;
+            return discriminatorConvention!;
 
             void EnsureNoMemberMapConflicts(string elementName)
             {
@@ -1415,7 +1414,7 @@ namespace MongoDB.Bson.Serialization
                 var message = string.Format(
                     "The memberInfo argument must be for class {0}, but was for class {1}.",
                     _classType.Name,
-                    memberInfo.DeclaringType.Name);
+                    memberInfo!.DeclaringType!.Name);
                 throw new ArgumentOutOfRangeException("memberInfo", message);
             }
         }
@@ -1469,7 +1468,7 @@ namespace MongoDB.Bson.Serialization
             }
             else
             {
-                return null;
+                return null!;
             }
         }
 
@@ -1729,7 +1728,7 @@ namespace MongoDB.Bson.Serialization
             var memberInfo = memberExpression.Member;
             if (memberInfo is PropertyInfo)
             {
-                if (memberInfo.DeclaringType.GetTypeInfo().IsInterface)
+                if (memberInfo.DeclaringType!.GetTypeInfo().IsInterface)
                 {
                     memberInfo = FindPropertyImplementation((PropertyInfo)memberInfo, typeof(TClass));
                 }
@@ -1753,7 +1752,7 @@ namespace MongoDB.Bson.Serialization
             // An interface map must be used because because there is no
             // other officially documented way to derive the explicitly
             // implemented property name.
-            var interfaceMap = actualType.GetInterfaceMap(interfaceType);
+            var interfaceMap = actualType.GetInterfaceMap(interfaceType!);
 
             var interfacePropertyAccessors = GetPropertyAccessors(interfacePropertyInfo);
 

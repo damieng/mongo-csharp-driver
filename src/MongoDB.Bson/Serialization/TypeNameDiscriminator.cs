@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -97,7 +96,7 @@ namespace MongoDB.Bson.Serialization
                 }
             }
 
-            return null;
+            return null!;
         }
 
         /// <summary>
@@ -134,21 +133,21 @@ namespace MongoDB.Bson.Serialization
             }
             else
             {
-                typeName = type.FullName;
+                typeName = type.FullName!;
             }
 
             var assembly = typeInfo.Assembly;
-            string assemblyName = null;
+            string assemblyName = null!;
             if (!__wellKnownAssemblies.Contains(assembly))
             {
-                assemblyName = assembly.FullName;
-                Match match = Regex.Match(assemblyName, "(?<dll>[^,]+), Version=[^,]+, Culture=[^,]+, PublicKeyToken=(?<token>[^,]+)");
+                assemblyName = assembly.FullName!;
+                Match match = Regex.Match(assemblyName!, "(?<dll>[^,]+), Version=[^,]+, Culture=[^,]+, PublicKeyToken=(?<token>[^,]+)");
                 if (match.Success)
                 {
                     var publicKeyToken = match.Groups["token"].Value;
                     if (publicKeyToken == "null" ||
                         // MongoDB's assemblies should use "type name, assembly name" discriminator format for backward compatibility
-                        (assembly.FullName.StartsWith("MongoDB") && publicKeyToken == "94992a530f44e321"))
+                        (assembly!.FullName!.StartsWith("MongoDB") && publicKeyToken == "94992a530f44e321"))
                     {
                         var dllName = match.Groups["dll"].Value;
                         assemblyName = dllName;
@@ -158,7 +157,7 @@ namespace MongoDB.Bson.Serialization
 
             if (assemblyName == null)
             {
-                return typeName;
+                return typeName!;
             }
             else
             {
@@ -202,8 +201,8 @@ namespace MongoDB.Bson.Serialization
                 return true;
             }
 
-            genericTypeDefinitionName = null;
-            typeArgumentNames = null;
+            genericTypeDefinitionName = null!;
+            typeArgumentNames = null!;
             return false;
         }
     }

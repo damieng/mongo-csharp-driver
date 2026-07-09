@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2018-present MongoDB Inc.
+﻿/* Copyright 2018-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -32,6 +31,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         IMultipleChildSerializersConfigurable,
         IDictionaryRepresentationConfigurable<ReadOnlyDictionaryInterfaceImplementerSerializer<TDictionary, TKey, TValue>>
             where TDictionary : class, IReadOnlyDictionary<TKey, TValue>
+            where TKey : notnull
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="ReadOnlyDictionaryInterfaceImplementerSerializer{TDictionary, TKey, TValue}"/> class.
@@ -153,7 +153,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             try
             {
-                return (TDictionary)Activator.CreateInstance(typeof(TDictionary), new object[] { accumulator });
+                return (TDictionary)Activator.CreateInstance(typeof(TDictionary), new object[] { accumulator })!;
             }
             catch (MissingMethodException exception)
             {

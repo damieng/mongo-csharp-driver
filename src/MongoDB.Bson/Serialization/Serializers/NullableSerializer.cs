@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -110,7 +109,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             var valueType = valueSerializer.ValueType;
             var nullableSerializerType = typeof(NullableSerializer<>).MakeGenericType(valueType);
-            return (IBsonSerializer)Activator.CreateInstance(nullableSerializerType, valueSerializer);
+            return (IBsonSerializer)Activator.CreateInstance(nullableSerializerType, valueSerializer)!;
         }
     }
 
@@ -197,7 +196,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }

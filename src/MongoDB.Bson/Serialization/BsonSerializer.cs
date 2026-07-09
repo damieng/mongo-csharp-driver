@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -41,8 +40,8 @@ namespace MongoDB.Bson.Serialization
         private static Dictionary<Type, IDiscriminatorConvention> __discriminatorConventions = new Dictionary<Type, IDiscriminatorConvention>();
         private static Dictionary<BsonValue, HashSet<Type>> __discriminators = new Dictionary<BsonValue, HashSet<Type>>();
         private static ConcurrentDictionary<Type, bool> __discriminatedTypes = new ();
-        private static BsonSerializerRegistry __serializerRegistry;
-        private static TypeMappingSerializationProvider __typeMappingSerializationProvider;
+        private static BsonSerializerRegistry? __serializerRegistry;
+        private static TypeMappingSerializationProvider? __typeMappingSerializationProvider;
         // ConcurrentDictionary<Type, object> is being used as a concurrent set of Type. The values will always be null.
         private static ConcurrentDictionary<Type, object> __typesWithRegisteredKnownTypes = new ConcurrentDictionary<Type, object>();
 
@@ -62,7 +61,7 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         public static IBsonSerializerRegistry SerializerRegistry
         {
-            get { return __serializerRegistry; }
+            get { return __serializerRegistry!; }
         }
 
         /// <summary>
@@ -97,7 +96,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="document">The BsonDocument.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static TNominalType Deserialize<TNominalType>(BsonDocument document, Action<BsonDeserializationContext.Builder> configurator = null)
+        public static TNominalType Deserialize<TNominalType>(BsonDocument document, Action<BsonDeserializationContext.Builder> configurator = null!)
         {
             using (var bsonReader = new BsonDocumentReader(document))
             {
@@ -112,7 +111,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="bsonReader">The BsonReader.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static TNominalType Deserialize<TNominalType>(IBsonReader bsonReader, Action<BsonDeserializationContext.Builder> configurator = null)
+        public static TNominalType Deserialize<TNominalType>(IBsonReader bsonReader, Action<BsonDeserializationContext.Builder> configurator = null!)
         {
             var serializer = LookupSerializer<TNominalType>();
             var context = BsonDeserializationContext.CreateRoot(bsonReader, configurator);
@@ -126,7 +125,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="bytes">The BSON byte array.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static TNominalType Deserialize<TNominalType>(byte[] bytes, Action<BsonDeserializationContext.Builder> configurator = null)
+        public static TNominalType Deserialize<TNominalType>(byte[] bytes, Action<BsonDeserializationContext.Builder> configurator = null!)
         {
             using (var buffer = new ByteArrayBuffer(bytes, isReadOnly: true))
             using (var stream = new ByteBufferStream(buffer))
@@ -142,7 +141,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="stream">The BSON Stream.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static TNominalType Deserialize<TNominalType>(Stream stream, Action<BsonDeserializationContext.Builder> configurator = null)
+        public static TNominalType Deserialize<TNominalType>(Stream stream, Action<BsonDeserializationContext.Builder> configurator = null!)
         {
             using (var bsonReader = new BsonBinaryReader(stream))
             {
@@ -157,7 +156,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="json">The JSON string.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static TNominalType Deserialize<TNominalType>(string json, Action<BsonDeserializationContext.Builder> configurator = null)
+        public static TNominalType Deserialize<TNominalType>(string json, Action<BsonDeserializationContext.Builder> configurator = null!)
         {
             using (var bsonReader = new JsonReader(json))
             {
@@ -172,7 +171,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="textReader">The JSON TextReader.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static TNominalType Deserialize<TNominalType>(TextReader textReader, Action<BsonDeserializationContext.Builder> configurator = null)
+        public static TNominalType Deserialize<TNominalType>(TextReader textReader, Action<BsonDeserializationContext.Builder> configurator = null!)
         {
             using (var bsonReader = new JsonReader(textReader))
             {
@@ -187,7 +186,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="nominalType">The nominal type of the object.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static object Deserialize(BsonDocument document, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null)
+        public static object Deserialize(BsonDocument document, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null!)
         {
             using (var bsonReader = new BsonDocumentReader(document))
             {
@@ -202,7 +201,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="nominalType">The nominal type of the object.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static object Deserialize(IBsonReader bsonReader, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null)
+        public static object Deserialize(IBsonReader bsonReader, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null!)
         {
             var serializer = LookupSerializer(nominalType);
             var context = BsonDeserializationContext.CreateRoot(bsonReader, configurator);
@@ -216,7 +215,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="nominalType">The nominal type of the object.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static object Deserialize(byte[] bytes, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null)
+        public static object Deserialize(byte[] bytes, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null!)
         {
             using (var buffer = new ByteArrayBuffer(bytes, isReadOnly: true))
             using (var stream = new ByteBufferStream(buffer))
@@ -232,7 +231,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="nominalType">The nominal type of the object.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static object Deserialize(Stream stream, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null)
+        public static object Deserialize(Stream stream, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null!)
         {
             using (var bsonReader = new BsonBinaryReader(stream))
             {
@@ -247,7 +246,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="nominalType">The nominal type of the object.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static object Deserialize(string json, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null)
+        public static object Deserialize(string json, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null!)
         {
             using (var bsonReader = new JsonReader(json))
             {
@@ -262,7 +261,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="nominalType">The nominal type of the object.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static object Deserialize(TextReader textReader, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null)
+        public static object Deserialize(TextReader textReader, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null!)
         {
             using (var bsonReader = new JsonReader(textReader))
             {
@@ -344,11 +343,11 @@ namespace MongoDB.Bson.Serialization
             __configLock.EnterReadLock();
             try
             {
-                Type actualType = null;
+                Type actualType = null!;
 
                 HashSet<Type> hashSet;
                 var nominalTypeInfo = nominalType.GetTypeInfo();
-                if (__discriminators.TryGetValue(discriminator, out hashSet))
+                if (__discriminators.TryGetValue(discriminator, out hashSet!))
                 {
                     foreach (var type in hashSet)
                     {
@@ -411,7 +410,7 @@ namespace MongoDB.Bson.Serialization
             try
             {
                 IDiscriminatorConvention convention;
-                if (__discriminatorConventions.TryGetValue(type, out convention))
+                if (__discriminatorConventions.TryGetValue(type, out convention!))
                 {
                     return convention;
                 }
@@ -425,7 +424,7 @@ namespace MongoDB.Bson.Serialization
             try
             {
                 IDiscriminatorConvention convention;
-                if (!__discriminatorConventions.TryGetValue(type, out convention))
+                if (!__discriminatorConventions.TryGetValue(type, out convention!))
                 {
                     var typeInfo = type.GetTypeInfo();
                     if (type == typeof(object))
@@ -444,7 +443,7 @@ namespace MongoDB.Bson.Serialization
                     {
                         // inherit the discriminator convention from the closest parent (that isn't object) that has one
                         // otherwise default to the standard scalar convention
-                        Type parentType = typeInfo.BaseType;
+                        Type parentType = typeInfo.BaseType!;
                         while (true)
                         {
                             if (parentType == typeof(object))
@@ -452,19 +451,19 @@ namespace MongoDB.Bson.Serialization
                                 convention = StandardDiscriminatorConvention.Scalar;
                                 break;
                             }
-                            if (__discriminatorConventions.TryGetValue(parentType, out convention))
+                            if (__discriminatorConventions.TryGetValue(parentType!, out convention!))
                             {
                                 break;
                             }
-                            parentType = parentType.GetTypeInfo().BaseType;
+                            parentType = parentType.GetTypeInfo().BaseType!;
                         }
 
                         // register this convention for all types between this and the parent type where we found the convention
                         var unregisteredType = type;
                         while (unregisteredType != parentType)
                         {
-                            RegisterDiscriminatorConvention(unregisteredType, convention);
-                            unregisteredType = unregisteredType.GetTypeInfo().BaseType;
+                            RegisterDiscriminatorConvention(unregisteredType!, convention);
+                            unregisteredType = unregisteredType.GetTypeInfo().BaseType!;
                         }
                     }
                 }
@@ -488,7 +487,7 @@ namespace MongoDB.Bson.Serialization
             try
             {
                 IIdGenerator idGenerator;
-                if (__idGenerators.TryGetValue(type, out idGenerator))
+                if (__idGenerators.TryGetValue(type, out idGenerator!))
                 {
                     return idGenerator;
                 }
@@ -502,7 +501,7 @@ namespace MongoDB.Bson.Serialization
             try
             {
                 IIdGenerator idGenerator;
-                if (!__idGenerators.TryGetValue(type, out idGenerator))
+                if (!__idGenerators.TryGetValue(type, out idGenerator!))
                 {
                     var typeInfo = type.GetTypeInfo();
                     if (typeInfo.IsValueType && __useZeroIdChecker)
@@ -513,7 +512,7 @@ namespace MongoDB.Bson.Serialization
                         {
                             var zeroIdCheckerDefinition = typeof(ZeroIdChecker<>);
                             var zeroIdCheckerType = zeroIdCheckerDefinition.MakeGenericType(type);
-                            idGenerator = (IIdGenerator)Activator.CreateInstance(zeroIdCheckerType);
+                            idGenerator = (IIdGenerator)Activator.CreateInstance(zeroIdCheckerType)!;
                         }
                     }
                     else if (__useNullIdChecker)
@@ -522,13 +521,13 @@ namespace MongoDB.Bson.Serialization
                     }
                     else
                     {
-                        idGenerator = null;
+                        idGenerator = null!;
                     }
 
-                    __idGenerators[type] = idGenerator; // remember it even if it's null
+                    __idGenerators[type] = idGenerator!; // remember it even if it's null
                 }
 
-                return idGenerator;
+                return idGenerator!;
             }
             finally
             {
@@ -553,7 +552,7 @@ namespace MongoDB.Bson.Serialization
         /// <returns>A serializer for the Type.</returns>
         public static IBsonSerializer LookupSerializer(Type type)
         {
-            return __serializerRegistry.GetSerializer(type);
+            return __serializerRegistry!.GetSerializer(type);
         }
 
         /// <summary>
@@ -574,7 +573,7 @@ namespace MongoDB.Bson.Serialization
             try
             {
                 HashSet<Type> hashSet;
-                if (!__discriminators.TryGetValue(discriminator, out hashSet))
+                if (!__discriminators.TryGetValue(discriminator, out hashSet!))
                 {
                     hashSet = new HashSet<Type>();
                     __discriminators.Add(discriminator, hashSet);
@@ -633,7 +632,7 @@ namespace MongoDB.Bson.Serialization
             Type genericTypeDefinition,
             Type genericSerializerDefinition)
         {
-            __typeMappingSerializationProvider.RegisterMapping(genericTypeDefinition, genericSerializerDefinition);
+            __typeMappingSerializationProvider!.RegisterMapping(genericTypeDefinition, genericSerializerDefinition);
         }
 
         /// <summary>
@@ -660,7 +659,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="provider">The serialization provider.</param>
         public static void RegisterSerializationProvider(IBsonSerializationProvider provider)
         {
-            __serializerRegistry.RegisterSerializationProvider(provider);
+            __serializerRegistry!.RegisterSerializationProvider(provider);
         }
 
         /// <summary>
@@ -680,7 +679,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="serializer">The serializer.</param>
         public static void RegisterSerializer(Type type, IBsonSerializer serializer)
         {
-            __serializerRegistry.RegisterSerializer(type, serializer);
+            __serializerRegistry!.RegisterSerializer(type, serializer);
         }
 
         /// <summary>
@@ -694,7 +693,7 @@ namespace MongoDB.Bson.Serialization
         public static void Serialize<TNominalType>(
             IBsonWriter bsonWriter,
             TNominalType value,
-            Action<BsonSerializationContext.Builder> configurator = null,
+            Action<BsonSerializationContext.Builder> configurator = null!,
             BsonSerializationArgs args = default(BsonSerializationArgs))
         {
             args.SetOrValidateNominalType(typeof(TNominalType), "<TNominalType>");
@@ -715,7 +714,7 @@ namespace MongoDB.Bson.Serialization
             IBsonWriter bsonWriter,
             Type nominalType,
             object value,
-            Action<BsonSerializationContext.Builder> configurator = null,
+            Action<BsonSerializationContext.Builder> configurator = null!,
             BsonSerializationArgs args = default(BsonSerializationArgs))
         {
             args.SetOrValidateNominalType(nominalType, "nominalType");
@@ -732,7 +731,7 @@ namespace MongoDB.Bson.Serialization
         /// <returns>True if the serializer was registered on this call, false if the same serializer was already registered on a previous call, throws an exception if a different serializer was already registered.</returns>
         public static bool TryRegisterSerializer(Type type, IBsonSerializer serializer)
         {
-            return __serializerRegistry.TryRegisterSerializer(type, serializer);
+            return __serializerRegistry!.TryRegisterSerializer(type, serializer);
         }
 
         /// <summary>
@@ -770,7 +769,7 @@ namespace MongoDB.Bson.Serialization
                     // NOTE: The nominalType MUST be added to __typesWithRegisteredKnownTypes after all registration
                     //       work is done to ensure that other threads don't access a partially registered nominalType
                     //       when performing the initial check above outside the __config lock.
-                    __typesWithRegisteredKnownTypes[nominalType] = null;
+                    __typesWithRegisteredKnownTypes[nominalType] = null!;
                 }
             }
             finally

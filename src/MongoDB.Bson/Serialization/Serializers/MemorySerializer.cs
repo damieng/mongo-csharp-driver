@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -169,14 +168,14 @@ namespace MongoDB.Bson.Serialization.Serializers
                         throw CreateCannotDeserializeFromBsonTypeException(bsonType);
                     }
                     var bytes = reader.ReadBytes();
-                    return CreateMemory(bytes as TItem[]);
+                    return CreateMemory((bytes as TItem[])!);
                 default:
                     throw CreateCannotDeserializeFromBsonTypeException(bsonType);
             }
         }
 
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -237,7 +236,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             switch (typeof(TItem))
             {
                 case var t when t == typeof(bool):
-                    readItems = reader => PrimitivesArrayReader.ReadBool(reader) as TItem[];
+                    readItems = reader => (PrimitivesArrayReader.ReadBool(reader) as TItem[])!;
                     writeItems = (writer, memory) =>
                     {
                         var span = Unsafe.As<Memory<TItem>, Memory<bool>>(ref memory).Span;
@@ -245,7 +244,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     };
                     break;
                 case var t when t == typeof(sbyte):
-                    readItems = reader => PrimitivesArrayReader.ReadInt8(reader) as TItem[];
+                    readItems = reader => (PrimitivesArrayReader.ReadInt8(reader) as TItem[])!;
                     writeItems = (writer, memory) =>
                     {
                         var span = Unsafe.As<Memory<TItem>, Memory<sbyte>>(ref memory).Span;
@@ -253,7 +252,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     };
                     break;
                 case var t when t == typeof(byte):
-                    readItems = reader => PrimitivesArrayReader.ReadUInt8(reader) as TItem[];
+                    readItems = reader => (PrimitivesArrayReader.ReadUInt8(reader) as TItem[])!;
                     writeItems = (writer, memory) =>
                     {
                         var span = Unsafe.As<Memory<TItem>, Memory<byte>>(ref memory).Span;
@@ -261,7 +260,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     };
                     break;
                 case var t when t == typeof(char):
-                    readItems = reader => PrimitivesArrayReader.ReadChar(reader) as TItem[];
+                    readItems = reader => (PrimitivesArrayReader.ReadChar(reader) as TItem[])!;
                     writeItems = (writer, memory) =>
                     {
                         var span = Unsafe.As<Memory<TItem>, Memory<char>>(ref memory).Span;
@@ -269,7 +268,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     };
                     break;
                 case var t when t == typeof(short):
-                    readItems = reader => PrimitivesArrayReader.ReadInt16(reader) as TItem[];
+                    readItems = reader => (PrimitivesArrayReader.ReadInt16(reader) as TItem[])!;
                     writeItems = (writer, memory) =>
                     {
                         var span = Unsafe.As<Memory<TItem>, Memory<short>>(ref memory).Span;
@@ -277,7 +276,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     };
                     break;
                 case var t when t == typeof(ushort):
-                    readItems = reader => PrimitivesArrayReader.ReadUInt16(reader) as TItem[];
+                    readItems = reader => (PrimitivesArrayReader.ReadUInt16(reader) as TItem[])!;
                     writeItems = (writer, memory) =>
                     {
                         var span = Unsafe.As<Memory<TItem>, Memory<ushort>>(ref memory).Span;
@@ -285,7 +284,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     };
                     break;
                 case var t when t == typeof(int):
-                    readItems = reader => PrimitivesArrayReader.ReadInt32(reader) as TItem[];
+                    readItems = reader => (PrimitivesArrayReader.ReadInt32(reader) as TItem[])!;
                     writeItems = (writer, memory) =>
                     {
                         var span = Unsafe.As<Memory<TItem>, Memory<int>>(ref memory).Span;
@@ -293,7 +292,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     };
                     break;
                 case var t when t == typeof(uint):
-                    readItems = reader => PrimitivesArrayReader.ReadUInt32(reader) as TItem[];
+                    readItems = reader => (PrimitivesArrayReader.ReadUInt32(reader) as TItem[])!;
                     writeItems = (writer, memory) =>
                     {
                         var span = Unsafe.As<Memory<TItem>, Memory<uint>>(ref memory).Span;
@@ -301,7 +300,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     };
                     break;
                 case var t when t == typeof(long):
-                    readItems = reader => PrimitivesArrayReader.ReadInt64(reader) as TItem[];
+                    readItems = reader => (PrimitivesArrayReader.ReadInt64(reader) as TItem[])!;
                     writeItems = (writer, memory) =>
                     {
                         var span = Unsafe.As<Memory<TItem>, Memory<long>>(ref memory).Span;
@@ -309,7 +308,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     };
                     break;
                 case var t when t == typeof(ulong):
-                    readItems = reader => PrimitivesArrayReader.ReadUInt64(reader) as TItem[];
+                    readItems = reader => (PrimitivesArrayReader.ReadUInt64(reader) as TItem[])!;
                     writeItems = (writer, memory) =>
                     {
                         var span = Unsafe.As<Memory<TItem>, Memory<ulong>>(ref memory).Span;
@@ -317,7 +316,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     };
                     break;
                 case var t when t == typeof(float):
-                    readItems = reader => PrimitivesArrayReader.ReadSingles(reader) as TItem[];
+                    readItems = reader => (PrimitivesArrayReader.ReadSingles(reader) as TItem[])!;
                     writeItems = (writer, memory) =>
                     {
                         var span = Unsafe.As<Memory<TItem>, Memory<float>>(ref memory).Span;
@@ -325,7 +324,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     };
                     break;
                 case var t when t == typeof(double):
-                    readItems = reader => PrimitivesArrayReader.ReadDoubles(reader) as TItem[];
+                    readItems = reader => (PrimitivesArrayReader.ReadDoubles(reader) as TItem[])!;
                     writeItems = (writer, memory) =>
                     {
                         var span = Unsafe.As<Memory<TItem>, Memory<double>>(ref memory).Span;
@@ -333,7 +332,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     };
                     break;
                 case var t when t == typeof(decimal):
-                    readItems = reader => PrimitivesArrayReader.ReadDecimal128(reader) as TItem[];
+                    readItems = reader => (PrimitivesArrayReader.ReadDecimal128(reader) as TItem[])!;
                     writeItems = (writer, memory) =>
                     {
                         var span = Unsafe.As<Memory<TItem>, Memory<decimal>>(ref memory).Span;

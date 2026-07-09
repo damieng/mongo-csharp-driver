@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -53,7 +52,7 @@ namespace MongoDB.Bson.Serialization
             }
 
             Type serializerType;
-            if (_serializerTypes.TryGetValue(type, out serializerType))
+            if (_serializerTypes.TryGetValue(type, out serializerType!))
             {
                 return CreateSerializer(serializerType, serializerRegistry);
             }
@@ -61,13 +60,13 @@ namespace MongoDB.Bson.Serialization
             if (typeInfo.IsGenericType && !typeInfo.ContainsGenericParameters)
             {
                 Type serializerTypeDefinition;
-                if (_serializerTypes.TryGetValue(type.GetGenericTypeDefinition(), out serializerTypeDefinition))
+                if (_serializerTypes.TryGetValue(type.GetGenericTypeDefinition(), out serializerTypeDefinition!))
                 {
                     return CreateGenericSerializer(serializerTypeDefinition, typeInfo.GetGenericArguments(), serializerRegistry);
                 }
             }
 
-            return null;
+            return null!;
         }
 
         /// <summary>

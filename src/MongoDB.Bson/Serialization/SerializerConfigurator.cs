@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -42,14 +41,14 @@ namespace MongoDB.Bson.Serialization
                         reconfiguredChildSerializers.Add(reconfiguredChildSerializer ?? childSerializer);
                     }
 
-                    return anyChildSerializerWasReconfigured ? multipleChildSerializerConfigurable.WithChildSerializers(reconfiguredChildSerializers.ToArray()) : null;
+                    return anyChildSerializerWasReconfigured ? multipleChildSerializerConfigurable.WithChildSerializers(reconfiguredChildSerializers.ToArray()) : null!;
                 }
 
                 case IChildSerializerConfigurable childSerializerConfigurable:
                 {
                     var childSerializer = childSerializerConfigurable.ChildSerializer;
                     var reconfiguredChildSerializer = ReconfigureSerializerRecursively(childSerializer, reconfigure);
-                    return reconfiguredChildSerializer != null ? childSerializerConfigurable.WithChildSerializer(reconfiguredChildSerializer) : null;
+                    return reconfiguredChildSerializer != null ? childSerializerConfigurable.WithChildSerializer(reconfiguredChildSerializer) : null!;
                 }
 
                 default:

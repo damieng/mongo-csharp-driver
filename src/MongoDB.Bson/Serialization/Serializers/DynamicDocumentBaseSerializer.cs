@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -67,7 +66,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
                 case BsonType.Null:
                     bsonReader.ReadNull();
-                    return null;
+                    return null!;
 
                 default:
                     message = string.Format("Cannot deserialize a '{0}' from BsonType '{1}'.", BsonUtils.GetFriendlyTypeName(typeof(T)), bsonType);

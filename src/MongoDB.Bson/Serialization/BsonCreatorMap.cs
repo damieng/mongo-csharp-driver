@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -31,11 +30,11 @@ namespace MongoDB.Bson.Serialization
         private readonly MemberInfo _memberInfo; // null if there is no corresponding constructor or factory method
         private readonly Delegate _delegate;
         private bool _isFrozen;
-        private List<MemberInfo> _arguments; // the members that define the values for the delegate's parameters
+        private List<MemberInfo>? _arguments; // the members that define the values for the delegate's parameters
 
         // these values are set when Freeze is called
-        private List<string> _elementNames; // the element names of the serialized arguments
-        private Dictionary<string, object> _defaultValues; // not all arguments have default values
+        private List<string>? _elementNames; // the element names of the serialized arguments
+        private Dictionary<string, object>? _defaultValues; // not all arguments have default values
 
         // constructors
         /// <summary>
@@ -66,7 +65,7 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         public IEnumerable<MemberInfo> Arguments
         {
-            get { return _arguments; }
+            get { return _arguments!; }
         }
 
         /// <summary>
@@ -93,7 +92,7 @@ namespace MongoDB.Bson.Serialization
             get
             {
                 if (!_isFrozen) { ThrowNotFrozenException(); }
-                return _elementNames;
+                return _elementNames!;
             }
         }
 
@@ -107,7 +106,7 @@ namespace MongoDB.Bson.Serialization
 
         // public methods
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -180,7 +179,7 @@ namespace MongoDB.Bson.Serialization
         public bool HasDefaultValue(string elementName)
         {
             if (!_isFrozen) { ThrowNotFrozenException(); }
-            return _defaultValues.ContainsKey(elementName);
+            return _defaultValues!.ContainsKey(elementName);
         }
 
         /// <summary>
@@ -251,14 +250,14 @@ namespace MongoDB.Bson.Serialization
             var arguments = new List<object>();
 
             // get the values for the arguments to be passed to the creator delegate
-            foreach (var elementName in _elementNames)
+            foreach (var elementName in _elementNames!)
             {
                 object argument;
-                if (values.TryGetValue(elementName, out argument))
+                if (values.TryGetValue(elementName, out argument!))
                 {
                     values.Remove(elementName);
                 }
-                else if (!_defaultValues.TryGetValue(elementName, out argument))
+                else if (!_defaultValues!.TryGetValue(elementName, out argument!))
                 {
                     // shouldn't happen unless there is a bug in ChooseBestCreator
                     throw new BsonInternalException();
@@ -266,7 +265,7 @@ namespace MongoDB.Bson.Serialization
                 arguments.Add(argument);
             }
 
-            return _delegate.DynamicInvoke(arguments.ToArray());
+            return _delegate.DynamicInvoke(arguments.ToArray())!;
         }
 
         // private methods

@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -53,18 +52,18 @@ namespace MongoDB.Bson.Serialization.Conventions
                     var values = new List<BsonValue>();
                     for (; !classMap.IsRootClass; classMap = classMap.BaseClassMap)
                     {
-                        values.Add(classMap.Discriminator);
+                        values.Add(classMap.Discriminator!);
                     }
-                    values.Add(classMap.Discriminator); // add the root class's discriminator
+                    values.Add(classMap.Discriminator!); // add the root class's discriminator
                     return new BsonArray(values.Reverse<BsonValue>()); // reverse to put leaf class last
                 }
                 else
                 {
-                    return classMap.Discriminator;
+                    return classMap.Discriminator!;
                 }
             }
 
-            return null;
+            return null!;
         }
     }
 }

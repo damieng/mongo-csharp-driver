@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -118,7 +117,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
         // public methods
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -138,7 +137,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             if (_dictionaryRepresentation != DictionaryRepresentation.Document)
             {
-                serializationInfo = null;
+                serializationInfo = null!;
                 return false;
             }
 
@@ -231,8 +230,8 @@ namespace MongoDB.Bson.Serialization.Serializers
                         break;
 
                     case BsonType.Document:
-                        key = null;
-                        value = null;
+                        key = null!;
+                        value = null!;
                         _helper.DeserializeMembers(context, (elementName, flag) =>
                         {
                             switch (flag)
@@ -247,7 +246,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                         throw CreateCannotDeserializeFromBsonTypeException(bsonType);
                 }
 
-                dictionary.Add(key, value);
+                dictionary.Add(key!, value);
             }
             bsonReader.ReadEndArray();
 
@@ -271,7 +270,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
         private object DeserializeKeyString(string keyString)
         {
-            var keyDocument = new BsonDocument("k", keyString);
+            var keyDocument = new BsonDocument("k", keyString!);
             using (var keyReader = new BsonDocumentReader(keyDocument))
             {
                 var context = BsonDeserializationContext.CreateRoot(keyReader);
@@ -291,7 +290,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             {
                 bsonWriter.WriteStartArray();
                 _keySerializer.Serialize(context, dictionaryEntry.Key);
-                _valueSerializer.Serialize(context, dictionaryEntry.Value);
+                _valueSerializer.Serialize(context, dictionaryEntry.Value!);
                 bsonWriter.WriteEndArray();
             }
             bsonWriter.WriteEndArray();
@@ -307,7 +306,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 bsonWriter.WriteName("k");
                 _keySerializer.Serialize(context, dictionaryEntry.Key);
                 bsonWriter.WriteName("v");
-                _valueSerializer.Serialize(context, dictionaryEntry.Value);
+                _valueSerializer.Serialize(context, dictionaryEntry.Value!);
                 bsonWriter.WriteEndDocument();
             }
             bsonWriter.WriteEndArray();
@@ -320,7 +319,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             foreach (DictionaryEntry dictionaryEntry in value)
             {
                 bsonWriter.WriteName(SerializeKeyString(dictionaryEntry.Key));
-                _valueSerializer.Serialize(context, dictionaryEntry.Value);
+                _valueSerializer.Serialize(context, dictionaryEntry.Value!);
             }
             bsonWriter.WriteEndDocument();
         }
@@ -343,7 +342,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 throw new BsonSerializationException("When using DictionaryRepresentation.Document key values must serialize as strings.");
             }
 
-            return (string)keyValue;
+            return (string)keyValue!;
         }
     }
 
@@ -482,7 +481,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
         // public methods
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -502,7 +501,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             if (_dictionaryRepresentation == DictionaryRepresentation.Document && !IsNumericType(typeof(TKey)))
             {
-                serializationInfo = null;
+                serializationInfo = null!;
                 return false;
             }
 
@@ -513,7 +512,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             var valueSerializer = _lazyValueSerializer.Value;
             var keyValuePairSerializer = new KeyValuePairSerializer<TKey, TValue>(representation, keySerializer, valueSerializer);
 
-            serializationInfo = new BsonSerializationInfo(null, keyValuePairSerializer, keyValuePairSerializer.ValueType);
+            serializationInfo = new BsonSerializationInfo(null!, keyValuePairSerializer, keyValuePairSerializer.ValueType);
             return true;
         }
 
@@ -530,7 +529,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             if (_dictionaryRepresentation != DictionaryRepresentation.Document)
             {
-                serializationInfo = null;
+                serializationInfo = null!;
                 return false;
             }
 
@@ -640,8 +639,8 @@ namespace MongoDB.Bson.Serialization.Serializers
                         break;
 
                     case BsonType.Document:
-                        key = default(TKey);
-                        value = default(TValue);
+                        key = default(TKey)!;
+                        value = default(TValue)!;
                         _helper.DeserializeMembers(context, (elementName, flag) =>
                         {
                             switch (flag)
@@ -656,7 +655,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                         throw CreateCannotDeserializeFromBsonTypeException(bsonType);
                 }
 
-                accumulator.Add(new KeyValuePair<TKey, TValue>(key, value));
+                accumulator.Add(new KeyValuePair<TKey, TValue>(key!, value!));
             }
             bsonReader.ReadEndArray();
 
@@ -682,7 +681,7 @@ namespace MongoDB.Bson.Serialization.Serializers
 
         private TKey DeserializeKeyString(string keyString)
         {
-            var keyDocument = new BsonDocument("k", keyString);
+            var keyDocument = new BsonDocument("k", keyString!);
             using (var keyReader = new BsonDocumentReader(keyDocument))
             {
                 var context = BsonDeserializationContext.CreateRoot(keyReader);
@@ -754,7 +753,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 throw new BsonSerializationException("When using DictionaryRepresentation.Document key values must serialize as strings.");
             }
 
-            return (string)keyValue;
+            return (string)keyValue!;
         }
 
         // explicit interface implementations

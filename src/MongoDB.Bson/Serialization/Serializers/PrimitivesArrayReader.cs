@@ -1,5 +1,4 @@
-﻿#nullable disable
-using System;
+﻿using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -91,7 +90,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 while (span[index] != 0) { index++; }
                 index++; // Skip string terminating 0
 
-                T value = default;
+                T value = default!;
 
                 // Read next item
                 switch (conversionType)

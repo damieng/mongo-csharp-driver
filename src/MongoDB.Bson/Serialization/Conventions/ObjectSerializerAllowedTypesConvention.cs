@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -54,8 +53,8 @@ namespace MongoDB.Bson.Serialization.Conventions
         public static ObjectSerializerAllowedTypesConvention GetAllowAllCallingAssemblyAndDefaultFrameworkTypesConvention() => new(Assembly.GetCallingAssembly());
 
         // private fields
-        private readonly Func<Type, bool> _allowedDeserializationTypes;
-        private readonly Func<Type, bool> _allowedSerializationTypes;
+        private readonly Func<Type, bool>? _allowedDeserializationTypes;
+        private readonly Func<Type, bool>? _allowedSerializationTypes;
         private readonly bool _allowDefaultFrameworkTypes = true;
         private readonly Lazy<Func<Type, bool>> _effectiveAllowedDeserializationTypes;
         private readonly Lazy<Func<Type, bool>> _effectiveAllowedSerializationTypes;
@@ -124,8 +123,8 @@ namespace MongoDB.Bson.Serialization.Conventions
         /// </summary>
         public ObjectSerializerAllowedTypesConvention()
         {
-            _effectiveAllowedDeserializationTypes = new Lazy<Func<Type, bool>>(() => CreateEffectiveAllowedTypes(_allowedDeserializationTypes));
-            _effectiveAllowedSerializationTypes = new Lazy<Func<Type, bool>>(() => CreateEffectiveAllowedTypes(_allowedSerializationTypes));
+            _effectiveAllowedDeserializationTypes = new Lazy<Func<Type, bool>>(() => CreateEffectiveAllowedTypes(_allowedDeserializationTypes!));
+            _effectiveAllowedSerializationTypes = new Lazy<Func<Type, bool>>(() => CreateEffectiveAllowedTypes(_allowedSerializationTypes!));
 
             Func<Type, bool> CreateEffectiveAllowedTypes(Func<Type, bool> allowedTypes)
             {
@@ -183,7 +182,7 @@ namespace MongoDB.Bson.Serialization.Conventions
                     }
 
                     return t == typeof(object) ||
-                           (t.IsArray && CouldApplyCore(t.GetElementType())) || // This is covered by IEnumerable<T>, but it's a good short-circuit
+                           (t.IsArray && CouldApplyCore(t.GetElementType()!)) || // This is covered by IEnumerable<T>, but it's a good short-circuit
                            IsNonGenericEnumerable(t) ||
                            t.GetInterfaces().Prepend(t).Any(
                                i =>
@@ -208,7 +207,7 @@ namespace MongoDB.Bson.Serialization.Conventions
                 return objectSerializer.WithAllowedTypes(_effectiveAllowedDeserializationTypes.Value, _effectiveAllowedSerializationTypes.Value);
             }
 
-            return null;
+            return null!;
         }
     }
 }

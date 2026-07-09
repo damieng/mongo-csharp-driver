@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -71,7 +70,7 @@ namespace MongoDB.Bson.Serialization.Conventions
 
         // public methods
         /// <inheritdoc/>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null)) { return false; }
             if (object.ReferenceEquals(this, obj)) { return true; }
@@ -93,7 +92,7 @@ namespace MongoDB.Bson.Serialization.Conventions
             var bsonType = bsonReader.GetCurrentBsonType();
             if (bsonReader.State == BsonReaderState.Value)
             {
-                Type primitiveType = null;
+                Type primitiveType = null!;
                 switch (bsonType)
                 {
                     case BsonType.Boolean: primitiveType = typeof(bool); break;
@@ -153,7 +152,7 @@ namespace MongoDB.Bson.Serialization.Conventions
         /// <returns>The discriminator value.</returns>
         public BsonValue GetDiscriminator(Type nominalType, Type actualType)
         {
-            return TypeNameDiscriminator.GetDiscriminator(actualType);
+            return TypeNameDiscriminator.GetDiscriminator(actualType)!;
         }
 
         /// <inheritdoc/>
