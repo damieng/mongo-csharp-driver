@@ -8,6 +8,7 @@
     <LangVersion>12.0</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <CodeAnalysisRuleSet>..\..\MongoDB.ruleset</CodeAnalysisRuleSet>
+    <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <PropertyGroup Condition=" '$(Configuration)' == 'Release_CSharp_14' ">
@@ -58,6 +59,7 @@
 
   <ItemGroup>
     <Compile Include="..\MongoDB.Shared\IsExternalInit.cs" Visible="false" />
+    <Compile Include="..\MongoDB.Shared\NullableAttributes.cs" Visible="false" />
   </ItemGroup>
 
   <ItemGroup>

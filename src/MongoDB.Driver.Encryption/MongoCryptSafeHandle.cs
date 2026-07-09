@@ -1,3 +1,4 @@
+#nullable disable
 /*
  * Copyright 2019–present MongoDB, Inc.
  *

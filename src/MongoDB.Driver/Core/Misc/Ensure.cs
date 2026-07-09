@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 
@@ -70,7 +71,7 @@ namespace MongoDB.Driver.Core.Misc
         /// <param name="comparand">The comparand.</param>
         /// <param name="paramName">The name of the parameter.</param>
         /// <returns>The value of the parameter.</returns>
-        public static T IsEqualTo<T>(T value, T comparand, string paramName)
+        public static T IsEqualTo<T>(T value, T comparand, string paramName) where T : notnull
         {
             if (!value.Equals(comparand))
             {
@@ -218,7 +219,7 @@ namespace MongoDB.Driver.Core.Misc
         /// <param name="value">The value of the parameter.</param>
         /// <param name="paramName">The name of the parameter.</param>
         /// <returns>The value of the parameter.</returns>
-        public static T IsNotNull<T>(T value, string paramName) where T : class
+        public static T IsNotNull<T>([NotNull] T? value, string paramName) where T : class
         {
             if (value == null)
             {
@@ -234,7 +235,7 @@ namespace MongoDB.Driver.Core.Misc
         /// <param name="values">The value of the parameter.</param>
         /// <param name="paramName">The name of the parameter.</param>
         /// <returns>The value of the parameter.</returns>
-        public static IEnumerable<T> IsNotNullAndDoesNotContainAnyNulls<T>(IEnumerable<T> values, string paramName)
+        public static IEnumerable<T> IsNotNullAndDoesNotContainAnyNulls<T>([NotNull] IEnumerable<T>? values, string paramName)
             where T : class
         {
             if (values == null)
@@ -254,7 +255,7 @@ namespace MongoDB.Driver.Core.Misc
         /// <param name="value">The value of the parameter.</param>
         /// <param name="paramName">The name of the parameter.</param>
         /// <returns>The value of the parameter.</returns>
-        public static string IsNotNullOrEmpty(string value, string paramName)
+        public static string IsNotNullOrEmpty([NotNull] string? value, string paramName)
         {
             if (value == null)
             {
@@ -274,7 +275,7 @@ namespace MongoDB.Driver.Core.Misc
         /// <param name="value">The value of the parameter.</param>
         /// <param name="paramName">The name of the parameter.</param>
         /// <returns>The value of the parameter.</returns>
-        public static IEnumerable<T> IsNotNullOrEmpty<T>(IEnumerable<T> value, string paramName)
+        public static IEnumerable<T> IsNotNullOrEmpty<T>([NotNull] IEnumerable<T>? value, string paramName)
         {
             if (value == null)
             {
@@ -303,7 +304,7 @@ namespace MongoDB.Driver.Core.Misc
         /// <param name="value">The value of the parameter.</param>
         /// <param name="paramName">The name of the parameter.</param>
         /// <returns>The value of the parameter.</returns>
-        public static T IsNull<T>(T value, string paramName) where T : class
+        public static T? IsNull<T>(T? value, string paramName) where T : class
         {
             if (value != null)
             {
@@ -427,7 +428,7 @@ namespace MongoDB.Driver.Core.Misc
         /// <param name="value">The value of the parameter.</param>
         /// <param name="paramName">The name of the parameter.</param>
         /// <returns>The value of the parameter.</returns>
-        public static string IsNullOrNotEmpty(string value, string paramName)
+        public static string? IsNullOrNotEmpty(string? value, string paramName)
         {
             if (value != null && value == "")
             {
