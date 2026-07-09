@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -14,6 +13,8 @@
 * limitations under the License.
 */
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace MongoDB.Bson
 {
     /// <summary>
@@ -27,6 +28,6 @@ namespace MongoDB.Bson
         /// <param name="value">An object.</param>
         /// <param name="bsonValue">The BsonValue.</param>
         /// <returns>True if the mapping was successfull.</returns>
-        bool TryMapToBsonValue(object value, out BsonValue bsonValue);
+        bool TryMapToBsonValue(object? value, [NotNullWhen(true)] out BsonValue? bsonValue);
     }
 }

@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -33,7 +32,7 @@ namespace MongoDB.Bson.IO
         private BsonReaderSettings _settings;
         private BsonReaderState _state;
         private BsonType _currentBsonType;
-        private string _currentName;
+        private string? _currentName;
         private readonly Stack<BsonReaderSettings> _settingsStack = new Stack<BsonReaderSettings>();
 
         // constructors
@@ -85,7 +84,7 @@ namespace MongoDB.Bson.IO
         /// </summary>
         protected string CurrentName
         {
-            get { return _currentName; }
+            get { return _currentName!; }
             set { _currentName = value; }
         }
 

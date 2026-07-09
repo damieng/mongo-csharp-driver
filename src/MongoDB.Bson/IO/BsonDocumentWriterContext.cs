@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -21,10 +20,10 @@ namespace MongoDB.Bson.IO
         // private fields
         private BsonDocumentWriterContext _parentContext;
         private ContextType _contextType;
-        private BsonDocument _document;
-        private BsonArray _array;
-        private string _code;
-        private string _name;
+        private BsonDocument? _document;
+        private BsonArray? _array;
+        private string? _code;
+        private string? _name;
 
         // constructors
         internal BsonDocumentWriterContext(
@@ -65,7 +64,7 @@ namespace MongoDB.Bson.IO
 
         internal string Name
         {
-            get { return _name; }
+            get { return _name!; }
             set { _name = value; }
         }
 
@@ -76,17 +75,17 @@ namespace MongoDB.Bson.IO
 
         internal BsonDocument Document
         {
-            get { return _document; }
+            get { return _document!; }
         }
 
         internal BsonArray Array
         {
-            get { return _array; }
+            get { return _array!; }
         }
 
         internal string Code
         {
-            get { return _code; }
+            get { return _code!; }
         }
     }
 }

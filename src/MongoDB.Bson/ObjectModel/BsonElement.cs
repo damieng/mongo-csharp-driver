@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -145,7 +144,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="obj">The other object.</param>
         /// <returns>True if the other object is a BsonElement and equal to this one.</returns>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (obj == null || obj.GetType() != typeof(BsonElement)) { return false; }
             return Equals((BsonElement)obj);

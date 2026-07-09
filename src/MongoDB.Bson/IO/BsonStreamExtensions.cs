@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -314,7 +313,7 @@ namespace MongoDB.Bson.IO
             {
                 var segment = slice.AccessBackingBytes(position);
                 var partialCount = Math.Min(count, segment.Count);
-                stream.WriteBytes(segment.Array, segment.Offset, partialCount);
+                stream.WriteBytes(segment.Array!, segment.Offset, partialCount);
                 position += partialCount;
                 count -= partialCount;
             }

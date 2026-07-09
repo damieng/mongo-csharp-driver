@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2016-present MongoDB Inc.
+﻿/* Copyright 2016-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -70,7 +69,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonDecimal128.</param>
         /// <param name="rhs">The other BsonDecimal128.</param>
         /// <returns>True if the two BsonDecimal128 values are not equal according to ==.</returns>
-        public static bool operator !=(BsonDecimal128 lhs, BsonDecimal128 rhs)
+        public static bool operator !=(BsonDecimal128? lhs, BsonDecimal128? rhs)
         {
             return !(lhs == rhs);
         }
@@ -81,7 +80,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonDecimal128.</param>
         /// <param name="rhs">The other BsonDecimal128.</param>
         /// <returns>True if the two BsonDecimal128 values are equal according to ==.</returns>
-        public static bool operator ==(BsonDecimal128 lhs, BsonDecimal128 rhs)
+        public static bool operator ==(BsonDecimal128? lhs, BsonDecimal128? rhs)
         {
             if (object.ReferenceEquals(lhs, null)) { return object.ReferenceEquals(rhs, null); }
             return lhs.OperatorEqualsImplementation(rhs);
@@ -109,14 +108,14 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="other">The other BsonDecimal128.</param>
         /// <returns>A 32-bit signed integer that indicates whether this BsonDecimal128 is less than, equal to, or greather than the other.</returns>
-        public int CompareTo(BsonDecimal128 other)
+        public int CompareTo(BsonDecimal128? other)
         {
             if (other == null) { return 1; }
             return _value.CompareTo(other._value);
         }
 
         /// <inheritdoc />
-        public override int CompareTo(BsonValue other)
+        public override int CompareTo(BsonValue? other)
         {
             if (other == null) { return 1; }
 
@@ -152,14 +151,14 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="rhs">The other BsonDecimal128.</param>
         /// <returns>True if the two BsonDecimal128 values are equal.</returns>
-        public bool Equals(BsonDecimal128 rhs)
+        public bool Equals(BsonDecimal128? rhs)
         {
             if (object.ReferenceEquals(rhs, null) || GetType() != rhs.GetType()) { return false; }
             return _value.Equals(rhs._value); // use Equals instead of == so NaN is handled correctly
         }
 
         /// <inheritdoc />
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             return Equals(obj as BsonDecimal128); // works even if obj is null or of a different type
         }
@@ -224,70 +223,70 @@ namespace MongoDB.Bson
         }
 
         /// <inheritdoc/>
-        protected override bool IConvertibleToBooleanImplementation(IFormatProvider provider)
+        protected override bool IConvertibleToBooleanImplementation(IFormatProvider? provider)
         {
             return ((IConvertible)_value).ToBoolean(provider);
         }
 
         /// <inheritdoc/>
-        protected override byte IConvertibleToByteImplementation(IFormatProvider provider)
+        protected override byte IConvertibleToByteImplementation(IFormatProvider? provider)
         {
             return ((IConvertible)_value).ToByte(provider);
         }
 
         /// <inheritdoc/>
-        protected override decimal IConvertibleToDecimalImplementation(IFormatProvider provider)
+        protected override decimal IConvertibleToDecimalImplementation(IFormatProvider? provider)
         {
             return ((IConvertible)_value).ToDecimal(provider);
         }
 
         /// <inheritdoc/>
-        protected override double IConvertibleToDoubleImplementation(IFormatProvider provider)
+        protected override double IConvertibleToDoubleImplementation(IFormatProvider? provider)
         {
             return ((IConvertible)_value).ToDouble(provider);
         }
 
         /// <inheritdoc/>
-        protected override short IConvertibleToInt16Implementation(IFormatProvider provider)
+        protected override short IConvertibleToInt16Implementation(IFormatProvider? provider)
         {
             return ((IConvertible)_value).ToInt16(provider);
         }
 
         /// <inheritdoc/>
-        protected override int IConvertibleToInt32Implementation(IFormatProvider provider)
+        protected override int IConvertibleToInt32Implementation(IFormatProvider? provider)
         {
             return ((IConvertible)_value).ToInt32(provider);
         }
 
         /// <inheritdoc/>
-        protected override long IConvertibleToInt64Implementation(IFormatProvider provider)
+        protected override long IConvertibleToInt64Implementation(IFormatProvider? provider)
         {
             return ((IConvertible)_value).ToInt64(provider);
         }
 
         /// <inheritdoc/>
 #pragma warning disable 3002
-        protected override sbyte IConvertibleToSByteImplementation(IFormatProvider provider)
+        protected override sbyte IConvertibleToSByteImplementation(IFormatProvider? provider)
         {
             return ((IConvertible)_value).ToSByte(provider);
         }
 #pragma warning restore
 
         /// <inheritdoc/>
-        protected override float IConvertibleToSingleImplementation(IFormatProvider provider)
+        protected override float IConvertibleToSingleImplementation(IFormatProvider? provider)
         {
             return ((IConvertible)_value).ToSingle(provider);
         }
 
         /// <inheritdoc/>
-        protected override string IConvertibleToStringImplementation(IFormatProvider provider)
+        protected override string IConvertibleToStringImplementation(IFormatProvider? provider)
         {
             return ((IConvertible)_value).ToString(provider);
         }
 
         /// <inheritdoc/>
 #pragma warning disable 3002
-        protected override ushort IConvertibleToUInt16Implementation(IFormatProvider provider)
+        protected override ushort IConvertibleToUInt16Implementation(IFormatProvider? provider)
         {
             return ((IConvertible)_value).ToUInt16(provider);
         }
@@ -295,7 +294,7 @@ namespace MongoDB.Bson
 
         /// <inheritdoc/>
 #pragma warning disable 3002
-        protected override uint IConvertibleToUInt32Implementation(IFormatProvider provider)
+        protected override uint IConvertibleToUInt32Implementation(IFormatProvider? provider)
         {
             return ((IConvertible)_value).ToUInt32(provider);
         }
@@ -303,14 +302,14 @@ namespace MongoDB.Bson
 
         /// <inheritdoc/>
 #pragma warning disable 3002
-        protected override ulong IConvertibleToUInt64Implementation(IFormatProvider provider)
+        protected override ulong IConvertibleToUInt64Implementation(IFormatProvider? provider)
         {
             return ((IConvertible)_value).ToUInt64(provider);
         }
 #pragma warning restore
 
         /// <inheritdoc/>
-        protected override bool OperatorEqualsImplementation(BsonValue rhs)
+        protected override bool OperatorEqualsImplementation(BsonValue? rhs)
         {
             var rhsDecimal128 = rhs as BsonDecimal128;
             if (rhsDecimal128 != null)

@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -19,7 +18,7 @@ namespace MongoDB.Bson.IO
     internal class JsonReaderContext
     {
         // private fields
-        private JsonReaderContext _parentContext;
+        private JsonReaderContext? _parentContext;
         private ContextType _contextType;
 
         // constructors
@@ -28,7 +27,7 @@ namespace MongoDB.Bson.IO
         {
         }
 
-        internal JsonReaderContext(JsonReaderContext parentContext, ContextType contextType)
+        internal JsonReaderContext(JsonReaderContext? parentContext, ContextType contextType)
         {
             _parentContext = parentContext;
             _contextType = contextType;
@@ -50,7 +49,7 @@ namespace MongoDB.Bson.IO
             return new JsonReaderContext(_parentContext, _contextType);
         }
 
-        public JsonReaderContext PopContext()
+        public JsonReaderContext? PopContext()
         {
             return _parentContext;
         }

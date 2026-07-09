@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2013-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -96,7 +95,7 @@ namespace MongoDB.Bson.IO
         {
             if (disposing)
             {
-                _bytes = null;
+                _bytes = null!;
             }
             _disposed = true;
         }

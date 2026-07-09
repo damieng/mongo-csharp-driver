@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -15,6 +14,7 @@
 */
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -64,7 +64,7 @@ namespace MongoDB.Bson
                 throw new ArgumentNullException(nameof(s));
             }
 
-            byte[] bytes;
+            byte[]? bytes;
             if (!TryParseHexString(s, out bytes))
             {
                 throw new FormatException("String should contain only hexadecimal digits.");
@@ -229,7 +229,7 @@ namespace MongoDB.Bson
         /// <param name="s">The hex string.</param>
         /// <param name="bytes">A byte array.</param>
         /// <returns>True if the hex string was successfully parsed.</returns>
-        public static bool TryParseHexString(string s, out byte[] bytes)
+        public static bool TryParseHexString(string? s, [NotNullWhen(true)] out byte[]? bytes)
         {
             if (s == null)
             {

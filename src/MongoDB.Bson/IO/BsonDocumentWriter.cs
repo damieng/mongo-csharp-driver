@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -51,7 +50,7 @@ namespace MongoDB.Bson.IO
             }
 
             _document = document;
-            _context = null;
+            _context = null!;
             State = BsonWriterState.Initial;
         }
 
@@ -74,7 +73,7 @@ namespace MongoDB.Bson.IO
         public override void Close()
         {
             // Close can be called on Disposed objects
-            _context = null;
+            _context = null!;
             State = BsonWriterState.Closed;
         }
 
@@ -428,7 +427,7 @@ namespace MongoDB.Bson.IO
             {
                 case BsonWriterState.Initial:
                 case BsonWriterState.Done:
-                    _context = new BsonDocumentWriterContext(null, ContextType.Document, _document);
+                    _context = new BsonDocumentWriterContext(null!, ContextType.Document, _document);
                     break;
                 case BsonWriterState.Value:
                     _context = new BsonDocumentWriterContext(_context, ContextType.Document, new BsonDocument());
@@ -455,7 +454,7 @@ namespace MongoDB.Bson.IO
                 ThrowInvalidState("WriteString", BsonWriterState.Value);
             }
 
-            WriteValue(value);
+            WriteValue(value!);
             State = GetNextState();
         }
 

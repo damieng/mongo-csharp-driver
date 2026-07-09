@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -25,14 +24,14 @@ namespace MongoDB.Bson.IO
     public class JsonWriterSettings : BsonWriterSettings
     {
         // private static fields
-        private static JsonWriterSettings __defaults = null; // delay creation to pick up the latest default values
+        private static JsonWriterSettings __defaults = null!; // delay creation to pick up the latest default values
 
         // private fields
         private bool _indent = false;
         private string _indentChars = "  ";
         private string _newLineChars = "\r\n";
         private JsonOutputMode _outputMode = JsonOutputMode.RelaxedExtendedJson;
-        private Version _shellVersion;
+        private Version? _shellVersion;
 
         // constructors
         /// <summary>
@@ -116,7 +115,7 @@ namespace MongoDB.Bson.IO
         /// </summary>
         public Version ShellVersion
         {
-            get { return _shellVersion; }
+            get { return _shellVersion!; }
             set
             {
                 if (IsFrozen) { throw new InvalidOperationException("JsonWriterSettings is frozen."); }
@@ -148,7 +147,7 @@ namespace MongoDB.Bson.IO
                 MaxSerializationDepth = MaxSerializationDepth,
                 NewLineChars = _newLineChars,
                 OutputMode = _outputMode,
-                ShellVersion = _shellVersion
+                ShellVersion = _shellVersion!
             };
             return clone;
         }

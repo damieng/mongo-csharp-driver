@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -94,7 +93,7 @@ namespace MongoDB.Bson
         /// <returns>A BsonDocumentWrapper.</returns>
         public static BsonDocumentWrapper Create<TNominalType>(TNominalType value)
         {
-            return Create(typeof(TNominalType), value);
+            return Create(typeof(TNominalType), value!);
         }
 
         /// <summary>
@@ -123,7 +122,7 @@ namespace MongoDB.Bson
             }
 
             var serializer = BsonSerializer.LookupSerializer(typeof(TNominalType));
-            return values.Select(v => new BsonDocumentWrapper(v, serializer));
+            return values.Select(v => new BsonDocumentWrapper(v!, serializer));
         }
 
         /// <summary>

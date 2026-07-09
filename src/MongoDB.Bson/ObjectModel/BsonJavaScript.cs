@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -64,7 +63,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonJavaScript.</param>
         /// <param name="rhs">The other BsonJavaScript.</param>
         /// <returns>True if the two BsonJavaScript values are not equal according to ==.</returns>
-        public static bool operator !=(BsonJavaScript lhs, BsonJavaScript rhs)
+        public static bool operator !=(BsonJavaScript? lhs, BsonJavaScript? rhs)
         {
             return !(lhs == rhs);
         }
@@ -75,7 +74,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonJavaScript.</param>
         /// <param name="rhs">The other BsonJavaScript.</param>
         /// <returns>True if the two BsonJavaScript values are equal according to ==.</returns>
-        public static bool operator ==(BsonJavaScript lhs, BsonJavaScript rhs)
+        public static bool operator ==(BsonJavaScript? lhs, BsonJavaScript? rhs)
         {
             if (object.ReferenceEquals(lhs, null)) { return object.ReferenceEquals(rhs, null); }
             return lhs.Equals(rhs);
@@ -113,7 +112,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="other">The other BsonJavaScript.</param>
         /// <returns>A 32-bit signed integer that indicates whether this BsonJavaScript is less than, equal to, or greather than the other.</returns>
-        public int CompareTo(BsonJavaScript other)
+        public int CompareTo(BsonJavaScript? other)
         {
             if (other == null) { return 1; }
             return _code.CompareTo(other._code);
@@ -124,7 +123,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="other">The other BsonValue.</param>
         /// <returns>A 32-bit signed integer that indicates whether this BsonJavaScript is less than, equal to, or greather than the other BsonValue.</returns>
-        public override int CompareTo(BsonValue other)
+        public override int CompareTo(BsonValue? other)
         {
             if (other == null) { return 1; }
             var otherJavaScript = other as BsonJavaScript;
@@ -140,7 +139,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="rhs">The other BsonJavaScript.</param>
         /// <returns>True if the two BsonJavaScript values are equal.</returns>
-        public bool Equals(BsonJavaScript rhs)
+        public bool Equals(BsonJavaScript? rhs)
         {
             if (object.ReferenceEquals(rhs, null) || GetType() != rhs.GetType()) { return false; }
             return _code == rhs._code;
@@ -151,7 +150,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="obj">The other object.</param>
         /// <returns>True if the other object is a BsonJavaScript and equal to this one.</returns>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             return Equals(obj as BsonJavaScript); // works even if obj is null or of a different type
         }

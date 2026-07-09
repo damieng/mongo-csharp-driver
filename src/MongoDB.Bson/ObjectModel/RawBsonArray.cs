@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -560,12 +559,12 @@ namespace MongoDB.Bson
                     if (_slice != null)
                     {
                         _slice.Dispose();
-                        _slice = null;
+                        _slice = null!;
                     }
                     if (_disposableItems != null)
                     {
                         _disposableItems.ForEach(x => x.Dispose());
-                        _disposableItems = null;
+                        _disposableItems = null!;
                     }
                 }
                 _disposed = true;

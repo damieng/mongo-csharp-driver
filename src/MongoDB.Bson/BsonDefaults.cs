@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -27,9 +26,9 @@ namespace MongoDB.Bson
     {
         // private static fields
         private static bool __dynamicArraySerializerWasSet;
-        private static IBsonSerializer __dynamicArraySerializer;
+        private static IBsonSerializer? __dynamicArraySerializer;
         private static bool __dynamicDocumentSerializerWasSet;
-        private static IBsonSerializer __dynamicDocumentSerializer;
+        private static IBsonSerializer? __dynamicDocumentSerializer;
         private static int __maxDocumentSize = int.MaxValue;
         private static int __maxSerializationDepth = 100;
 
@@ -45,7 +44,7 @@ namespace MongoDB.Bson
                 {
                     __dynamicArraySerializer = BsonSerializer.LookupSerializer<List<object>>();
                 }
-                return __dynamicArraySerializer;
+                return __dynamicArraySerializer!;
             }
             set
             {
@@ -65,7 +64,7 @@ namespace MongoDB.Bson
                 {
                     __dynamicDocumentSerializer = BsonSerializer.LookupSerializer<ExpandoObject>();
                 }
-                return __dynamicDocumentSerializer;
+                return __dynamicDocumentSerializer!;
             }
             set
             {

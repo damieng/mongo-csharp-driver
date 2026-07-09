@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -57,7 +56,7 @@ namespace MongoDB.Bson.IO
             }
 
             _textWriter = writer;
-            _context = new JsonWriterContext(null, ContextType.TopLevel, "");
+            _context = new JsonWriterContext(null!, ContextType.TopLevel, "");
             State = BsonWriterState.Initial;
         }
 
@@ -94,7 +93,7 @@ namespace MongoDB.Bson.IO
             if (State != BsonWriterState.Closed)
             {
                 Flush();
-                _context = null;
+                _context = null!;
                 State = BsonWriterState.Closed;
             }
         }
@@ -345,12 +344,12 @@ namespace MongoDB.Bson.IO
 
             if (_context.ContextType == ContextType.ScopeDocument)
             {
-                _context = _context.ParentContext;
+                _context = _context.ParentContext!;
                 WriteEndDocument();
             }
             else
             {
-                _context = _context.ParentContext;
+                _context = _context.ParentContext!;
             }
 
             if (_context == null)

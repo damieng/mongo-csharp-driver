@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -105,7 +104,7 @@ namespace MongoDB.Bson.IO
             }
 
             var segment = _chunk.Bytes;
-            return new ArraySegment<byte>(segment.Array, segment.Offset + position, _length - position);
+            return new ArraySegment<byte>(segment.Array!, segment.Offset + position, _length - position);
         }
 
         /// <inheritdoc/>
@@ -123,7 +122,7 @@ namespace MongoDB.Bson.IO
             EnsureIsWritable();
 
             var segment = _chunk.Bytes;
-            Array.Clear(segment.Array, segment.Offset + position, count);
+            Array.Clear(segment.Array!, segment.Offset + position, count);
         }
 
         /// <inheritdoc/>
@@ -133,7 +132,7 @@ namespace MongoDB.Bson.IO
             {
                 _disposed = true;
                 _chunk.Dispose();
-                _chunk = null;
+                _chunk = null!;
             }
         }
 
@@ -163,7 +162,7 @@ namespace MongoDB.Bson.IO
             }
 
             var segment = _chunk.Bytes;
-            return segment.Array[segment.Offset + position];
+            return segment.Array![segment.Offset + position];
         }
 
         /// <inheritdoc/>
@@ -188,7 +187,7 @@ namespace MongoDB.Bson.IO
             }
 
             var segment = _chunk.Bytes;
-            Buffer.BlockCopy(segment.Array, segment.Offset + position, destination, offset, count);
+            Buffer.BlockCopy(segment.Array!, segment.Offset + position, destination, offset, count);
         }
 
         /// <inheritdoc/>
@@ -227,7 +226,7 @@ namespace MongoDB.Bson.IO
             EnsureIsWritable();
 
             var segment = _chunk.Bytes;
-            segment.Array[segment.Offset + position] = value;
+            segment.Array![segment.Offset + position] = value;
         }
 
         /// <inheritdoc/>
@@ -253,7 +252,7 @@ namespace MongoDB.Bson.IO
             EnsureIsWritable();
 
             var segment = _chunk.Bytes;
-            Buffer.BlockCopy(source, offset, segment.Array, segment.Offset + position, count);
+            Buffer.BlockCopy(source, offset, segment.Array!, segment.Offset + position, count);
         }
 
         // private methods

@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -25,7 +24,7 @@ namespace MongoDB.Bson.IO
         private JsonReaderContext _context;
         private JsonToken _currentToken;
         private BsonValue _currentValue;
-        private JsonToken _pushedToken;
+        private JsonToken? _pushedToken;
         private int _position;
 
         // constructors
@@ -36,7 +35,7 @@ namespace MongoDB.Bson.IO
             JsonReaderContext context,
             JsonToken currentToken,
             BsonValue currentValue,
-            JsonToken pushedToken,
+            JsonToken? pushedToken,
             int position)
             : base(state, currentBsonType, currentName)
         {
@@ -63,7 +62,7 @@ namespace MongoDB.Bson.IO
             get { return _position; }
         }
 
-        internal JsonToken PushedToken
+        internal JsonToken? PushedToken
         {
             get { return _pushedToken; }
         }

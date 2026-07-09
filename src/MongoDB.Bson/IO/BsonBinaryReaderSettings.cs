@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -25,7 +24,7 @@ namespace MongoDB.Bson.IO
     public class BsonBinaryReaderSettings : BsonReaderSettings
     {
         // private static fields
-        private static BsonBinaryReaderSettings __defaults = null; // delay creation to pick up the latest default values
+        private static BsonBinaryReaderSettings __defaults = null!; // delay creation to pick up the latest default values
 
         // private fields
         private UTF8Encoding _encoding = Utf8Encodings.Strict;

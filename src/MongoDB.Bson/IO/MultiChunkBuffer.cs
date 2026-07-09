@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -30,7 +29,7 @@ namespace MongoDB.Bson.IO
         private int _capacity;
         private int _chunkIndex;
         private List<IBsonChunk> _chunks;
-        private readonly IBsonChunkSource _chunkSource;
+        private readonly IBsonChunkSource? _chunkSource;
         private bool _disposed;
         private bool _isReadOnly;
         private int _length;
@@ -109,7 +108,7 @@ namespace MongoDB.Bson.IO
         /// </value>
         public IBsonChunkSource ChunkSource
         {
-            get { return _chunkSource; }
+            get { return _chunkSource!; }
         }
 
         /// <inheritdoc/>
@@ -159,14 +158,14 @@ namespace MongoDB.Bson.IO
                 var segment = _chunks[chunkIndex].Bytes;
                 var chunkOffset = position - _positions[chunkIndex];
                 var chunkRemaining = segment.Count - chunkOffset;
-                return new ArraySegment<byte>(segment.Array, segment.Offset + chunkOffset, chunkRemaining);
+                return new ArraySegment<byte>(segment.Array!, segment.Offset + chunkOffset, chunkRemaining);
             }
             else
             {
                 if (_chunks.Count > 0)
                 {
                     var segment = _chunks[chunkIndex - 1].Bytes;
-                    return new ArraySegment<byte>(segment.Array, segment.Offset + segment.Count, 0);
+                    return new ArraySegment<byte>(segment.Array!, segment.Offset + segment.Count, 0);
                 }
                 else
                 {
@@ -196,7 +195,7 @@ namespace MongoDB.Bson.IO
                 var segment = _chunks[chunkIndex].Bytes;
                 var chunkRemaining = segment.Count - chunkOffset;
                 var partialCount = Math.Min(count, chunkRemaining);
-                Array.Clear(segment.Array, segment.Offset + chunkOffset, partialCount);
+                Array.Clear(segment.Array!, segment.Offset + chunkOffset, partialCount);
                 chunkIndex += 1;
                 chunkOffset = 0;
                 count -= partialCount;
@@ -213,8 +212,8 @@ namespace MongoDB.Bson.IO
                 {
                     chunk.Dispose();
                 }
-                _chunks = null;
-                _positions = null;
+                _chunks = null!;
+                _positions = null!;
             }
         }
 
@@ -246,7 +245,7 @@ namespace MongoDB.Bson.IO
             var chunkIndex = GetChunkIndex(position);
             var chunkOffset = position - _positions[chunkIndex];
             var segment = _chunks[chunkIndex].Bytes;
-            return segment.Array[segment.Offset + chunkOffset];
+            return segment.Array![segment.Offset + chunkOffset];
         }
 
         /// <inheritdoc/>
@@ -277,7 +276,7 @@ namespace MongoDB.Bson.IO
                 var segment = _chunks[chunkIndex].Bytes;
                 var chunkRemaining = segment.Count - chunkOffset;
                 var partialCount = Math.Min(count, chunkRemaining);
-                Buffer.BlockCopy(segment.Array, segment.Offset + chunkOffset, destination, offset, partialCount);
+                Buffer.BlockCopy(segment.Array!, segment.Offset + chunkOffset, destination, offset, partialCount);
                 chunkIndex += 1;
                 chunkOffset = 0;
                 count -= partialCount;
@@ -344,7 +343,7 @@ namespace MongoDB.Bson.IO
             var chunkIndex = GetChunkIndex(position);
             var chunkOffset = position - _positions[chunkIndex];
             var segment = _chunks[chunkIndex].Bytes;
-            segment.Array[segment.Offset + chunkOffset] = value;
+            segment.Array![segment.Offset + chunkOffset] = value;
         }
 
         /// <inheritdoc/>
@@ -376,7 +375,7 @@ namespace MongoDB.Bson.IO
                 var segment = _chunks[chunkIndex].Bytes;
                 var chunkRemaining = segment.Count - chunkOffset;
                 var partialCount = Math.Min(count, chunkRemaining);
-                Buffer.BlockCopy(source, offset, segment.Array, segment.Offset + chunkOffset, partialCount);
+                Buffer.BlockCopy(source, offset, segment.Array!, segment.Offset + chunkOffset, partialCount);
                 chunkIndex += 1;
                 chunkOffset = 0;
                 offset += partialCount;

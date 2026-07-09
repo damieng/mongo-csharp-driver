@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -37,7 +36,7 @@ namespace MongoDB.Bson
         // use a list and a dictionary because we want to preserve the order in which the elements were added
         // if duplicate names are present only the first one will be in the dictionary (the others can only be accessed by index)
         private readonly List<BsonElement> _elements = new List<BsonElement>();
-        private Dictionary<string, int> _indexes = null; // maps names to indexes into elements list (not created until there are enough elements to justify it)
+        private Dictionary<string, int> _indexes = null!; // maps names to indexes into elements list (not created until there are enough elements to justify it)
         private bool _allowDuplicateNames;
 
         // constructors
@@ -153,7 +152,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonDocument.</param>
         /// <param name="rhs">The other BsonDocument.</param>
         /// <returns>True if the two BsonDocument values are not equal according to ==.</returns>
-        public static bool operator !=(BsonDocument lhs, BsonDocument rhs)
+        public static bool operator !=(BsonDocument? lhs, BsonDocument? rhs)
         {
             return !(lhs == rhs);
         }
@@ -164,7 +163,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonDocument.</param>
         /// <param name="rhs">The other BsonDocument.</param>
         /// <returns>True if the two BsonDocument values are equal according to ==.</returns>
-        public static bool operator ==(BsonDocument lhs, BsonDocument rhs)
+        public static bool operator ==(BsonDocument? lhs, BsonDocument? rhs)
         {
             return object.Equals(lhs, rhs); // handles lhs == null correctly
         }
@@ -357,7 +356,7 @@ namespace MongoDB.Bson
             }
             catch
             {
-                result = null;
+                result = null!;
                 return false;
             }
         }
@@ -504,7 +503,7 @@ namespace MongoDB.Bson
                 {
                     throw new ArgumentOutOfRangeException("dictionary", "One or more keys in the dictionary passed to BsonDocument.AddRange is not a string.");
                 }
-                Add((string)entry.Key, BsonTypeMapper.MapToBsonValue(entry.Value));
+                Add((string)entry.Key, BsonTypeMapper.MapToBsonValue(entry.Value!));
             }
 
             return this;
@@ -556,7 +555,7 @@ namespace MongoDB.Bson
         public virtual void Clear()
         {
             _elements.Clear();
-            _indexes = null;
+            _indexes = null!;
         }
 
         /// <summary>
@@ -578,7 +577,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="rhs">The other document.</param>
         /// <returns>A 32-bit signed integer that indicates whether this document is less than, equal to, or greater than the other.</returns>
-        public virtual int CompareTo(BsonDocument rhs)
+        public virtual int CompareTo(BsonDocument? rhs)
         {
             if (rhs == null) { return 1; }
 
@@ -609,7 +608,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="other">The other BsonValue.</param>
         /// <returns>A 32-bit signed integer that indicates whether this BsonDocument is less than, equal to, or greater than the other BsonValue.</returns>
-        public override int CompareTo(BsonValue other)
+        public override int CompareTo(BsonValue? other)
         {
             if (other == null) { return 1; }
             var otherDocument = other as BsonDocument;
@@ -663,9 +662,9 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="obj">The other document.</param>
         /// <returns>True if the two documents are equal.</returns>
-        public bool Equals(BsonDocument obj)
+        public bool Equals(BsonDocument? obj)
         {
-            return Equals((object)obj); // handles obj == null correctly
+            return Equals((object?)obj); // handles obj == null correctly
         }
 
         /// <summary>
@@ -673,7 +672,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="obj">The other object.</param>
         /// <returns>True if the other object is a BsonDocument and equal to this one.</returns>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null) || !(obj is BsonDocument)) { return false; }
 
@@ -1023,7 +1022,7 @@ namespace MongoDB.Bson
                 MapBsonDocumentTo = typeof(Dictionary<string, object>),
                 MapOldBinaryToByteArray = false
             };
-            return (Dictionary<string, object>)BsonTypeMapper.MapToDotNetValue(this, options);
+            return (Dictionary<string, object>)BsonTypeMapper.MapToDotNetValue(this, options)!;
         }
 
         /// <summary>
@@ -1039,7 +1038,7 @@ namespace MongoDB.Bson
                 MapBsonDocumentTo = typeof(Hashtable),
                 MapOldBinaryToByteArray = false
             };
-            return (Hashtable)BsonTypeMapper.MapToDotNetValue(this, options);
+            return (Hashtable)BsonTypeMapper.MapToDotNetValue(this, options)!;
         }
 
         /// <summary>
@@ -1096,7 +1095,7 @@ namespace MongoDB.Bson
             }
             else
             {
-                value = null;
+                value = null!;
                 return false;
             }
         }
@@ -1106,7 +1105,7 @@ namespace MongoDB.Bson
         {
             if (_elements.Count < __indexesThreshold)
             {
-                _indexes = null;
+                _indexes = null!;
                 return;
             }
 

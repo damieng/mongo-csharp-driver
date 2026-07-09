@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -72,7 +71,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonSymbol.</param>
         /// <param name="rhs">The other BsonSymbol.</param>
         /// <returns>True if the two BsonSymbol values are not equal according to ==.</returns>
-        public static bool operator !=(BsonSymbol lhs, BsonSymbol rhs)
+        public static bool operator !=(BsonSymbol? lhs, BsonSymbol? rhs)
         {
             return !(lhs == rhs);
         }
@@ -83,7 +82,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonSymbol.</param>
         /// <param name="rhs">The other BsonSymbol.</param>
         /// <returns>True if the two BsonSymbol values are equal according to ==.</returns>
-        public static bool operator ==(BsonSymbol lhs, BsonSymbol rhs)
+        public static bool operator ==(BsonSymbol? lhs, BsonSymbol? rhs)
         {
             if (object.ReferenceEquals(lhs, null)) { return object.ReferenceEquals(rhs, null); }
             return lhs.Equals(rhs);
@@ -114,7 +113,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="other">The other BsonSymbol.</param>
         /// <returns>A 32-bit signed integer that indicates whether this BsonSymbol is less than, equal to, or greather than the other.</returns>
-        public int CompareTo(BsonSymbol other)
+        public int CompareTo(BsonSymbol? other)
         {
             if (other == null) { return 1; }
             return _name.CompareTo(other._name);
@@ -125,7 +124,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="other">The other BsonValue.</param>
         /// <returns>A 32-bit signed integer that indicates whether this BsonSymbol is less than, equal to, or greather than the other BsonValue.</returns>
-        public override int CompareTo(BsonValue other)
+        public override int CompareTo(BsonValue? other)
         {
             if (other == null) { return 1; }
             var otherSymbol = other as BsonSymbol;
@@ -146,7 +145,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="rhs">The other BsonSymbol.</param>
         /// <returns>True if the two BsonSymbol values are equal.</returns>
-        public bool Equals(BsonSymbol rhs)
+        public bool Equals(BsonSymbol? rhs)
         {
             if (object.ReferenceEquals(rhs, null) || GetType() != rhs.GetType()) { return false; }
             return object.ReferenceEquals(this, rhs); // symbols are guaranteed to be unique
@@ -157,7 +156,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="obj">The other object.</param>
         /// <returns>True if the other object is a BsonSymbol and equal to this one.</returns>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             return Equals(obj as BsonSymbol); // works even if obj is null or of a different type
         }

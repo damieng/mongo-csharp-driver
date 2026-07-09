@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -289,7 +288,7 @@ namespace MongoDB.Bson
         /// <returns>
         /// A 32-bit signed integer that indicates whether this document is less than, equal to, or greather than the other.
         /// </returns>
-        public override int CompareTo(BsonDocument other)
+        public override int CompareTo(BsonDocument? other)
         {
             EnsureIsMaterialized();
             return base.CompareTo(other);
@@ -300,7 +299,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="other">The other BsonValue.</param>
         /// <returns>A 32-bit signed integer that indicates whether this BsonDocument is less than, equal to, or greather than the other BsonValue.</returns>
-        public override int CompareTo(BsonValue other)
+        public override int CompareTo(BsonValue? other)
         {
             EnsureIsMaterialized();
             return base.CompareTo(other);
@@ -360,7 +359,7 @@ namespace MongoDB.Bson
         /// <returns>
         ///   <c>true</c> if the specified <see cref="System.Object" /> is equal to this instance; otherwise, <c>false</c>.
         /// </returns>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             EnsureIsMaterialized();
             return base.Equals(obj);

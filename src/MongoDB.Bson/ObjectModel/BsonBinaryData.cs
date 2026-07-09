@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -118,7 +117,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonBinaryData.</param>
         /// <param name="rhs">The other BsonBinaryData.</param>
         /// <returns>True if the two BsonBinaryData values are not equal according to ==.</returns>
-        public static bool operator !=(BsonBinaryData lhs, BsonBinaryData rhs)
+        public static bool operator !=(BsonBinaryData? lhs, BsonBinaryData? rhs)
         {
             return !(lhs == rhs);
         }
@@ -129,7 +128,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonBinaryData.</param>
         /// <param name="rhs">The other BsonBinaryData.</param>
         /// <returns>True if the two BsonBinaryData values are equal according to ==.</returns>
-        public static bool operator ==(BsonBinaryData lhs, BsonBinaryData rhs)
+        public static bool operator ==(BsonBinaryData? lhs, BsonBinaryData? rhs)
         {
             if (object.ReferenceEquals(lhs, null)) { return object.ReferenceEquals(rhs, null); }
             return lhs.Equals(rhs);
@@ -157,7 +156,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="other">The other BsonBinaryData.</param>
         /// <returns>A 32-bit signed integer that indicates whether this BsonBinaryData is less than, equal to, or greather than the other.</returns>
-        public int CompareTo(BsonBinaryData other)
+        public int CompareTo(BsonBinaryData? other)
         {
             if (other == null) { return 1; }
             int r = _subType.CompareTo(other._subType);
@@ -175,7 +174,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="other">The other BsonValue.</param>
         /// <returns>A 32-bit signed integer that indicates whether this BsonBinaryData is less than, equal to, or greather than the other BsonValue.</returns>
-        public override int CompareTo(BsonValue other)
+        public override int CompareTo(BsonValue? other)
         {
             if (other == null) { return 1; }
             var otherBinaryData = other as BsonBinaryData;
@@ -191,7 +190,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="rhs">The other BsonBinaryData.</param>
         /// <returns>True if the two BsonBinaryData values are equal.</returns>
-        public bool Equals(BsonBinaryData rhs)
+        public bool Equals(BsonBinaryData? rhs)
         {
             if (object.ReferenceEquals(rhs, null) || GetType() != rhs.GetType()) { return false; }
             return object.ReferenceEquals(this, rhs) || _subType == rhs._subType && _bytes.SequenceEqual(rhs._bytes);
@@ -202,7 +201,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="obj">The other object.</param>
         /// <returns>True if the other object is a BsonBinaryData and equal to this one.</returns>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             return Equals(obj as BsonBinaryData); // works even if obj is null or of a different type
         }

@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -165,14 +164,14 @@ namespace MongoDB.Bson.IO
 
         // methods
         /// <inheritdoc/>
-        public override IAsyncResult BeginRead(byte[] buffer, int offset, int count, AsyncCallback callback, object state)
+        public override IAsyncResult BeginRead(byte[] buffer, int offset, int count, AsyncCallback? callback, object? state)
         {
             ThrowIfDisposed();
             return _stream.BeginRead(buffer, offset, count, callback, state);
         }
 
         /// <inheritdoc/>
-        public override IAsyncResult BeginWrite(byte[] buffer, int offset, int count, AsyncCallback callback, object state)
+        public override IAsyncResult BeginWrite(byte[] buffer, int offset, int count, AsyncCallback? callback, object? state)
         {
             ThrowIfDisposed();
             return _stream.BeginWrite(buffer, offset, count, callback, state);
@@ -267,7 +266,7 @@ namespace MongoDB.Bson.IO
             ThrowIfDisposed();
 
             var bytes = ReadCStringBytes();
-            return Utf8Helper.DecodeUtf8String(bytes.Array, 0, bytes.Count, encoding);
+            return Utf8Helper.DecodeUtf8String(bytes.Array!, 0, bytes.Count, encoding);
         }
 
         /// <inheritdoc/>
@@ -456,12 +455,12 @@ namespace MongoDB.Bson.IO
             {
                 using var rentedSegment = Utf8Encodings.Strict.GetBytesUsingThreadStaticBuffer(value);
                 var segment = rentedSegment.Segment;
-                if (Array.IndexOf<byte>(segment.Array, 0, 0, segment.Count) != -1)
+                if (Array.IndexOf<byte>(segment.Array!, 0, 0, segment.Count) != -1)
                 {
                     throw new ArgumentException("A CString cannot contain null bytes.", "value");
                 }
 
-                WriteBytes(segment.Array, segment.Count);
+                WriteBytes(segment.Array!, segment.Count);
             }
 
             void WriteBytes(byte[] bytes, int length)
@@ -544,7 +543,7 @@ namespace MongoDB.Bson.IO
             var segment = rentedSegment.Segment;
 
             WriteInt32(segment.Count + 1);
-            _stream.Write(segment.Array, 0, segment.Count);
+            _stream.Write(segment.Array!, 0, segment.Count);
             _stream.WriteByte(0);
         }
     }

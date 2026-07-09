@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -38,10 +37,10 @@ namespace MongoDB.Bson
         /// <param name="estimatedBsonSize">The estimated size of the serialized object</param>
         /// <returns>A BSON byte array.</returns>
         public static byte[] ToBson<TNominalType>(
-            this TNominalType obj,
-            IBsonSerializer<TNominalType> serializer = null,
-            BsonBinaryWriterSettings writerSettings = null,
-            Action<BsonSerializationContext.Builder> configurator = null,
+            this TNominalType? obj,
+            IBsonSerializer<TNominalType>? serializer = null,
+            BsonBinaryWriterSettings? writerSettings = null,
+            Action<BsonSerializationContext.Builder>? configurator = null,
             BsonSerializationArgs args = default(BsonSerializationArgs),
             int estimatedBsonSize = 0)
         {
@@ -64,11 +63,11 @@ namespace MongoDB.Bson
         /// <exception cref="System.ArgumentNullException">nominalType</exception>
         /// <exception cref="System.ArgumentException">serializer</exception>
         public static byte[] ToBson(
-            this object obj,
+            this object? obj,
             Type nominalType,
-            BsonBinaryWriterSettings writerSettings = null,
-            IBsonSerializer serializer = null,
-            Action<BsonSerializationContext.Builder> configurator = null,
+            BsonBinaryWriterSettings? writerSettings = null,
+            IBsonSerializer? serializer = null,
+            Action<BsonSerializationContext.Builder>? configurator = null,
             BsonSerializationArgs args = default(BsonSerializationArgs),
             int estimatedBsonSize = 0)
         {
@@ -113,10 +112,10 @@ namespace MongoDB.Bson
         /// <param name="configurator">The serialization context configurator.</param>
         /// <param name="args">The serialization args.</param>
         /// <returns>A BsonDocument.</returns>
-        public static BsonDocument ToBsonDocument<TNominalType>(
-            this TNominalType obj,
-            IBsonSerializer<TNominalType> serializer = null,
-            Action<BsonSerializationContext.Builder> configurator = null,
+        public static BsonDocument? ToBsonDocument<TNominalType>(
+            this TNominalType? obj,
+            IBsonSerializer<TNominalType>? serializer = null,
+            Action<BsonSerializationContext.Builder>? configurator = null,
             BsonSerializationArgs args = default(BsonSerializationArgs))
         {
             args.SetOrValidateNominalType(typeof(TNominalType), "<TNominalType>");
@@ -132,28 +131,28 @@ namespace MongoDB.Bson
         /// <param name="configurator">The serialization context configurator.</param>
         /// <param name="args">The serialization args.</param>
         /// <returns>A BsonDocument.</returns>
-        public static BsonDocument ToBsonDocument(
-            this object obj,
+        public static BsonDocument? ToBsonDocument(
+            this object? obj,
             Type nominalType,
-            IBsonSerializer serializer = null,
-            Action<BsonSerializationContext.Builder> configurator = null,
+            IBsonSerializer? serializer = null,
+            Action<BsonSerializationContext.Builder>? configurator = null,
             BsonSerializationArgs args = default(BsonSerializationArgs)) =>
             ToBsonDocument(obj, nominalType, BsonDocumentWriterSettings.Defaults, serializer, configurator, args);
 
-        internal static BsonDocument ToBsonDocument<TNominalType>(
-            this TNominalType obj,
+        internal static BsonDocument? ToBsonDocument<TNominalType>(
+            this TNominalType? obj,
             BsonDocumentWriterSettings bsonDocumentWriterSettings,
-            IBsonSerializer serializer = null,
-            Action<BsonSerializationContext.Builder> configurator = null,
+            IBsonSerializer? serializer = null,
+            Action<BsonSerializationContext.Builder>? configurator = null,
             BsonSerializationArgs args = default) =>
             ToBsonDocument(obj, typeof(TNominalType), bsonDocumentWriterSettings, serializer, configurator, args);
 
-        internal static BsonDocument ToBsonDocument(
-            this object obj,
+        internal static BsonDocument? ToBsonDocument(
+            this object? obj,
             Type nominalType,
             BsonDocumentWriterSettings bsonDocumentWriterSettings,
-            IBsonSerializer serializer = null,
-            Action<BsonSerializationContext.Builder> configurator = null,
+            IBsonSerializer? serializer = null,
+            Action<BsonSerializationContext.Builder>? configurator = null,
             BsonSerializationArgs args = default(BsonSerializationArgs))
         {
             if (nominalType == null)
@@ -217,10 +216,10 @@ namespace MongoDB.Bson
         /// A JSON string.
         /// </returns>
         public static string ToJson<TNominalType>(
-            this TNominalType obj,
-            JsonWriterSettings writerSettings = null,
-            IBsonSerializer<TNominalType> serializer = null,
-            Action<BsonSerializationContext.Builder> configurator = null,
+            this TNominalType? obj,
+            JsonWriterSettings? writerSettings = null,
+            IBsonSerializer<TNominalType>? serializer = null,
+            Action<BsonSerializationContext.Builder>? configurator = null,
             BsonSerializationArgs args = default(BsonSerializationArgs))
         {
             args.SetOrValidateNominalType(typeof(TNominalType), "<TNominalType>");
@@ -242,11 +241,11 @@ namespace MongoDB.Bson
         /// <exception cref="System.ArgumentNullException">nominalType</exception>
         /// <exception cref="System.ArgumentException">serializer</exception>
         public static string ToJson(
-            this object obj,
+            this object? obj,
             Type nominalType,
-            JsonWriterSettings writerSettings = null,
-            IBsonSerializer serializer = null,
-            Action<BsonSerializationContext.Builder> configurator = null,
+            JsonWriterSettings? writerSettings = null,
+            IBsonSerializer? serializer = null,
+            Action<BsonSerializationContext.Builder>? configurator = null,
             BsonSerializationArgs args = default(BsonSerializationArgs))
         {
             if (nominalType == null)

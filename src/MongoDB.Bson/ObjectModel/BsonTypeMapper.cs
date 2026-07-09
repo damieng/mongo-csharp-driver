@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -17,6 +16,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -169,7 +169,7 @@ namespace MongoDB.Bson
         /// <returns>A BsonValue.</returns>
         public static BsonValue MapToBsonValue(object value)
         {
-            BsonValue bsonValue;
+            BsonValue? bsonValue;
             if (TryMapToBsonValue(value, out bsonValue))
             {
                 return bsonValue;
@@ -266,7 +266,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="bsonValue">The BsonValue.</param>
         /// <returns>The mapped .NET value.</returns>
-        public static object MapToDotNetValue(BsonValue bsonValue)
+        public static object? MapToDotNetValue(BsonValue bsonValue)
         {
             return MapToDotNetValue(bsonValue, BsonTypeMapperOptions.Defaults);
         }
@@ -277,7 +277,7 @@ namespace MongoDB.Bson
         /// <param name="bsonValue">The BsonValue.</param>
         /// <param name="options">The BsonTypeMapperOptions.</param>
         /// <returns>The mapped .NET value.</returns>
-        public static object MapToDotNetValue(BsonValue bsonValue, BsonTypeMapperOptions options)
+        public static object? MapToDotNetValue(BsonValue bsonValue, BsonTypeMapperOptions options)
         {
             switch (bsonValue.BsonType)
             {
@@ -292,25 +292,25 @@ namespace MongoDB.Bson
                         var array = new object[bsonArray.Count];
                         for (int i = 0; i < bsonArray.Count; i++)
                         {
-                            array[i] = MapToDotNetValue(bsonArray[i], options);
+                            array[i] = MapToDotNetValue(bsonArray[i], options)!;
                         }
                         return array;
                     }
                     else if (typeof(IList<object>).GetTypeInfo().IsAssignableFrom(options.MapBsonArrayTo))
                     {
-                        var list = (IList<object>)Activator.CreateInstance(options.MapBsonArrayTo);
+                        var list = (IList<object>)Activator.CreateInstance(options.MapBsonArrayTo)!;
                         for (int i = 0; i < bsonArray.Count; i++)
                         {
-                            list.Add(MapToDotNetValue(bsonArray[i], options));
+                            list.Add(MapToDotNetValue(bsonArray[i], options)!);
                         }
                         return list;
                     }
                     else if (typeof(IList).GetTypeInfo().IsAssignableFrom(options.MapBsonArrayTo))
                     {
-                        var list = (IList)Activator.CreateInstance(options.MapBsonArrayTo);
+                        var list = (IList)Activator.CreateInstance(options.MapBsonArrayTo)!;
                         for (int i = 0; i < bsonArray.Count; i++)
                         {
-                            list.Add(MapToDotNetValue(bsonArray[i], options));
+                            list.Add(MapToDotNetValue(bsonArray[i], options)!);
                         }
                         return list;
                     }
@@ -350,7 +350,7 @@ namespace MongoDB.Bson
                     }
                     else if (typeof(IDictionary<string, object>).GetTypeInfo().IsAssignableFrom(options.MapBsonDocumentTo))
                     {
-                        var dictionary = (IDictionary<string, object>)Activator.CreateInstance(options.MapBsonDocumentTo);
+                        var dictionary = (IDictionary<string, object>)Activator.CreateInstance(options.MapBsonDocumentTo)!;
                         foreach (var element in bsonDocument.Elements)
                         {
                             var mappedValue = MapToDotNetValue(element.Value, options);
@@ -362,7 +362,7 @@ namespace MongoDB.Bson
                                         break;
                                     case DuplicateNameHandling.Overwrite:
                                     default:
-                                        dictionary[element.Name] = mappedValue;
+                                        dictionary[element.Name] = mappedValue!;
                                         break;
                                     case DuplicateNameHandling.ThrowException:
                                         var message = string.Format("Duplicate element name '{0}'.", element.Name);
@@ -371,14 +371,14 @@ namespace MongoDB.Bson
                             }
                             else
                             {
-                                dictionary.Add(element.Name, mappedValue);
+                                dictionary.Add(element.Name, mappedValue!);
                             }
                         }
                         return dictionary;
                     }
                     else if (typeof(IDictionary).GetTypeInfo().IsAssignableFrom(options.MapBsonDocumentTo))
                     {
-                        var dictionary = (IDictionary)Activator.CreateInstance(options.MapBsonDocumentTo);
+                        var dictionary = (IDictionary)Activator.CreateInstance(options.MapBsonDocumentTo)!;
                         foreach (var element in bsonDocument.Elements)
                         {
                             var mappedValue = MapToDotNetValue(element.Value, options);
@@ -451,7 +451,7 @@ namespace MongoDB.Bson
         /// <param name="value">An object.</param>
         /// <param name="bsonValue">The BsonValue.</param>
         /// <returns>True if the mapping was successfull.</returns>
-        public static bool TryMapToBsonValue(object value, out BsonValue bsonValue)
+        public static bool TryMapToBsonValue(object? value, [NotNullWhen(true)] out BsonValue? bsonValue)
         {
             if (value == null)
             {
@@ -513,7 +513,7 @@ namespace MongoDB.Bson
             }
 
             ICustomBsonTypeMapper customTypeMapper;
-            if (__customTypeMappers.TryGetValue(valueType, out customTypeMapper))
+            if (__customTypeMappers.TryGetValue(valueType, out customTypeMapper!))
             {
                 return customTypeMapper.TryMapToBsonValue(value, out bsonValue);
             }
@@ -728,9 +728,9 @@ namespace MongoDB.Bson
             /// </summary>
             /// <param name="obj">The other object.</param>
             /// <returns>True if the other object is a Mapping and equal to this one.</returns>
-            public override bool Equals(object obj)
+            public override bool Equals(object? obj)
             {
-                Mapping rhs = (Mapping)obj;
+                if (obj is not Mapping rhs) { return false; }
                 return _netType == rhs._netType && _bsonType == rhs._bsonType;
             }
 

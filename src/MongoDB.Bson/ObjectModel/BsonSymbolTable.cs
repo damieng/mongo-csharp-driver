@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -43,7 +42,7 @@ namespace MongoDB.Bson
             lock (__staticLock)
             {
                 BsonSymbol symbol;
-                if (!__symbolTable.TryGetValue(name, out symbol))
+                if (!__symbolTable.TryGetValue(name, out symbol!))
                 {
                     symbol = new BsonSymbol(name);
                     __symbolTable[name] = symbol;

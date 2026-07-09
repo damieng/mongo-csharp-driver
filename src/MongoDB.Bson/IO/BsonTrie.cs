@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -87,7 +86,7 @@ namespace MongoDB.Bson.IO
             node = _root;
             for (var i = 0; node != null && i < utf8.Count; i++)
             {
-                var keyByte = utf8.Array[utf8.Offset + i];
+                var keyByte = utf8.Array![utf8.Offset + i];
                 node = node.GetChild(keyByte);
             }
 
@@ -136,7 +135,7 @@ namespace MongoDB.Bson.IO
                 return true;
             }
 
-            value = default(TValue);
+            value = default(TValue)!;
             return false;
         }
 
@@ -164,11 +163,11 @@ namespace MongoDB.Bson.IO
     {
         // private fields
         private readonly byte _keyByte;
-        private string _elementName;
-        private TValue _value;
-        private BsonTrieNode<TValue> _onlyChild; // used when there is only one child
-        private BsonTrieNode<TValue>[] _children; // used when there are two or more children
-        private byte[] _childrenIndexes; // maps key bytes into indexes into the _children array
+        private string? _elementName;
+        private TValue? _value;
+        private BsonTrieNode<TValue>? _onlyChild; // used when there is only one child
+        private BsonTrieNode<TValue>[]? _children; // used when there are two or more children
+        private byte[]? _childrenIndexes; // maps key bytes into indexes into the _children array
         private byte _minChildKeyByte; // key byte value of first element in _childrenIndexes
 
         // constructors
@@ -216,7 +215,7 @@ namespace MongoDB.Bson.IO
                     throw new InvalidOperationException("BsonTrieNode doesn't have a value.");
                 }
 
-                return _value;
+                return _value!;
             }
         }
 
@@ -239,7 +238,7 @@ namespace MongoDB.Bson.IO
             else if (_children != null)
             {
                 var index = (uint)((int)keyByte - _minChildKeyByte);
-                if (index < _childrenIndexes.Length)
+                if (index < _childrenIndexes!.Length)
                 {
                     index = _childrenIndexes[index];
                     if (index < _children.Length)
@@ -248,7 +247,7 @@ namespace MongoDB.Bson.IO
                     }
                 }
             }
-            return null;
+            return null!;
         }
 
         // internal methods
@@ -268,7 +267,7 @@ namespace MongoDB.Bson.IO
 
                 var childrenIndexes = _childrenIndexes;
                 var minChildKeyByte = _minChildKeyByte;
-                var maxChildKeyByte = _minChildKeyByte + _childrenIndexes.Length - 1;
+                var maxChildKeyByte = _minChildKeyByte + _childrenIndexes!.Length - 1;
 
                 // if new keyByte doesn't fall within existing min/max range expand the range
                 if (child._keyByte < minChildKeyByte)
@@ -294,7 +293,7 @@ namespace MongoDB.Bson.IO
                         childrenIndexes[i] = 255;
                     }
                 }
-                childrenIndexes[child._keyByte - minChildKeyByte] = (byte)(children.Length - 1);
+                childrenIndexes![child._keyByte - minChildKeyByte] = (byte)(children.Length - 1);
 
                 _children = children;
                 _childrenIndexes = childrenIndexes;
@@ -323,7 +322,7 @@ namespace MongoDB.Bson.IO
                 childrenIndexes[_onlyChild._keyByte - minChildKeyByte] = 0;
                 childrenIndexes[child._keyByte - minChildKeyByte] = 1;
 
-                _onlyChild = null;
+                _onlyChild = null!;
                 _children = children;
                 _childrenIndexes = childrenIndexes;
                 _minChildKeyByte = minChildKeyByte;

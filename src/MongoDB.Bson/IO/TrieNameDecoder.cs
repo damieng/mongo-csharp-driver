@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -27,7 +26,7 @@ namespace MongoDB.Bson.IO
         // private fields
         private bool _found;
         private readonly BsonTrie<TValue> _trie;
-        private TValue _value;
+        private TValue? _value;
 
         // constructors
         /// <summary>
@@ -59,7 +58,7 @@ namespace MongoDB.Bson.IO
         /// </value>
         public TValue Value
         {
-            get { return _value; }
+            get { return _value!; }
         }
 
         // public methods
@@ -88,7 +87,7 @@ namespace MongoDB.Bson.IO
             }
 
             _found = false;
-            _value = default;
+            _value = default!;
 
             return stream.ReadCString(encoding);
         }

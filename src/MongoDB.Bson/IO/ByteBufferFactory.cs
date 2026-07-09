@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -55,13 +54,13 @@ namespace MongoDB.Bson.IO
             {
                 var chunk = chunks[0];
 
-                ByteArrayChunk byteArrayChunk;
+                ByteArrayChunk? byteArrayChunk;
                 if ((byteArrayChunk = chunk as ByteArrayChunk) != null)
                 {
                     var segment = byteArrayChunk.Bytes;
                     if (segment.Offset == 0)
                     {
-                        return new ByteArrayBuffer(segment.Array, segment.Count, isReadOnly: false);
+                        return new ByteArrayBuffer(segment.Array!, segment.Count, isReadOnly: false);
                     }
                 }
 

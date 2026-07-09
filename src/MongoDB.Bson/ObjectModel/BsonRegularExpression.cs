@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -169,7 +168,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonRegularExpression.</param>
         /// <param name="rhs">The other BsonRegularExpression.</param>
         /// <returns>True if the two BsonRegularExpression values are not equal according to ==.</returns>
-        public static bool operator !=(BsonRegularExpression lhs, BsonRegularExpression rhs)
+        public static bool operator !=(BsonRegularExpression? lhs, BsonRegularExpression? rhs)
         {
             return !(lhs == rhs);
         }
@@ -180,7 +179,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonRegularExpression.</param>
         /// <param name="rhs">The other BsonRegularExpression.</param>
         /// <returns>True if the two BsonRegularExpression values are equal according to ==.</returns>
-        public static bool operator ==(BsonRegularExpression lhs, BsonRegularExpression rhs)
+        public static bool operator ==(BsonRegularExpression? lhs, BsonRegularExpression? rhs)
         {
             if (object.ReferenceEquals(lhs, null)) { return object.ReferenceEquals(rhs, null); }
             return lhs.Equals(rhs);
@@ -208,7 +207,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="other">The other BsonRegularExpression.</param>
         /// <returns>A 32-bit signed integer that indicates whether this BsonRegularExpression is less than, equal to, or greather than the other.</returns>
-        public int CompareTo(BsonRegularExpression other)
+        public int CompareTo(BsonRegularExpression? other)
         {
             if (other == null) { return 1; }
             int r = _pattern.CompareTo(other._pattern);
@@ -221,7 +220,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="other">The other BsonValue.</param>
         /// <returns>A 32-bit signed integer that indicates whether this BsonRegularExpression is less than, equal to, or greather than the other BsonValue.</returns>
-        public override int CompareTo(BsonValue other)
+        public override int CompareTo(BsonValue? other)
         {
             if (other == null) { return 1; }
             var otherRegularExpression = other as BsonRegularExpression;
@@ -237,7 +236,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="rhs">The other BsonRegularExpression.</param>
         /// <returns>True if the two BsonRegularExpression values are equal.</returns>
-        public bool Equals(BsonRegularExpression rhs)
+        public bool Equals(BsonRegularExpression? rhs)
         {
             if (object.ReferenceEquals(rhs, null) || GetType() != rhs.GetType()) { return false; }
             return _pattern == rhs._pattern && _options == rhs._options;
@@ -248,7 +247,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="obj">The other object.</param>
         /// <returns>True if the other object is a BsonRegularExpression and equal to this one.</returns>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             return Equals(obj as BsonRegularExpression); // works even if obj is null or of a different type
         }

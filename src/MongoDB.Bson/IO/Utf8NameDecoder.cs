@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -51,7 +50,7 @@ namespace MongoDB.Bson.IO
         public string Decode(BsonStream stream, UTF8Encoding encoding)
         {
             var utf8 = stream.ReadCStringBytes();
-            return Utf8Helper.DecodeUtf8String(utf8.Array, utf8.Offset, utf8.Count, encoding);
+            return Utf8Helper.DecodeUtf8String(utf8.Array!, utf8.Offset, utf8.Count, encoding);
         }
 
         /// <summary>

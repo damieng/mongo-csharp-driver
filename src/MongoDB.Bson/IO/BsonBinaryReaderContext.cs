@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -26,5 +25,5 @@ internal struct BsonBinaryReaderContext(
     public long Size { get; } = size;
 
     public int ArrayIndex { get; set; } = -1;
-    public string ElementName { get; set; }
+    public string? ElementName { get; set; }
 }

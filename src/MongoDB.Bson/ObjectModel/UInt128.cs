@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2016-present MongoDB Inc.
+﻿/* Copyright 2016-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -234,7 +233,7 @@ namespace MongoDB.Bson
             return UInt128.Compare(this, other);
         }
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (obj == null || obj.GetType() != typeof(UInt128))
             {
@@ -255,7 +254,7 @@ namespace MongoDB.Bson
 
         public override string ToString()
         {
-            StringBuilder builder = null; // don't create the builder until we actually need it
+            StringBuilder builder = null!; // don't create the builder until we actually need it
             var value = this;
             while (true)
             {

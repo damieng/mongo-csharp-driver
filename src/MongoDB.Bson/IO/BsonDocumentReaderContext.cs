@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -21,8 +20,8 @@ namespace MongoDB.Bson.IO
         // private fields
         private BsonDocumentReaderContext _parentContext;
         private ContextType _contextType;
-        private BsonDocument _document;
-        private BsonArray _array;
+        private BsonDocument? _document;
+        private BsonArray? _array;
         private int _index;
 
         // constructors
@@ -64,7 +63,7 @@ namespace MongoDB.Bson.IO
         // internal properties
         internal BsonArray Array
         {
-            get { return _array; }
+            get { return _array!; }
         }
 
         internal ContextType ContextType
@@ -74,7 +73,7 @@ namespace MongoDB.Bson.IO
 
         internal BsonDocument Document
         {
-            get { return _document; }
+            get { return _document!; }
         }
 
         internal int Index
@@ -90,12 +89,12 @@ namespace MongoDB.Bson.IO
         /// <returns>A clone of the context.</returns>
         public BsonDocumentReaderContext Clone()
         {
-            return new BsonDocumentReaderContext(_parentContext, _contextType, _document, _array, _index);
+            return new BsonDocumentReaderContext(_parentContext, _contextType, _document!, _array!, _index);
         }
 
         public bool TryGetNextElement(out BsonElement element)
         {
-            if (_index < _document.ElementCount)
+            if (_index < _document!.ElementCount)
             {
                 element = _document.GetElement(_index++);
                 return true;
@@ -109,14 +108,14 @@ namespace MongoDB.Bson.IO
 
         public bool TryGetNextValue(out BsonValue value)
         {
-            if (_index < _array.Count)
+            if (_index < _array!.Count)
             {
                 value = _array[_index++];
                 return true;
             }
             else
             {
-                value = null;
+                value = null!;
                 return false;
             }
         }

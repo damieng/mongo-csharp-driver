@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -40,7 +39,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonNull.</param>
         /// <param name="rhs">The other BsonNull.</param>
         /// <returns>True if the two BsonNull values are not equal according to ==.</returns>
-        public static bool operator !=(BsonNull lhs, BsonNull rhs)
+        public static bool operator !=(BsonNull? lhs, BsonNull? rhs)
         {
             return !(lhs == rhs);
         }
@@ -51,7 +50,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonNull.</param>
         /// <param name="rhs">The other BsonNull.</param>
         /// <returns>True if the two BsonNull values are equal according to ==.</returns>
-        public static bool operator ==(BsonNull lhs, BsonNull rhs)
+        public static bool operator ==(BsonNull? lhs, BsonNull? rhs)
         {
             if (object.ReferenceEquals(lhs, null)) { return object.ReferenceEquals(rhs, null); }
             return lhs.Equals(rhs);
@@ -78,7 +77,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="other">The other BsonNull.</param>
         /// <returns>A 32-bit signed integer that indicates whether this BsonNull is less than, equal to, or greather than the other.</returns>
-        public int CompareTo(BsonNull other)
+        public int CompareTo(BsonNull? other)
         {
             if (other == null) { return 1; }
             return 0; // it's a singleton
@@ -89,7 +88,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="other">The other BsonValue.</param>
         /// <returns>A 32-bit signed integer that indicates whether this BsonNull is less than, equal to, or greather than the other BsonValue.</returns>
-        public override int CompareTo(BsonValue other)
+        public override int CompareTo(BsonValue? other)
         {
             if (other == null) { return 1; }
             if (other is BsonMinKey) { return 1; }
@@ -103,7 +102,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="rhs">The other BsonNull.</param>
         /// <returns>True if the two BsonNull values are equal.</returns>
-        public bool Equals(BsonNull rhs)
+        public bool Equals(BsonNull? rhs)
         {
             if (object.ReferenceEquals(rhs, null) || GetType() != rhs.GetType()) { return false; }
             return true; // it's a singleton
@@ -114,7 +113,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="obj">The other object.</param>
         /// <returns>True if the other object is a BsonNull and equal to this one.</returns>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             return Equals(obj as BsonNull); // works even if obj is null or of a different type
         }

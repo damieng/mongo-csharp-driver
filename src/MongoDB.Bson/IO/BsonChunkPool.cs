@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -125,7 +124,7 @@ namespace MongoDB.Bson.IO
             if (!_disposed)
             {
                 _disposed = true;
-                _chunks = null;
+                _chunks = null!;
             }
         }
 
@@ -134,7 +133,7 @@ namespace MongoDB.Bson.IO
         {
             ThrowIfDisposed();
 
-            ReferenceCountedChunk referenceCountedChunk = null;
+            ReferenceCountedChunk referenceCountedChunk = null!;
             lock (_lock)
             {
                 if (_chunks.Count > 0)

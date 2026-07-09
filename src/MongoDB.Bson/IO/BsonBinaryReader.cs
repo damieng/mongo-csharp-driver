@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -689,12 +688,12 @@ namespace MongoDB.Bson.IO
             }
 
             _bsonStream.SkipCString();
-            CurrentName = null;
+            CurrentName = null!;
             State = BsonReaderState.Value;
 
             if (_context.ContextType == ContextType.Document)
             {
-                _context.ElementName = CurrentName;
+                _context.ElementName = CurrentName!;
             }
         }
 

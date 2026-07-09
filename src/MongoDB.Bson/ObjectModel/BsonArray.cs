@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -156,7 +155,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonArray.</param>
         /// <param name="rhs">The other BsonArray.</param>
         /// <returns>True if the two BsonArray values are not equal according to ==.</returns>
-        public static bool operator !=(BsonArray lhs, BsonArray rhs)
+        public static bool operator !=(BsonArray? lhs, BsonArray? rhs)
         {
             return !(lhs == rhs);
         }
@@ -167,7 +166,7 @@ namespace MongoDB.Bson
         /// <param name="lhs">The first BsonArray.</param>
         /// <param name="rhs">The other BsonArray.</param>
         /// <returns>True if the two BsonArray values are equal according to ==.</returns>
-        public static bool operator ==(BsonArray lhs, BsonArray rhs)
+        public static bool operator ==(BsonArray? lhs, BsonArray? rhs)
         {
             return object.Equals(lhs, rhs); // handles lhs == null correctly
         }
@@ -474,7 +473,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="rhs">The other array.</param>
         /// <returns>A 32-bit signed integer that indicates whether this array is less than, equal to, or greather than the other.</returns>
-        public virtual int CompareTo(BsonArray rhs)
+        public virtual int CompareTo(BsonArray? rhs)
         {
             if (rhs == null) { return 1; }
 
@@ -503,7 +502,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="other">The other BsonValue.</param>
         /// <returns>A 32-bit signed integer that indicates whether this array is less than, equal to, or greather than the other BsonValue.</returns>
-        public override int CompareTo(BsonValue other)
+        public override int CompareTo(BsonValue? other)
         {
             if (other == null) { return 1; }
             var otherArray = other as BsonArray;
@@ -558,9 +557,9 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="obj">The other array.</param>
         /// <returns>True if the two arrays are equal.</returns>
-        public bool Equals(BsonArray obj)
+        public bool Equals(BsonArray? obj)
         {
-            return Equals((object)obj); // handles obj == null correctly
+            return Equals((object?)obj); // handles obj == null correctly
         }
 
         /// <summary>
@@ -568,7 +567,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="obj">The other object.</param>
         /// <returns>True if the other object is a BsonArray and equal to this one.</returns>
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (object.ReferenceEquals(obj, null) || !(obj is BsonArray)) { return false; }
 

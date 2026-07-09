@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2020-present MongoDB Inc.
+﻿/* Copyright 2020-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -63,7 +62,7 @@ namespace MongoDB.Bson.IO
 
         // private static fields
         [ThreadStatic]
-        private static byte[] __buffer;
+        private static byte[]? __buffer;
         [ThreadStatic]
         private static bool __isBufferRented;
         [ThreadStatic]

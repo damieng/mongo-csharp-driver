@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -35,7 +34,7 @@ namespace MongoDB.Bson.IO
         private BsonWriterSettings _settings;
         private Stack<BsonWriterSettings> _settingsStack = new Stack<BsonWriterSettings>();
         private BsonWriterState _state;
-        private string _name;
+        private string? _name;
         private int _serializationDepth;
 
         // constructors
@@ -98,7 +97,7 @@ namespace MongoDB.Bson.IO
         /// </summary>
         protected string Name
         {
-            get { return _name; }
+            get { return _name!; }
         }
 
         // public static methods
@@ -471,7 +470,7 @@ namespace MongoDB.Bson.IO
                 throw new BsonSerializationException("Maximum serialization depth exceeded (does the object being serialized have a circular reference?).");
             }
 
-            var childValidator = _useChildValidator ? _elementNameValidator.GetValidatorForChildContent(_name) : _elementNameValidator;
+            var childValidator = _useChildValidator ? _elementNameValidator.GetValidatorForChildContent(_name!) : _elementNameValidator;
             PushElementNameValidator(childValidator);
         }
 

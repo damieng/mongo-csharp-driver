@@ -1,5 +1,4 @@
-﻿#nullable disable
-/* Copyright 2010-present MongoDB Inc.
+﻿/* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
 * you may not use this file except in compliance with the License.
@@ -39,28 +38,28 @@ namespace MongoDB.Bson.IO
 
         private static readonly string[][] __fixedLengthIso8601Formats = new string[][]
         {
-            null, // length = 0
-            null, // length = 1
-            null, // length = 2
-            null, // length = 3
+            null!, // length = 0
+            null!, // length = 1
+            null!, // length = 2
+            null!, // length = 3
             new [] { "yyyy" }, // length = 4
-            null, // length = 5
-            null, // length = 6
+            null!, // length = 5
+            null!, // length = 6
             new [] { "yyyy-MM" }, // length = 7
             new [] { "yyyyMMdd" }, // length = 8
-            null, // length = 9
+            null!, // length = 9
             new [] { "yyyy-MM-dd" }, // length = 10
             new [] { "yyyyMMddTHH" }, // length = 11
             new [] { "yyyyMMddTHHZ" }, // length = 12
             new [] { "yyyy-MM-ddTHH" , "yyyyMMddTHHmm" }, // length = 13
             new [] { "yyyy-MM-ddTHHZ", "yyyyMMddTHHmmZ", "yyyyMMddTHHzz" }, // length = 14
-            null, // length = 15
+            null!, // length = 15
             new [] { "yyyy-MM-ddTHH:mm", "yyyy-MM-ddTHHzz", "yyyyMMddTHHmmssZ", "yyyyMMddTHHmmzz" }, // length = 16
             new [] { "yyyy-MM-ddTHH:mmZ", "yyyyMMddTHHzzz" }, // length = 17
             new [] { "yyyyMMddTHHmmsszz" }, // length = 18
             new [] { "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-ddTHHzzz", "yyyy-MM-ddTHH:mmzz", "yyyyMMddTHHmmzzz" }, // length = 19
-            null, // length = 20
-            null, // length = 21
+            null!, // length = 20
+            null!, // length = 21
             new [] { "yyyy-MM-ddTHH:mmzzz", "yyyy-MM-ddTHH:mm:sszz" } // length = 22
         };
         #endregion
@@ -70,9 +69,9 @@ namespace MongoDB.Bson.IO
         private readonly JsonReaderSettings _jsonReaderSettings; // same value as in base class just declared as derived class
         private JsonReaderContext _context;
         private Guid? _currentGuid; // only relevant when _currentValue is a BsonBinaryData instance
-        private JsonToken _currentToken;
-        private BsonValue _currentValue;
-        private JsonToken _pushedToken;
+        private JsonToken? _currentToken;
+        private BsonValue? _currentValue;
+        private JsonToken? _pushedToken;
 
         // constructors
         /// <summary>
@@ -137,7 +136,7 @@ namespace MongoDB.Bson.IO
         /// <returns>A bookmark.</returns>
         public override BsonReaderBookmark GetBookmark()
         {
-            return new JsonReaderBookmark(State, CurrentBsonType, CurrentName, _context, _currentToken, _currentValue, _pushedToken, _buffer.Position);
+            return new JsonReaderBookmark(State, CurrentBsonType, CurrentName, _context, _currentToken!, _currentValue!, _pushedToken, _buffer.Position);
         }
 
         /// <summary>
@@ -169,7 +168,7 @@ namespace MongoDB.Bson.IO
             if (Disposed) { ThrowObjectDisposedException(); }
             VerifyBsonType("ReadBinaryData", BsonType.Binary);
             State = GetNextState();
-            return _currentValue.AsBsonBinaryData;
+            return _currentValue!.AsBsonBinaryData;
         }
 
         /// <summary>
@@ -181,7 +180,7 @@ namespace MongoDB.Bson.IO
             if (Disposed) { ThrowObjectDisposedException(); }
             VerifyBsonType("ReadBoolean", BsonType.Boolean);
             State = GetNextState();
-            return _currentValue.AsBoolean;
+            return _currentValue!.AsBoolean;
         }
 
         /// <summary>
@@ -276,7 +275,7 @@ namespace MongoDB.Bson.IO
                     break;
                 case JsonTokenType.String:
                     CurrentBsonType = BsonType.String;
-                    _currentValue = valueToken.StringValue;
+                    _currentValue = valueToken.StringValue!;
                     break;
                 case JsonTokenType.UnquotedString:
                     switch (valueToken.Lexeme)
@@ -414,7 +413,7 @@ namespace MongoDB.Bson.IO
             if (Disposed) { ThrowObjectDisposedException(); }
             VerifyBsonType("ReadBinaryData", BsonType.Binary);
             State = GetNextState();
-            var binaryData = _currentValue.AsBsonBinaryData;
+            var binaryData = _currentValue!.AsBsonBinaryData;
 
             var subType = binaryData.SubType;
             if (subType != BsonBinarySubType.Binary && subType != BsonBinarySubType.OldBinary)
@@ -436,7 +435,7 @@ namespace MongoDB.Bson.IO
             if (Disposed) { ThrowObjectDisposedException(); }
             VerifyBsonType("ReadDateTime", BsonType.DateTime);
             State = GetNextState();
-            return _currentValue.AsBsonDateTime.MillisecondsSinceEpoch;
+            return _currentValue!.AsBsonDateTime.MillisecondsSinceEpoch;
         }
 
         /// <inheritdoc />
@@ -445,7 +444,7 @@ namespace MongoDB.Bson.IO
             if (Disposed) { ThrowObjectDisposedException(); }
             VerifyBsonType(nameof(ReadDecimal128), BsonType.Decimal128);
             State = GetNextState();
-            return _currentValue.AsDecimal128;
+            return _currentValue!.AsDecimal128;
         }
 
         /// <summary>
@@ -457,7 +456,7 @@ namespace MongoDB.Bson.IO
             if (Disposed) { ThrowObjectDisposedException(); }
             VerifyBsonType("ReadDouble", BsonType.Double);
             State = GetNextState();
-            return _currentValue.AsDouble;
+            return _currentValue!.AsDouble;
         }
 
         /// <summary>
@@ -479,7 +478,7 @@ namespace MongoDB.Bson.IO
                 ThrowInvalidState("ReadEndArray", BsonReaderState.EndOfArray);
             }
 
-            _context = _context.PopContext();
+            _context = _context.PopContext()!;
             switch (_context.ContextType)
             {
                 case ContextType.Array: State = BsonReaderState.Type; break;
@@ -517,13 +516,13 @@ namespace MongoDB.Bson.IO
                 ThrowInvalidState("ReadEndDocument", BsonReaderState.EndOfDocument);
             }
 
-            _context = _context.PopContext();
+            _context = _context.PopContext()!;
             if (_context != null && _context.ContextType == ContextType.JavaScriptWithScope)
             {
-                _context = _context.PopContext(); // JavaScriptWithScope
+                _context = _context.PopContext()!; // JavaScriptWithScope
                 VerifyToken("}"); // outermost closing bracket for JavaScriptWithScope
             }
-            switch (_context.ContextType)
+            switch (_context!.ContextType)
             {
                 case ContextType.Array: State = BsonReaderState.Type; break;
                 case ContextType.Document: State = BsonReaderState.Type; break;
@@ -553,7 +552,7 @@ namespace MongoDB.Bson.IO
                 return _currentGuid.Value;
             }
 
-            var binaryData = _currentValue.AsBsonBinaryData;
+            var binaryData = _currentValue!.AsBsonBinaryData;
             if (binaryData.SubType != BsonBinarySubType.UuidStandard)
             {
                 throw new FormatException($"GuidRepresentation is unknown for binary subtype {binaryData.SubType}.");
@@ -574,7 +573,7 @@ namespace MongoDB.Bson.IO
                 return _currentGuid.Value;
             }
 
-            var binaryData = _currentValue.AsBsonBinaryData;
+            var binaryData = _currentValue!.AsBsonBinaryData;
             var expectedSubType = GuidConverter.GetSubType(guidRepresentation);
             if (binaryData.SubType != expectedSubType)
             {
@@ -593,7 +592,7 @@ namespace MongoDB.Bson.IO
             if (Disposed) { ThrowObjectDisposedException(); }
             VerifyBsonType("ReadInt32", BsonType.Int32);
             State = GetNextState();
-            return _currentValue.AsInt32;
+            return _currentValue!.AsInt32;
         }
 
         /// <summary>
@@ -605,7 +604,7 @@ namespace MongoDB.Bson.IO
             if (Disposed) { ThrowObjectDisposedException(); }
             VerifyBsonType("ReadInt64", BsonType.Int64);
             State = GetNextState();
-            return _currentValue.AsInt64;
+            return _currentValue!.AsInt64;
         }
 
         /// <summary>
@@ -617,7 +616,7 @@ namespace MongoDB.Bson.IO
             if (Disposed) { ThrowObjectDisposedException(); }
             VerifyBsonType("ReadJavaScript", BsonType.JavaScript);
             State = GetNextState();
-            return _currentValue.AsString;
+            return _currentValue!.AsString;
         }
 
         /// <summary>
@@ -630,7 +629,7 @@ namespace MongoDB.Bson.IO
             VerifyBsonType("ReadJavaScriptWithScope", BsonType.JavaScriptWithScope);
             _context = new JsonReaderContext(_context, ContextType.JavaScriptWithScope);
             State = BsonReaderState.ScopeDocument;
-            return _currentValue.AsString;
+            return _currentValue!.AsString;
         }
 
         /// <summary>
@@ -701,7 +700,7 @@ namespace MongoDB.Bson.IO
             if (Disposed) { ThrowObjectDisposedException(); }
             VerifyBsonType("ReadObjectId", BsonType.ObjectId);
             State = GetNextState();
-            return _currentValue.AsObjectId;
+            return _currentValue!.AsObjectId;
         }
 
         /// <summary>
@@ -713,7 +712,7 @@ namespace MongoDB.Bson.IO
             if (Disposed) { ThrowObjectDisposedException(); }
             VerifyBsonType("ReadRegularExpression", BsonType.RegularExpression);
             State = GetNextState();
-            return _currentValue.AsBsonRegularExpression;
+            return _currentValue!.AsBsonRegularExpression;
         }
 
         /// <summary>
@@ -749,7 +748,7 @@ namespace MongoDB.Bson.IO
             if (Disposed) { ThrowObjectDisposedException(); }
             VerifyBsonType("ReadString", BsonType.String);
             State = GetNextState();
-            return _currentValue.AsString;
+            return _currentValue!.AsString;
         }
 
         /// <summary>
@@ -761,7 +760,7 @@ namespace MongoDB.Bson.IO
             if (Disposed) { ThrowObjectDisposedException(); }
             VerifyBsonType("ReadSymbol", BsonType.Symbol);
             State = GetNextState();
-            return _currentValue.AsString;
+            return _currentValue!.AsString;
         }
 
         /// <summary>
@@ -773,7 +772,7 @@ namespace MongoDB.Bson.IO
             if (Disposed) { ThrowObjectDisposedException(); }
             VerifyBsonType("ReadTimestamp", BsonType.Timestamp);
             State = GetNextState();
-            var timestamp = _currentValue.AsBsonTimestamp;
+            var timestamp = _currentValue!.AsBsonTimestamp;
             return timestamp.Value;
         }
 
@@ -1026,8 +1025,8 @@ namespace MongoDB.Bson.IO
 
         private void ParseBinDataExtendedJsonCanonical(out byte[] bytes, out BsonBinarySubType subType)
         {
-            string base64String = null;
-            string subTypeString = null;
+            string base64String = null!;
+            string subTypeString = null!;
 
             var nextToken = PopToken();
             while (nextToken.Type != JsonTokenType.EndObject)
@@ -1170,10 +1169,10 @@ namespace MongoDB.Bson.IO
                     VerifyString("$scope");
                     VerifyToken(":");
                     State = BsonReaderState.Value;
-                    value = codeToken.StringValue;
+                    value = codeToken.StringValue!;
                     return BsonType.JavaScriptWithScope;
                 case JsonTokenType.EndObject:
-                    value = codeToken.StringValue;
+                    value = codeToken.StringValue!;
                     return BsonType.JavaScript;
                 default:
                     var message = string.Format("JSON reader expected ',' or '}}' but found '{0}'.", codeToken.Lexeme);
@@ -1192,7 +1191,7 @@ namespace MongoDB.Bson.IO
             }
             VerifyToken(")");
             var value = valueToken.StringValue;
-            string[] formats = null;
+            string[] formats = null!;
             if (!value.Contains(".") && value.Length < __fixedLengthIso8601Formats.Length)
             {
                 formats = __fixedLengthIso8601Formats[value.Length];
@@ -1795,8 +1794,8 @@ namespace MongoDB.Bson.IO
             VerifyToken(":");
             VerifyToken("{");
 
-            string pattern = null;
-            string options = null;
+            string pattern = null!;
+            string options = null!;
 
             var nextToken = PopToken();
             while (nextToken.Type != JsonTokenType.EndObject)
@@ -1901,7 +1900,7 @@ namespace MongoDB.Bson.IO
 
             if (patternToken.Type == JsonTokenType.BeginObject)
             {
-                value = null;
+                value = null!;
                 return false;
             }
 
@@ -2153,7 +2152,7 @@ namespace MongoDB.Bson.IO
             if (_pushedToken != null)
             {
                 var token = _pushedToken;
-                _pushedToken = null;
+                _pushedToken = null!;
                 return token;
             }
             else

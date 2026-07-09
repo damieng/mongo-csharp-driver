@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
 *
 * Licensed under the Apache License, Version 2.0 (the "License");
@@ -116,7 +115,7 @@ namespace MongoDB.Bson.IO
 
             var segment = _buffer.AccessBackingBytes(position + _offset);
             var count = Math.Min(segment.Count, _length - position);
-            return new ArraySegment<byte>(segment.Array, segment.Offset, count);
+            return new ArraySegment<byte>(segment.Array!, segment.Offset, count);
         }
 
         /// <inheritdoc/>
