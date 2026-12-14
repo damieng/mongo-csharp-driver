@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -48,5 +49,5 @@ internal class DictionarySerializer<TKey, TValue> : DictionarySerializerBase<Dic
 
     protected override ICollection<KeyValuePair<TKey, TValue>> CreateAccumulator() => new Dictionary<TKey, TValue>();
 
-    protected override Dictionary<TKey, TValue>FinalizeAccumulator(ICollection<KeyValuePair<TKey, TValue>> accumulator) => (Dictionary<TKey, TValue>)accumulator;
+    protected override Dictionary<TKey, TValue> FinalizeAccumulator(ICollection<KeyValuePair<TKey, TValue>> accumulator) => (Dictionary<TKey, TValue>)accumulator;
 }

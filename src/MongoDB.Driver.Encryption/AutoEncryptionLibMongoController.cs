@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2019-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Diagnostics;
@@ -20,6 +21,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
 using MongoDB.Driver.Core.Servers;
 
 namespace MongoDB.Driver.Encryption
@@ -53,20 +55,18 @@ namespace MongoDB.Driver.Encryption
         }
         #endregion
 
-        // private fields
         private readonly IMongoClient _internalClient;
         private readonly IMongoClient _metadataClient;
         private readonly Lazy<IMongoClient> _mongocryptdClient;
         private readonly MongocryptdFactory _mongocryptdFactory;
 
-        // constructors
         private AutoEncryptionLibMongoCryptController(
             IMongoClient internalClient,
             IMongoClient keyVaultClient,
             IMongoClient metadataClient,
             CryptClient cryptClient,
             AutoEncryptionOptions autoEncryptionOptions)
-            : base(cryptClient, keyVaultClient, autoEncryptionOptions.KeyVaultNamespace, autoEncryptionOptions.KmsProviders, autoEncryptionOptions.TlsOptions)
+            : base(cryptClient, keyVaultClient, autoEncryptionOptions.KeyVaultNamespace, autoEncryptionOptions.KmsProviders, autoEncryptionOptions.TlsOptions, autoEncryptionOptions.KmsConnector)
         {
             _internalClient = internalClient; // can be null
             _metadataClient = metadataClient; // can be null
@@ -74,7 +74,6 @@ namespace MongoDB.Driver.Encryption
             _mongocryptdClient = new Lazy<IMongoClient>(() => _mongocryptdFactory.CreateMongocryptdClient(), isThreadSafe: true);
         }
 
-        // public methods
         public string CryptSharedLibraryVersion() => _cryptClient.CryptSharedLibraryVersion;
 
         public byte[] DecryptFields(byte[] encryptedDocumentBytes, CancellationToken cancellationToken)
@@ -137,7 +136,6 @@ namespace MongoDB.Driver.Encryption
             }
         }
 
-        // protected methods
         protected override void ProcessState(CryptContext context, string databaseName, CancellationToken cancellationToken)
         {
             switch (context.State)
@@ -170,7 +168,6 @@ namespace MongoDB.Driver.Encryption
             }
         }
 
-        // private methods
         private void ProcessNeedCollectionInfoState(CryptContext context, string databaseName, CancellationToken cancellationToken)
         {
             if (_metadataClient == null)
@@ -182,7 +179,7 @@ namespace MongoDB.Driver.Encryption
             var database = _metadataClient.GetDatabase(databaseName);
             using var binary = context.GetOperation();
             var filterBytes = binary.ToArray();
-            using var filterDocument = new RawBsonDocument(filterBytes);
+            var filterDocument = BsonSerializer.Deserialize<BsonDocument>(filterBytes);
             var filter = new BsonDocumentFilterDefinition<BsonDocument>(filterDocument);
             var options = new ListCollectionsOptions { Filter = filter };
             var cursor = database.ListCollections(options, cancellationToken);
@@ -201,7 +198,7 @@ namespace MongoDB.Driver.Encryption
             var database = _metadataClient.GetDatabase(databaseName);
             using var binary = context.GetOperation();
             var filterBytes = binary.ToArray();
-            using var filterDocument = new RawBsonDocument(filterBytes);
+            var filterDocument = BsonSerializer.Deserialize<BsonDocument>(filterBytes);
             var filter = new BsonDocumentFilterDefinition<BsonDocument>(filterDocument);
             var options = new ListCollectionsOptions { Filter = filter };
             var cursor = await database.ListCollectionsAsync(options, cancellationToken).ConfigureAwait(false);
@@ -214,7 +211,7 @@ namespace MongoDB.Driver.Encryption
             var database = _mongocryptdClient.Value.GetDatabase(databaseName);
             using var binary = context.GetOperation();
             var commandBytes = binary.ToArray();
-            using var commandDocument = new RawBsonDocument(commandBytes);
+            var commandDocument = BsonSerializer.Deserialize<BsonDocument>(commandBytes);
             var command = new BsonDocumentCommand<BsonDocument>(commandDocument);
 
             BsonDocument response = null;
@@ -239,7 +236,7 @@ namespace MongoDB.Driver.Encryption
             var database = _mongocryptdClient.Value.GetDatabase(databaseName);
             using var binary = context.GetOperation();
             var commandBytes = binary.ToArray();
-            using var commandDocument = new RawBsonDocument(commandBytes);
+            var commandDocument = BsonSerializer.Deserialize<BsonDocument>(commandBytes);
             var command = new BsonDocumentCommand<BsonDocument>(commandDocument);
 
             BsonDocument response = null;

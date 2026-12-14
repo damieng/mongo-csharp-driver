@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -229,10 +230,11 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Ast.Optimizers
 
             static bool IsFieldEqValue(AstFieldOperationFilter node, out BsonValue value)
             {
-                // { field : { $eq : value } } where value is not a a regex
+                // { field : { $eq : value } } where value is neither a regex nor a document the server would read as query operators
                 if (node.Operation is AstComparisonFilterOperation comparisonOperation &&
                     comparisonOperation.Operator == AstComparisonFilterOperator.Eq &&
-                    comparisonOperation.Value.BsonType != BsonType.RegularExpression)
+                    comparisonOperation.Value.BsonType != BsonType.RegularExpression &&
+                    AstImpliedOperationFilterOperation.CanRepresent(comparisonOperation.Value))
                 {
                     value = comparisonOperation.Value;
                     return true;
@@ -271,13 +273,14 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Ast.Optimizers
 
             static bool IsFieldElemMatchEqValue(AstFieldOperationFilter node, out BsonValue value)
             {
-                // { field : { $elemMatch : { $eq : value } } } where value is not regex
+                // { field : { $elemMatch : { $eq : value } } } where value is neither a regex nor a document the server would read as query operators
                 if (node.Operation is AstElemMatchFilterOperation elemMatchOperation &&
                     elemMatchOperation.Filter is AstFieldOperationFilter elemFilter &&
                     elemFilter.Field.Path == "@<elem>" &&
                     elemFilter.Operation is AstComparisonFilterOperation comparisonOperation &&
                     comparisonOperation.Operator == AstComparisonFilterOperator.Eq &&
-                    comparisonOperation.Value.BsonType != BsonType.RegularExpression)
+                    comparisonOperation.Value.BsonType != BsonType.RegularExpression &&
+                    AstImpliedOperationFilterOperation.CanRepresent(comparisonOperation.Value))
                 {
                     value = comparisonOperation.Value;
                     return true;
@@ -487,7 +490,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Ast.Optimizers
                 outerComputedDocumentExpression.Fields.All(outerField =>
                     outerField.Value is AstGetFieldExpression outerGetFieldExpression &&
                     outerGetFieldExpression.Input == outerVar &&
-                    outerGetFieldExpression.FieldName is AstConstantExpression { Value : BsonString { Value : var matchingFieldName } } &&
+                    outerGetFieldExpression.FieldName is AstConstantExpression { Value: BsonString { Value: var matchingFieldName } } &&
                     innerComputedDocumentExpression.Fields.Any(innerField => innerField.Path == matchingFieldName)))
             {
                 var rewrittenOuterFields = new List<AstComputedField>();
@@ -522,7 +525,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Ast.Optimizers
                 mappedDocument.Fields.All(mappedField =>
                     mappedField.Value is AstGetFieldExpression mappedGetField &&
                     mappedGetField.Input == itemVar &&
-                    mappedGetField.FieldName is AstConstantExpression { Value : BsonString { Value : var matchingFieldName } } &&
+                    mappedGetField.FieldName is AstConstantExpression { Value: BsonString { Value: var matchingFieldName } } &&
                     inputFieldNames.Contains(matchingFieldName)))
             {
                 var rewrittenItems = new List<AstExpression>();
@@ -668,6 +671,8 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Ast.Optimizers
             }
 
             // { $arrayToObject : [[{ k : 'A', v : <exprA> }, { k : 'B', v : <exprB> }, ...]] } => { A : <exprA>, B : <exprB>, ... }
+            // only when every key is a safe field name: this rewrite turns a key that the server treats as data into a
+            // field name that it does not, so a key starting with "$" or containing "." has to keep its $arrayToObject form
             if (node.Operator == AstUnaryOperator.ArrayToObject &&
                 arg is AstComputedArrayExpression computedArrayExpression &&
                 computedArrayExpression.Items.All(
@@ -676,7 +681,8 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Ast.Optimizers
                         computedDocumentExpression.Fields.Count == 2 &&
                         computedDocumentExpression.Fields[0].Path == "k" &&
                         computedDocumentExpression.Fields[1].Path == "v" &&
-                        computedDocumentExpression.Fields[0].Value is AstConstantExpression { Value : { IsString : true } }))
+                        computedDocumentExpression.Fields[0].Value is AstConstantExpression { Value: BsonString { Value: var key } } &&
+                        AstFieldName.IsSafe(key)))
             {
                 var computedFields = computedArrayExpression.Items.Select(KeyValuePairDocumentToComputedField);
                 return AstExpression.ComputedDocument(computedFields);
@@ -686,7 +692,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Ast.Optimizers
 
             static AstComputedField KeyValuePairDocumentToComputedField(AstExpression expression)
             {
-                // caller has verified that expression is of the form: { k : <stringConstant>, v : <valueExpression> }
+                // caller has verified that expression is of the form: { k : <safeFieldNameConstant>, v : <valueExpression> }
                 var keyValuePairDocumentExpression = (AstComputedDocumentExpression)expression;
                 var keyConstantExpression = (AstConstantExpression)keyValuePairDocumentExpression.Fields[0].Value;
                 var valueExpression = keyValuePairDocumentExpression.Fields[1].Value;

@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Dynamic;
@@ -24,19 +24,27 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// Base serializer for dynamic types.
     /// </summary>
     /// <typeparam name="T">The dynamic type.</typeparam>
-    public abstract class DynamicDocumentBaseSerializer<T> : SerializerBase<T> where T : class, IDynamicMetaObjectProvider
+    public abstract class DynamicDocumentBaseSerializer<T> : SerializerBase<T>, IHasSerializationDomain
+        where T : class, IDynamicMetaObjectProvider
     {
-        // private static fields
-        private static readonly IBsonSerializer<object> __objectSerializer = BsonSerializer.LookupSerializer<object>();
+        private IBsonSerializer<object>? _objectSerializer;
+        private readonly IBsonSerializationDomain _serializationDomain;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="DynamicDocumentBaseSerializer{T}"/> class.
         /// </summary>
         protected DynamicDocumentBaseSerializer()
-        { }
+            : this(BsonSerializationDomain.Default)
+        {
+        }
 
-        // public methods
+        internal DynamicDocumentBaseSerializer(IBsonSerializationDomain serializationDomain)
+        {
+            _serializationDomain = serializationDomain;
+        }
+
+        IBsonSerializationDomain IHasSerializationDomain.SerializationDomain => _serializationDomain;
+
         /// <summary>
         /// Deserializes a value.
         /// </summary>
@@ -58,7 +66,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     while (bsonReader.ReadBsonType() != BsonType.EndOfDocument)
                     {
                         var name = bsonReader.ReadName();
-                        var value = __objectSerializer.Deserialize(dynamicContext);
+                        var value = GetObjectSerializer().Deserialize(dynamicContext);
                         SetValueForMember(document, name, value);
                     }
                     bsonReader.ReadEndDocument();
@@ -101,13 +109,12 @@ namespace MongoDB.Bson.Serialization.Serializers
                 if (TryGetValueForMember(value, memberName, out memberValue))
                 {
                     bsonWriter.WriteName(memberName);
-                    __objectSerializer.Serialize(dynamicContext, memberValue);
+                    GetObjectSerializer().Serialize(dynamicContext, memberValue);
                 }
             }
             bsonWriter.WriteEndDocument();
         }
 
-        // protected methods
         /// <summary>
         /// Configures the deserialization context.
         /// </summary>
@@ -142,5 +149,10 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <param name="value">The value.</param>
         /// <returns><c>true</c> if the member should be serialized; otherwise <c>false</c>.</returns>
         protected abstract bool TryGetValueForMember(T document, string memberName, out object value);
+
+        private IBsonSerializer<object> GetObjectSerializer()
+        {
+            return _objectSerializer ??= _serializationDomain.LookupSerializer<object>();
+        }
     }
 }

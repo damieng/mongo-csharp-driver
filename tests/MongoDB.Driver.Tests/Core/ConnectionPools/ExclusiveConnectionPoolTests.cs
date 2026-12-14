@@ -1,17 +1,17 @@
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -22,7 +22,7 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.TestHelpers;
-using MongoDB.TestHelpers.XunitExtensions;
+using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Clusters;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Connections;
@@ -32,6 +32,7 @@ using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.Servers;
 using MongoDB.Driver.Core.TestHelpers;
 using MongoDB.Driver.Core.TestHelpers.Logging;
+using MongoDB.TestHelpers.XunitExtensions;
 using Moq;
 using Xunit;
 using Xunit.Abstractions;
@@ -42,13 +43,13 @@ namespace MongoDB.Driver.Core.ConnectionPools
     [Trait("Category", "Pool")]
     public class ExclusiveConnectionPoolTests : LoggableTestClass
     {
-        private Mock<IConnectionFactory> _mockConnectionFactory;
-        private Mock<IConnectionExceptionHandler> _mockConnectionExceptionHandler;
-        private DnsEndPoint _endPoint;
+        private readonly Mock<IConnectionFactory> _mockConnectionFactory;
+        private readonly Mock<IConnectionExceptionHandler> _mockConnectionExceptionHandler;
+        private readonly DnsEndPoint _endPoint;
         private EventCapturer _capturedEvents;
-        private EventLogger<LogCategories.Connection> _eventLogger;
-        private ServerId _serverId;
-        private ConnectionPoolSettings _settings;
+        private readonly EventLogger<LogCategories.Connection> _eventLogger;
+        private readonly ServerId _serverId;
+        private readonly ConnectionPoolSettings _settings;
         private ExclusiveConnectionPool _subject;
 
         public ExclusiveConnectionPoolTests(ITestOutputHelper output) : base(output)
@@ -71,7 +72,6 @@ namespace MongoDB.Driver.Core.ConnectionPools
                 maintenanceInterval: TimeSpan.FromDays(1),
                 maxConnections: 4,
                 minConnections: 2,
-                waitQueueSize: 1,
                 waitQueueTimeout: TimeSpan.FromSeconds(2));
 
             _subject = CreateSubject();
@@ -174,8 +174,9 @@ namespace MongoDB.Driver.Core.ConnectionPools
             subject.SetReady();
 
             // acquire all connections and return them
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var allConnections = Enumerable.Range(0, connectionsCount)
-                .Select(i => subject.AcquireConnection(OperationContext.NoTimeout))
+                .Select(i => subject.AcquireConnection(operationContext))
                 .ToArray();
 
             var connectionNotToExpire = allConnections[allConnections.Length / 2].ConnectionId;
@@ -222,9 +223,10 @@ namespace MongoDB.Driver.Core.ConnectionPools
         {
             _capturedEvents.Clear();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => _subject.AcquireConnectionAsync(OperationContext.NoTimeout)) :
-                Record.Exception(() => _subject.AcquireConnection(OperationContext.NoTimeout));
+                await Record.ExceptionAsync(() => _subject.AcquireConnectionAsync(operationContext)) :
+                Record.Exception(() => _subject.AcquireConnection(operationContext));
 
             exception.Should().BeOfType<InvalidOperationException>();
             _capturedEvents.Next().Should().BeOfType<ConnectionPoolCheckingOutConnectionEvent>();
@@ -243,9 +245,10 @@ namespace MongoDB.Driver.Core.ConnectionPools
             _capturedEvents.Clear();
             _subject.Dispose();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => _subject.AcquireConnectionAsync(OperationContext.NoTimeout)) :
-                Record.Exception(() => _subject.AcquireConnection(OperationContext.NoTimeout));
+                await Record.ExceptionAsync(() => _subject.AcquireConnectionAsync(operationContext)) :
+                Record.Exception(() => _subject.AcquireConnection(operationContext));
 
             exception.Should().BeOfType<ObjectDisposedException>();
 
@@ -267,9 +270,10 @@ namespace MongoDB.Driver.Core.ConnectionPools
             InitializeAndWait();
             _capturedEvents.Clear();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var connection = async ?
-                await _subject.AcquireConnectionAsync(OperationContext.NoTimeout) :
-                _subject.AcquireConnection(OperationContext.NoTimeout);
+                await _subject.AcquireConnectionAsync(operationContext) :
+                _subject.AcquireConnection(operationContext);
 
             connection.Should().NotBeNull();
             _subject.AvailableCount.Should().Be(_settings.MaxConnections - 1);
@@ -329,9 +333,10 @@ namespace MongoDB.Driver.Core.ConnectionPools
             subject.Initialize();
             subject.SetReady();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var resultException = async ?
-                await Record.ExceptionAsync(() => subject.AcquireConnectionAsync(OperationContext.NoTimeout)) :
-                Record.Exception(() => subject.AcquireConnection(OperationContext.NoTimeout));
+                await Record.ExceptionAsync(() => subject.AcquireConnectionAsync(operationContext)) :
+                Record.Exception(() => subject.AcquireConnection(operationContext));
 
             resultException.Should().BeOfType<MongoConnectionException>();
             subject.AvailableCount.Should().Be(maxConnections);
@@ -365,9 +370,10 @@ namespace MongoDB.Driver.Core.ConnectionPools
             List<IConnectionHandle> connections = new();
             for (int attempt = 1; attempt <= attempts; attempt++)
             {
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle());
                 var connection = async ?
-                    await subject.AcquireConnectionAsync(OperationContext.NoTimeout) :
-                    subject.AcquireConnection(OperationContext.NoTimeout);
+                    await subject.AcquireConnectionAsync(operationContext) :
+                    subject.AcquireConnection(operationContext);
                 ((ICheckOutReasonTracker)connection).SetCheckOutReasonIfNotAlreadySet(reason);
                 connections.Add(connection);
 
@@ -426,11 +432,12 @@ namespace MongoDB.Driver.Core.ConnectionPools
 
             var connections = new List<IConnection>();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             for (int i = 0; i < _settings.MaxConnections; i++)
             {
                 var connection = async ?
-                    await _subject.AcquireConnectionAsync(OperationContext.NoTimeout) :
-                    _subject.AcquireConnection(OperationContext.NoTimeout);
+                    await _subject.AcquireConnectionAsync(operationContext) :
+                    _subject.AcquireConnection(operationContext);
                 connections.Add(connection);
             }
 
@@ -463,9 +470,10 @@ namespace MongoDB.Driver.Core.ConnectionPools
         {
             InitializeAndWait();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var connection = async ?
-                await _subject.AcquireConnectionAsync(OperationContext.NoTimeout) :
-                _subject.AcquireConnection(OperationContext.NoTimeout);
+                await _subject.AcquireConnectionAsync(operationContext) :
+                _subject.AcquireConnection(operationContext);
 
             _capturedEvents.Clear();
 
@@ -495,9 +503,10 @@ namespace MongoDB.Driver.Core.ConnectionPools
 
             InitializeAndWait();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var connection = async ?
-                await _subject.AcquireConnectionAsync(OperationContext.NoTimeout) :
-                _subject.AcquireConnection(OperationContext.NoTimeout);
+                await _subject.AcquireConnectionAsync(operationContext) :
+                _subject.AcquireConnection(operationContext);
 
             _capturedEvents.Clear();
 
@@ -523,18 +532,19 @@ namespace MongoDB.Driver.Core.ConnectionPools
         {
             InitializeAndWait();
             var connections = new List<IConnection>();
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             for (int i = 0; i < _settings.MaxConnections; i++)
             {
                 var connection = async ?
-                    await _subject.AcquireConnectionAsync(OperationContext.NoTimeout) :
-                    _subject.AcquireConnection(OperationContext.NoTimeout);
+                    await _subject.AcquireConnectionAsync(operationContext) :
+                    _subject.AcquireConnection(operationContext);
                 connections.Add(connection);
             }
             _capturedEvents.Clear();
 
             var exception = async ?
-                await Record.ExceptionAsync(() => _subject.AcquireConnectionAsync(OperationContext.NoTimeout)) :
-                Record.Exception(() => _subject.AcquireConnection(OperationContext.NoTimeout));
+                await Record.ExceptionAsync(() => _subject.AcquireConnectionAsync(operationContext)) :
+                Record.Exception(() => _subject.AcquireConnection(operationContext));
 
             exception.Should().BeOfType<TimeoutException>();
 
@@ -557,8 +567,7 @@ namespace MongoDB.Driver.Core.ConnectionPools
             const int queueTimeoutMS = 50;
 
             var settings = _settings
-                .With(waitQueueSize: maxAcquiringCount + initalAcquiredCount + maxConnecting,
-                    maxConnections: maxAcquiringCount + initalAcquiredCount + maxConnecting,
+                .With(maxConnections: maxAcquiringCount + initalAcquiredCount + maxConnecting,
                     waitQueueTimeout: TimeSpan.FromMilliseconds(queueTimeoutMS),
                     minConnections: 0,
                     maxConnecting: maxConnecting);
@@ -680,15 +689,16 @@ namespace MongoDB.Driver.Core.ConnectionPools
             InitializeAndWait();
             IConnectionHandle connection1;
             IConnectionHandle connection2;
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             if (async)
             {
-                connection1 = await _subject.AcquireConnectionAsync(OperationContext.NoTimeout);
-                connection2 = await _subject.AcquireConnectionAsync(OperationContext.NoTimeout);
+                connection1 = await _subject.AcquireConnectionAsync(operationContext);
+                connection2 = await _subject.AcquireConnectionAsync(operationContext);
             }
             else
             {
-                connection1 = _subject.AcquireConnection(OperationContext.NoTimeout);
-                connection2 = _subject.AcquireConnection(OperationContext.NoTimeout);
+                connection1 = _subject.AcquireConnection(operationContext);
+                connection2 = _subject.AcquireConnection(operationContext);
             }
             _capturedEvents.Clear();
 
@@ -727,12 +737,10 @@ namespace MongoDB.Driver.Core.ConnectionPools
 
             var minPoolSize = minPoolSizeOrRandom ?? random.Next(2, 50);
             var maxPoolSize = Math.Max(minPoolSize, threadsCount + random.Next(0, 10));
-            var waitQueueSize = random.Next(threadsCount, threadsCount * 5);
             var maintenanceInterval = TimeSpan.FromMilliseconds(random.Next(10, 40));
             var settings = _settings
                 .With(minConnections: minPoolSize,
                     maxConnections: maxPoolSize,
-                    waitQueueSize: waitQueueSize,
                     maintenanceInterval: maintenanceInterval,
                     maxConnecting: threadsCount);
 
@@ -861,9 +869,10 @@ namespace MongoDB.Driver.Core.ConnectionPools
             _subject.Initialize();
             _subject.SetReady();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var connection = async ?
-                await _subject.AcquireConnectionAsync(OperationContext.NoTimeout) :
-                _subject.AcquireConnection(OperationContext.NoTimeout);
+                await _subject.AcquireConnectionAsync(operationContext) :
+                _subject.AcquireConnection(operationContext);
 
             connection.IsExpired.Should().BeFalse();
             _subject.Clear(closeInUseConnections: false);
@@ -902,9 +911,10 @@ namespace MongoDB.Driver.Core.ConnectionPools
             subject.Initialize();
             subject.SetReady();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var connection = async ?
-                await subject.AcquireConnectionAsync(OperationContext.NoTimeout) :
-                subject.AcquireConnection(OperationContext.NoTimeout);
+                await subject.AcquireConnectionAsync(operationContext) :
+                subject.AcquireConnection(operationContext);
 
             connection.IsExpired.Should().BeFalse();
             var randomServiceId = ObjectId.GenerateNewId();
@@ -1077,7 +1087,7 @@ namespace MongoDB.Driver.Core.ConnectionPools
             var authenticationFailedConnection = new Mock<IConnection>();
             authenticationFailedConnection
                 .Setup(c => c.Open(It.IsAny<OperationContext>())) // an authentication exception is thrown from _connectionInitializer.InitializeConnection
-                                                                   // that in turn is called from OpenAsync
+                                                                  // that in turn is called from OpenAsync
                 .Throws(authenticationException);
             authenticationFailedConnection.SetupGet(c => c.ConnectionId).Returns(connectionId);
 
@@ -1141,7 +1151,6 @@ namespace MongoDB.Driver.Core.ConnectionPools
             var settings = _settings
                 .With(minConnections: 0,
                     maxConnections: threadsCount,
-                    waitQueueSize: threadsCount,
                     waitQueueTimeout: TimeSpan.FromMinutes(10),
                     maxConnecting: maxConnecting);
 
@@ -1214,7 +1223,8 @@ namespace MongoDB.Driver.Core.ConnectionPools
                     // unblock after all in maxConnecting queue failed
                     allInQueueFailed.Wait();
                     blockEstablishmentEvent.Set();
-                };
+                }
+                ;
             });
 
             exceptions.Length.ShouldBeEquivalentTo(blockedInMaxConnecting);
@@ -1377,243 +1387,19 @@ namespace MongoDB.Driver.Core.ConnectionPools
                 .ShouldAllBeEquivalentTo(connectionsExpired.Select(c => c.LongLocalValue));
         }
 
-        [Theory]
-        [ParameterAttributeData]
-        public void WaitQueue_should_throw_when_full(
-            [Values(true, false)] bool isAsync,
-            [Values(1, 10)] int waitQueueSize)
-        {
-            var maxConnections = waitQueueSize + 1;
-            var settings = _settings
-                .With(minConnections: 0,
-                    maxConnections: maxConnections,
-                    waitQueueSize: waitQueueSize,
-                    waitQueueTimeout: TimeSpan.FromSeconds(10),
-                    maxConnecting: maxConnections);
-
-            var blockEstablishmentEvent = new ManualResetEventSlim(false);
-            var allAcquiringCountdownEvent = new CountdownEvent(waitQueueSize);
-
-            var mockConnectionFactory = new Mock<IConnectionFactory>();
-            mockConnectionFactory.Setup(f => f.ConnectionSettings).Returns(() => new ConnectionSettings());
-            mockConnectionFactory
-                .Setup(c => c.CreateConnection(It.IsAny<ServerId>(), It.IsAny<EndPoint>()))
-                .Returns(() =>
-                {
-                    var connectionMock = new Mock<IConnection>();
-
-                    connectionMock
-                        .Setup(c => c.ConnectionId)
-                        .Returns(new ConnectionId(_serverId));
-
-                    connectionMock
-                        .Setup(c => c.Settings)
-                        .Returns(new ConnectionSettings());
-
-                    connectionMock
-                       .Setup(c => c.Open(It.IsAny<OperationContext>()))
-                       .Callback(() =>
-                       {
-                           allAcquiringCountdownEvent.Signal();
-                           blockEstablishmentEvent.Wait();
-                       });
-
-                    connectionMock
-                        .Setup(c => c.OpenAsync(It.IsAny<OperationContext>()))
-                        .Returns(() =>
-                        {
-                            allAcquiringCountdownEvent.Signal();
-                            blockEstablishmentEvent.Wait();
-                            return Task.FromResult(1);
-                        });
-
-                    return connectionMock.Object;
-                });
-
-            using var subject = CreateSubject(settings, mockConnectionFactory.Object);
-            subject.Initialize();
-            subject.SetReady();
-
-            subject._waitQueueFreeSlots().Should().Be(waitQueueSize);
-
-            MongoWaitQueueFullException exception = null;
-
-            ThreadingUtilities.ExecuteOnNewThreads(maxConnections, threadIndex =>
-                {
-                    if (threadIndex < waitQueueSize)
-                    {
-                        using var connection = AcquireConnection(subject, isAsync);
-                    }
-                    else
-                    {
-                        allAcquiringCountdownEvent.Wait();
-
-                        try
-                        {
-                            using var connection = AcquireConnection(subject, isAsync);
-                        }
-                        catch (MongoWaitQueueFullException ex)
-                        {
-                            exception = ex;
-                        }
-                        finally
-                        {
-                            blockEstablishmentEvent.Set();
-                        }
-                    }
-                });
-
-            exception.Should().NotBeNull();
-            subject._waitQueueFreeSlots().Should().Be(waitQueueSize);
-        }
-
-        [Theory]
-        [ParameterAttributeData]
-        public void WaitQueue_should_be_cleared_on_pool_clear(
-            [Values(true, false)] bool isAsync,
-            [Values(1, 2, 5)] int blockedInQueueCount)
-        {
-            const int maxConnecting = 2;
-            var threadsCount = maxConnecting + blockedInQueueCount;
-            var waitQueueSize = threadsCount;
-            var settings = _settings
-                .With(minConnections: 0,
-                    maxConnections: maxConnecting,
-                    waitQueueSize: waitQueueSize,
-                    waitQueueTimeout: TimeSpan.FromMinutes(10),
-                    maxConnecting: maxConnecting);
-
-            var allEstablishing = new CountdownEvent(maxConnecting);
-            var blockEstablishmentEvent = new ManualResetEventSlim(false);
-
-            var mockConnectionFactory = new Mock<IConnectionFactory>();
-            mockConnectionFactory.Setup(f => f.ConnectionSettings).Returns(() => new ConnectionSettings());
-            mockConnectionFactory
-                .Setup(c => c.CreateConnection(It.IsAny<ServerId>(), It.IsAny<EndPoint>()))
-                .Returns(() =>
-                {
-                    var connectionMock = new Mock<IConnection>();
-
-                    connectionMock
-                        .Setup(c => c.ConnectionId)
-                        .Returns(new ConnectionId(_serverId));
-
-                    connectionMock
-                        .Setup(c => c.Settings)
-                        .Returns(new ConnectionSettings());
-
-                    connectionMock
-                       .Setup(c => c.Open(It.IsAny<OperationContext>()))
-                       .Callback(() =>
-                       {
-                           allEstablishing.Signal();
-                           blockEstablishmentEvent.Wait();
-                       });
-
-                    connectionMock
-                        .Setup(c => c.OpenAsync(It.IsAny<OperationContext>()))
-                        .Returns(() =>
-                        {
-                            allEstablishing.Signal();
-                            blockEstablishmentEvent.Wait();
-                            return Task.FromResult(1);
-                        });
-
-                    return connectionMock.Object;
-                });
-
-            using var subject = CreateSubject(settings, mockConnectionFactory.Object);
-            subject.Initialize();
-            subject.SetReady();
-
-            var exceptions = ThreadingUtilities.ExecuteOnNewThreadsCollectExceptions(threadsCount + 1, threadIndex =>
-            {
-                if (threadIndex < threadsCount)
-                {
-                    using var connection = AcquireConnection(subject, isAsync);
-                }
-                else
-                {
-                    // wait until maxConnecting connection are being established
-                    allEstablishing.Wait();
-
-                    // wait until all are waiting to establish
-                    SpinWait.SpinUntil(() => subject._waitQueueFreeSlots() == 0);
-
-                    // pause the pool, blockedInQueueCount threads waiting to establish should observe MongoPoolPausedException exception
-                    subject.Clear(closeInUseConnections: false);
-
-                    SpinWait.SpinUntil(() => subject._waitQueueFreeSlots() >= blockedInQueueCount);
-                    blockEstablishmentEvent.Set();
-                };
-            });
-
-            exceptions.Length.ShouldBeEquivalentTo(blockedInQueueCount);
-            foreach (var e in exceptions)
-            {
-                e.Should().BeOfType<MongoConnectionPoolPausedException>();
-            }
-
-            subject._waitQueueFreeSlots().Should().Be(waitQueueSize);
-        }
-
-        [Theory]
-        [ParameterAttributeData]
-        public void WaitQueue_should_release_slot_after_connection_checkout(
-            [Values(true, false)] bool isAsync,
-            [Values(1, 10)] int waitQueueSize)
-        {
-            var settings = _settings.With(
-                waitQueueSize: waitQueueSize,
-                maxConnections: waitQueueSize,
-                minConnections: 0);
-
-            var mockConnectionFactory = new Mock<IConnectionFactory>();
-            mockConnectionFactory.Setup(f => f.ConnectionSettings).Returns(() => new ConnectionSettings());
-            mockConnectionFactory
-                .Setup(c => c.CreateConnection(It.IsAny<ServerId>(), It.IsAny<EndPoint>()))
-                .Returns(() =>
-                {
-                    var connectionMock = new Mock<IConnection>();
-
-                    connectionMock
-                        .Setup(c => c.ConnectionId)
-                        .Returns(new ConnectionId(_serverId));
-
-                    connectionMock
-                        .Setup(c => c.Settings)
-                        .Returns(new ConnectionSettings());
-
-                    return connectionMock.Object;
-                });
-
-            using var subject = CreateSubject(settings, mockConnectionFactory.Object);
-            subject.Initialize();
-            subject.SetReady();
-
-            subject._waitQueueFreeSlots().Should().Be(waitQueueSize);
-
-            ThreadingUtilities.ExecuteOnNewThreads(waitQueueSize, threadIndex =>
-            {
-                using var connection = AcquireConnection(subject, isAsync);
-            });
-
-            subject._waitQueueFreeSlots().Should().Be(waitQueueSize);
-        }
-
-        // private methods
         private IConnection AcquireConnection(ExclusiveConnectionPool subject, bool async)
         {
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             if (async)
             {
                 return subject
-                    .AcquireConnectionAsync(OperationContext.NoTimeout)
+                    .AcquireConnectionAsync(operationContext)
                     .GetAwaiter()
                     .GetResult();
             }
             else
             {
-                return subject.AcquireConnection(OperationContext.NoTimeout);
+                return subject.AcquireConnection(operationContext);
             }
         }
 
@@ -1681,11 +1467,6 @@ namespace MongoDB.Driver.Core.ConnectionPools
         public static int _generation(this ExclusiveConnectionPool obj) => (int)Reflector.GetFieldValue(obj, nameof(_generation));
 
         public static void _generation(this ExclusiveConnectionPool obj, int generation) => Reflector.SetFieldValue(obj, nameof(_generation), generation);
-
-        public static int _waitQueueFreeSlots(this ExclusiveConnectionPool obj)
-        {
-            return (int)Reflector.GetFieldValue(obj, nameof(_waitQueueFreeSlots));
-        }
 
         public static CheckOutReasonCounter _checkOutReasonCounter(this ExclusiveConnectionPool obj) => (CheckOutReasonCounter)Reflector.GetFieldValue(obj, nameof(_checkOutReasonCounter));
 

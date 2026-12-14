@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -228,13 +229,11 @@ namespace MongoDB.Driver
     internal sealed class QueryVectorArraySerializer<T> : BsonValueSerializerBase<QueryVectorBsonArray<T>>
         where T : struct, IConvertible
     {
-        // constructors
         public QueryVectorArraySerializer()
             : base(BsonType.Array)
         {
         }
 
-        // protected methods
         protected override QueryVectorBsonArray<T> DeserializeValue(BsonDeserializationContext context, BsonDeserializationArgs args) =>
             throw new NotImplementedException();
 

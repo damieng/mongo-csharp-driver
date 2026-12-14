@@ -1,17 +1,17 @@
-﻿/* Copyright 2017-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -30,7 +30,6 @@ namespace MongoDB.Driver.Tests
     [Trait("Category", "Integration")]
     public class PipelineStageDefinitionBuilderTests
     {
-        // public methods
         [Theory]
         [InlineData(null, "{ $changeStream : { } }")]
         [InlineData(false, "{ $changeStream : { } }")]
@@ -303,7 +302,7 @@ namespace MongoDB.Driver.Tests
         {
             RequireServer.Check();
 
-            var client = new MongoClient(CoreTestConfiguration.ConnectionString.ToString());
+            var client = new MongoClient(CoreTestConfiguration.UnredactedConnectionString);
             var warehousesCollection = client.GetDatabase("test").GetCollection<BsonDocument>("warehouses");
 
             var lookupPipeline = new EmptyPipelineDefinition<BsonDocument>()
@@ -362,7 +361,7 @@ namespace MongoDB.Driver.Tests
         {
             RequireServer.Check();
 
-            var client = new MongoClient(CoreTestConfiguration.ConnectionString.ToString());
+            var client = new MongoClient(CoreTestConfiguration.UnredactedConnectionString);
             var warehousesCollection = client.GetDatabase("test").GetCollection<BsonDocument>("warehouses");
 
             var lookupPipeline = new EmptyPipelineDefinition<BsonDocument>();
@@ -519,7 +518,7 @@ namespace MongoDB.Driver.Tests
         {
             RequireServer.Check();
 
-            var client = new MongoClient(CoreTestConfiguration.ConnectionString.ToString());
+            var client = new MongoClient(CoreTestConfiguration.UnredactedConnectionString);
             var warehousesCollection = client.GetDatabase("test").GetCollection<Warehouse>("warehouses");
 
             var lookupPipeline = new EmptyPipelineDefinition<Warehouse>()
@@ -591,7 +590,7 @@ namespace MongoDB.Driver.Tests
 
             Assert.Throws<ArgumentNullException>(() =>
             {
-                var client = new MongoClient(CoreTestConfiguration.ConnectionString.ToString());
+                var client = new MongoClient(CoreTestConfiguration.UnredactedConnectionString);
                 var warehousesCollection = client.GetDatabase("test").GetCollection<BsonDocument>(warehousesCollectionName);
                 PipelineStageDefinitionBuilder.Lookup<BsonDocument, BsonDocument, BsonDocument, IEnumerable<BsonDocument>, BsonDocument>(
                     warehousesCollection,
@@ -603,7 +602,7 @@ namespace MongoDB.Driver.Tests
 
             Assert.Throws<ArgumentNullException>(() =>
             {
-                var client = new MongoClient(CoreTestConfiguration.ConnectionString.ToString());
+                var client = new MongoClient(CoreTestConfiguration.UnredactedConnectionString);
                 var warehousesCollection = client.GetDatabase("test").GetCollection<BsonDocument>(warehousesCollectionName);
                 PipelineStageDefinitionBuilder.Lookup<BsonDocument, BsonDocument, BsonDocument, IEnumerable<BsonDocument>, BsonDocument>(
                     warehousesCollection,
@@ -643,7 +642,7 @@ namespace MongoDB.Driver.Tests
 
             Assert.Throws<ArgumentNullException>(() =>
             {
-                PipelineStageDefinitionBuilder.RankFusion(new PipelineDefinition<BsonDocument, BsonDocument>[]{null});
+                PipelineStageDefinitionBuilder.RankFusion(new PipelineDefinition<BsonDocument, BsonDocument>[] { null });
             });
 
             Assert.Throws<ArgumentNullException>(() =>
@@ -1018,7 +1017,6 @@ namespace MongoDB.Driver.Tests
             exception.Message.Should().Contain(nameof(ManyToOne));
         }
 
-        // private methods
         private IMongoDatabase GetDatabase()
         {
             var client = DriverTestConfiguration.Client;
@@ -1043,7 +1041,6 @@ namespace MongoDB.Driver.Tests
             return stage.Render(new(serializer, registry));
         }
 
-        // nested types
         private class ManyToOne
         {
             public int Id { get; set; }

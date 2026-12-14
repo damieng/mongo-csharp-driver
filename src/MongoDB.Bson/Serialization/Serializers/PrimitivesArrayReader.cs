@@ -1,4 +1,19 @@
-﻿using System;
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -28,11 +43,11 @@ namespace MongoDB.Bson.Serialization.Serializers
         public static bool[] ReadBool(IBsonReader bsonReader) =>
             ReadBsonArray<bool>(bsonReader, ConversionType.BoolToBool);
 
-        public static byte[] ReadInt8(IBsonReader bsonReader) =>
-            ReadBsonArray<byte>(bsonReader, ConversionType.Int32ToInt8);
+        public static sbyte[] ReadInt8(IBsonReader bsonReader) =>
+            ReadBsonArray<sbyte>(bsonReader, ConversionType.Int32ToInt8);
 
-        public static sbyte[] ReadUInt8(IBsonReader bsonReader) =>
-            ReadBsonArray<sbyte>(bsonReader, ConversionType.Int32ToUInt8);
+        public static byte[] ReadUInt8(IBsonReader bsonReader) =>
+            ReadBsonArray<byte>(bsonReader, ConversionType.Int32ToUInt8);
 
         public static short[] ReadInt16(IBsonReader bsonReader) =>
             ReadBsonArray<short>(bsonReader, ConversionType.Int32ToInt16);
@@ -46,8 +61,8 @@ namespace MongoDB.Bson.Serialization.Serializers
         public static int[] ReadInt32(IBsonReader bsonReader) =>
             ReadBsonArray<int>(bsonReader, ConversionType.Int32ToInt32);
 
-        public static int[] ReadUInt32(IBsonReader bsonReader) =>
-            ReadBsonArray<int>(bsonReader, ConversionType.Int32ToUInt32);
+        public static uint[] ReadUInt32(IBsonReader bsonReader) =>
+            ReadBsonArray<uint>(bsonReader, ConversionType.Int32ToUInt32);
 
         public static float[] ReadSingles(IBsonReader bsonReader) =>
             ReadBsonArray<float>(bsonReader, ConversionType.DoubleToSingle);
@@ -70,12 +85,12 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             var (bsonDataType, bsonDataSize) = GetBsonDataTypeAndSize(conversionType);
 
-            var array = bsonReader.ReadRawBsonArray();
+            using var array = bsonReader.ReadRawBsonArray();
             using var buffer = ThreadStaticBuffer.RentBuffer(array.Length);
 
             var bytes = buffer.Bytes;
-	        array.GetBytes(0, bytes, 0, array.Length);
-            var span = bytes.AsSpan();
+            array.GetBytes(0, bytes, 0, array.Length);
+            var span = bytes.AsSpan(0, array.Length);
 
             var result = new List<T>();
 
@@ -112,7 +127,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     case ConversionType.Decimal128ToDecimal128:
                         {
                             var lowBits = BinaryPrimitives.ReadUInt64LittleEndian(span.Slice(index));
-                            var highBits = BinaryPrimitives.ReadUInt64LittleEndian(span.Slice(index +  8));
+                            var highBits = BinaryPrimitives.ReadUInt64LittleEndian(span.Slice(index + 8));
                             var v = Decimal128.ToDecimal(Decimal128.FromIEEEBits(highBits, lowBits));
 
                             value = Unsafe.As<decimal, T>(ref v);

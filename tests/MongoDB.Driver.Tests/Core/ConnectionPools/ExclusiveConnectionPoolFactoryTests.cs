@@ -1,17 +1,17 @@
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Net;
@@ -29,12 +29,12 @@ namespace MongoDB.Driver.Core.ConnectionPools
 {
     public class ExclusiveConnectionPoolFactoryTests
     {
-        private IConnectionFactory _connectionFactory;
-        private IConnectionExceptionHandler _connectionExceptionHandler;
-        private IEventSubscriber _eventSubscriber;
-        private DnsEndPoint _endPoint;
-        private ServerId _serverId;
-        private ConnectionPoolSettings _settings;
+        private readonly IConnectionFactory _connectionFactory;
+        private readonly IConnectionExceptionHandler _connectionExceptionHandler;
+        private readonly IEventSubscriber _eventSubscriber;
+        private readonly DnsEndPoint _endPoint;
+        private readonly ServerId _serverId;
+        private readonly ConnectionPoolSettings _settings;
 
         public ExclusiveConnectionPoolFactoryTests()
         {
@@ -47,8 +47,7 @@ namespace MongoDB.Driver.Core.ConnectionPools
             _settings = new ConnectionPoolSettings(
                 maintenanceInterval: Timeout.InfiniteTimeSpan,
                 maxConnections: 4,
-                minConnections: 2,
-                waitQueueSize: 1);
+                minConnections: 2);
         }
 
         [Fact]

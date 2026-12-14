@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using MongoDB.Bson.IO;
@@ -24,7 +24,6 @@ namespace MongoDB.Bson.Serialization
     /// </summary>
     public static class IBsonSerializerExtensions
     {
-        // methods
         /// <summary>
         /// Deserializes a value.
         /// </summary>
@@ -50,6 +49,18 @@ namespace MongoDB.Bson.Serialization
             return serializer.Deserialize(context, args);
         }
 
+        internal static IBsonSerializer LookupSerializerInSameDomain(this IBsonSerializer serializer, Type type)
+        {
+            if (serializer is IHasSerializationDomain domainSpecificSerializer)
+            {
+                return domainSpecificSerializer.SerializationDomain.LookupSerializer(type);
+            }
+            else
+            {
+                return BsonSerializationDomain.Default.LookupSerializer(type);
+            }
+        }
+
         /// <summary>
         /// Gets the serializer for a base type starting from a serializer for a derived type.
         /// </summary>
@@ -68,7 +79,15 @@ namespace MongoDB.Bson.Serialization
                 throw new ArgumentException($"{baseType} is not assignable from {derivedTypeSerializer.ValueType}.");
             }
 
-            return BsonSerializer.LookupSerializer(baseType); // TODO: should be able to ask a serializer for the base type serializer
+            // TODO: should be able to ask a serializer for the base type serializer
+            if (derivedTypeSerializer is IHasSerializationDomain domainSpecificSerializer)
+            {
+                return domainSpecificSerializer.SerializationDomain.LookupSerializer(baseType);
+            }
+            else
+            {
+                return BsonSerializationDomain.Default.LookupSerializer(baseType);
+            }
         }
 
         /// <summary>
@@ -89,7 +108,15 @@ namespace MongoDB.Bson.Serialization
                 throw new ArgumentException($"{baseTypeSerializer.ValueType} is not assignable from {derivedType}.");
             }
 
-            return BsonSerializer.LookupSerializer(derivedType); // TODO: should be able to ask a serializer for the derived type serializer
+            // TODO: should be able to ask a serializer for the derived type serializer
+            if (baseTypeSerializer is IHasSerializationDomain domainSpecificSerializer)
+            {
+                return domainSpecificSerializer.SerializationDomain.LookupSerializer(derivedType);
+            }
+            else
+            {
+                return BsonSerializationDomain.Default.LookupSerializer(derivedType);
+            }
         }
 
         /// <summary>
@@ -97,10 +124,21 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         /// <param name="serializer">The serializer.</param>
         /// <returns>The discriminator convention.</returns>
-        public static IDiscriminatorConvention GetDiscriminatorConvention(this IBsonSerializer serializer) =>
-            serializer is IHasDiscriminatorConvention hasDiscriminatorConvention
-                ? hasDiscriminatorConvention.DiscriminatorConvention
-                : BsonSerializer.LookupDiscriminatorConvention(serializer.ValueType);
+        public static IDiscriminatorConvention GetDiscriminatorConvention(this IBsonSerializer serializer)
+        {
+            switch (serializer)
+            {
+                case IHasDiscriminatorConvention hasDiscriminatorConvention:
+                    return hasDiscriminatorConvention.DiscriminatorConvention;
+                case IHasSerializationDomain hasSerializationDomain:
+                    {
+                        var serializationDomain = hasSerializationDomain.SerializationDomain;
+                        return serializationDomain.LookupDiscriminatorConvention(serializer.ValueType);
+                    }
+                default:
+                    return BsonSerializationDomain.Default.LookupDiscriminatorConvention(serializer.ValueType);
+            }
+        }
 
         /// <summary>
         /// Serializes a value.

@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2015-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections;
@@ -25,7 +26,6 @@ namespace MongoDB.Driver.Core.Operations
 {
     internal sealed class AsyncCursorEnumerator<TDocument> : IEnumerator<TDocument>, IAsyncEnumerator<TDocument>
     {
-        // private fields
         private IEnumerator<TDocument> _batchEnumerator;
         private readonly CancellationToken _cancellationToken;
         private readonly IAsyncCursor<TDocument> _cursor;
@@ -33,14 +33,12 @@ namespace MongoDB.Driver.Core.Operations
         private bool _finished;
         private bool _started;
 
-        // constructors
         public AsyncCursorEnumerator(IAsyncCursor<TDocument> cursor, CancellationToken cancellationToken)
         {
             _cursor = Ensure.IsNotNull(cursor, nameof(cursor));
             _cancellationToken = cancellationToken;
         }
 
-        // public properties
         public TDocument Current
         {
             get
@@ -63,24 +61,26 @@ namespace MongoDB.Driver.Core.Operations
             get { return Current; }
         }
 
-        // public properties
         public void Dispose()
         {
             if (!_disposed)
             {
                 _disposed = true;
                 _batchEnumerator?.Dispose();
+                _batchEnumerator = null;
                 _cursor.Dispose();
             }
         }
 
-        public ValueTask DisposeAsync()
+        public async ValueTask DisposeAsync()
         {
-            // TODO: implement true async disposal (CSHARP-5630)
-            Dispose();
-
-            // TODO: convert to ValueTask.CompletedTask once we stop supporting older target frameworks
-            return default; // Equivalent to ValueTask.CompletedTask which is not available on older target frameworks.
+            if (!_disposed)
+            {
+                _disposed = true;
+                _batchEnumerator?.Dispose();
+                _batchEnumerator = null;
+                await _cursor.DisposeAsync().ConfigureAwait(false);
+            }
         }
 
         public bool MoveNext()
@@ -141,7 +141,6 @@ namespace MongoDB.Driver.Core.Operations
             throw new NotSupportedException();
         }
 
-        // private methods
         private void ThrowIfDisposed()
         {
             if (_disposed)

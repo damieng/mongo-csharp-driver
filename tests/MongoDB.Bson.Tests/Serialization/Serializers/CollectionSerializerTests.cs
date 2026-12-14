@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections;
@@ -296,8 +296,8 @@ namespace MongoDB.Bson.Tests.Serialization.CollectionSerializers
             var arrayListDiscriminator = "System.Collections.ArrayList";
             var queueDiscriminator = "System.Collections.Queue";
             var stackDiscriminator = "System.Collections.Stack";
-#elif NETCOREAPP3_1_OR_GREATER
-            // In netcore3.1 ArrayList is situated in System.Private.CoreLib that is a well-known library
+#elif NET6_0_OR_GREATER
+            // On modern .NET ArrayList is situated in System.Private.CoreLib that is a well-known library
             var arrayListDiscriminator = "System.Collections.ArrayList";
             var queueDiscriminator = typeof(Queue).AssemblyQualifiedName;
             var stackDiscriminator = typeof(Stack).AssemblyQualifiedName;
@@ -328,8 +328,8 @@ namespace MongoDB.Bson.Tests.Serialization.CollectionSerializers
             var arrayListDiscriminator = "System.Collections.ArrayList";
             var queueDiscriminator = "System.Collections.Queue";
             var stackDiscriminator = "System.Collections.Stack";
-#elif NETCOREAPP3_1_OR_GREATER
-            // In netcore3.1 ArrayList is situated in System.Private.CoreLib that is a well-known library
+#elif NET6_0_OR_GREATER
+            // On modern .NET ArrayList is situated in System.Private.CoreLib that is a well-known library
             var arrayListDiscriminator = "System.Collections.ArrayList";
             var queueDiscriminator = typeof(Queue).AssemblyQualifiedName;
             var stackDiscriminator = typeof(Stack).AssemblyQualifiedName;

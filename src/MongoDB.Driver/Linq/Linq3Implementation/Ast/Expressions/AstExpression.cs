@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -25,13 +26,10 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Ast.Expressions
     internal abstract class AstExpression : AstNode
     {
         #region static
-        // private static properties
         private static readonly AstExpression __rootVar = AstExpression.Var("ROOT", isCurrent: true);
 
-        // public static properties
         public static AstExpression RootVar => __rootVar;
 
-        // public implicit conversions
         public static implicit operator AstExpression(BsonValue value)
         {
             return new AstConstantExpression(value);
@@ -62,7 +60,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Ast.Expressions
             return new AstConstantExpression(value);
         }
 
-        // public static methods
         public static AstExpression Abs(AstExpression arg)
         {
             return new AstUnaryExpression(AstUnaryOperator.Abs, arg);
@@ -1079,7 +1076,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Ast.Expressions
             return new AstZipExpression(inputs, useLongestLength, defaults);
         }
 
-        // private static methods
         private static bool AllArgsAreConstantBools(AstExpression[] args, out List<bool> values)
         {
             if (args.All(arg => arg.IsBooleanConstant()))
@@ -1127,7 +1123,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Ast.Expressions
         }
         #endregion static
 
-        // public methods
         public virtual bool CanBeConvertedToFieldPath() => false;
 
         public virtual string ConvertToFieldPath()

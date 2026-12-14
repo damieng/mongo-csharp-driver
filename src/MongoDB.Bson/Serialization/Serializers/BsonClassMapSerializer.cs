@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Buffers;
@@ -29,18 +29,26 @@ namespace MongoDB.Bson.Serialization
     /// Represents a serializer for a class map.
     /// </summary>
     /// <typeparam name="TClass">The type of the class.</typeparam>
-    public sealed class BsonClassMapSerializer<TClass> : SerializerBase<TClass>, IBsonIdProvider, IBsonDocumentSerializer, IBsonPolymorphicSerializer, IHasDiscriminatorConvention
+    public sealed class BsonClassMapSerializer<TClass> : SerializerBase<TClass>, IBsonIdProvider, IBsonDocumentSerializer, IBsonPolymorphicSerializer, IHasDiscriminatorConvention, IHasSerializationDomain
     {
-        // private fields
         private readonly BsonClassMap _classMap;
+        private readonly IBsonSerializationDomain _serializationDomain;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the BsonClassMapSerializer class.
         /// </summary>
         /// <param name="classMap">The class map.</param>
         public BsonClassMapSerializer(BsonClassMap classMap)
+            : this(BsonSerializationDomain.Default, classMap)
         {
+        }
+
+        internal BsonClassMapSerializer(IBsonSerializationDomain serializationDomain, BsonClassMap classMap)
+        {
+            if (serializationDomain == null)
+            {
+                throw new ArgumentNullException(nameof(serializationDomain));
+            }
             if (classMap == null)
             {
                 throw new ArgumentNullException(nameof(classMap));
@@ -54,11 +62,15 @@ namespace MongoDB.Bson.Serialization
             {
                 throw new ArgumentException("Class map is not frozen.", nameof(classMap));
             }
+            if (classMap.SerializationDomain != serializationDomain)
+            {
+                throw new ArgumentException($"Expected class map to be for serialization domain {serializationDomain.Name}, but was for serialization domain {classMap.SerializationDomain.Name}.", nameof(classMap));
+            }
 
+            _serializationDomain = serializationDomain;
             _classMap = classMap;
         }
 
-        // public properties
         /// <inheritdoc/>
         public IDiscriminatorConvention DiscriminatorConvention => _classMap.GetDiscriminatorConvention();
 
@@ -73,7 +85,8 @@ namespace MongoDB.Bson.Serialization
             get { return true; }
         }
 
-        // public methods
+        IBsonSerializationDomain IHasSerializationDomain.SerializationDomain => _serializationDomain;
+
         /// <summary>
         /// Deserializes a value.
         /// </summary>
@@ -98,8 +111,8 @@ namespace MongoDB.Bson.Serialization
                 return DeserializeClass(context);
             }
 
-            var serializer = BsonSerializer.LookupSerializer(actualType);
-            return (TClass)serializer.Deserialize(context);
+            var actualTypeSerializer = this.LookupSerializerInSameDomain(actualType);
+            return (TClass)actualTypeSerializer.Deserialize(context);
         }
 
         /// <summary>
@@ -383,8 +396,8 @@ namespace MongoDB.Bson.Serialization
                 return;
             }
 
-            var serializer = BsonSerializer.LookupSerializer(actualType);
-            serializer.Serialize(context, args, value);
+            var actualTypeSerializer = this.LookupSerializerInSameDomain(actualType);
+            actualTypeSerializer.Serialize(context, args, value);
         }
 
         /// <summary>
@@ -414,7 +427,6 @@ namespace MongoDB.Bson.Serialization
             }
         }
 
-        // private methods
         private BsonCreatorMap ChooseBestCreator(Dictionary<string, object> values)
         {
             // there's only one selector for now, but there might be more in the future (possibly even user provided)
@@ -684,7 +696,6 @@ namespace MongoDB.Bson.Serialization
             return (nominalType != _classMap.ClassType || _classMap.DiscriminatorIsRequired || _classMap.HasRootClass) && !_classMap.IsAnonymous;
         }
 
-        // nested classes
         // helper class that implements member map bit array helper functions
         internal static class FastMemberMapHelper
         {

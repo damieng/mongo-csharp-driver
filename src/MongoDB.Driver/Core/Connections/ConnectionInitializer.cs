@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -20,7 +21,7 @@ using System.Threading.Tasks;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Driver.Authentication;
-using MongoDB.Driver.Core.Configuration;
+using MongoDB.Driver.Configuration;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.WireProtocol;
 
@@ -132,7 +133,7 @@ namespace MongoDB.Driver.Core.Connections
                 throw new InvalidOperationException("Driver attempted to initialize in load balancing mode, but the server does not support this mode.");
             }
 
-            return new (new ConnectionDescription(connection.ConnectionId, helloResult), authenticator);
+            return new(new ConnectionDescription(connection.ConnectionId, helloResult), authenticator);
         }
 
         public async Task<ConnectionInitializerContext> SendHelloAsync(OperationContext operationContext, IConnection connection)
@@ -148,10 +149,9 @@ namespace MongoDB.Driver.Core.Connections
                 throw new InvalidOperationException("Driver attempted to initialize in load balancing mode, but the server does not support this mode.");
             }
 
-            return new (new ConnectionDescription(connection.ConnectionId, helloResult), authenticator);
+            return new(new ConnectionDescription(connection.ConnectionId, helloResult), authenticator);
         }
 
-        // private methods
         private CommandWireProtocol<BsonDocument> CreateGetLastErrorProtocol(ServerApi serverApi)
         {
             var getLastErrorCommand = new BsonDocument("getLastError", 1);

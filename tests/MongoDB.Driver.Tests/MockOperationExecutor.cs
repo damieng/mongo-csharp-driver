@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -43,11 +43,6 @@ namespace MongoDB.Driver.Tests
             set { _client = value; }
         }
 
-        public int QueuedCallCount
-        {
-            get { return _calls.Count; }
-        }
-
         public void Dispose()
         {
         }
@@ -64,7 +59,6 @@ namespace MongoDB.Driver.Tests
 
         public TResult ExecuteReadOperation<TResult>(
             OperationContext operationContext,
-            IClientSessionHandle session,
             IReadOperation<TResult> operation,
             ReadPreference readPreference,
             bool allowChannelPinning)
@@ -74,9 +68,9 @@ namespace MongoDB.Driver.Tests
                 Operation = operation,
                 CancellationToken = operationContext.CancellationToken,
                 ReadPreference = readPreference,
-                SessionId = session?.WrappedCoreSession.Id,
+                SessionId = operationContext.Session.Id,
                 Timeout = operationContext.Timeout,
-                UsedImplicitSession = session == null || session.IsImplicit
+                UsedImplicitSession = operationContext.Session.IsImplicit
             });
 
             if (_results.Count > 0)
@@ -97,14 +91,13 @@ namespace MongoDB.Driver.Tests
 
         public Task<TResult> ExecuteReadOperationAsync<TResult>(
             OperationContext operationContext,
-            IClientSessionHandle session,
             IReadOperation<TResult> operation,
             ReadPreference readPreference,
             bool allowChannelPinning)
         {
             try
             {
-                var result = ExecuteReadOperation(operationContext, session, operation, readPreference, allowChannelPinning);
+                var result = ExecuteReadOperation(operationContext, operation, readPreference, allowChannelPinning);
                 return Task.FromResult(result);
             }
             catch (Exception ex)
@@ -117,7 +110,6 @@ namespace MongoDB.Driver.Tests
 
         public TResult ExecuteWriteOperation<TResult>(
             OperationContext operationContext,
-            IClientSessionHandle session,
             IWriteOperation<TResult> operation,
             bool allowChannelPinning)
         {
@@ -125,9 +117,9 @@ namespace MongoDB.Driver.Tests
             {
                 Operation = operation,
                 CancellationToken = operationContext.CancellationToken,
-                SessionId = session?.WrappedCoreSession.Id,
+                SessionId = operationContext.Session.Id,
                 Timeout = operationContext.Timeout,
-                UsedImplicitSession = session == null || session.IsImplicit
+                UsedImplicitSession = operationContext.Session.IsImplicit
             });
 
             if (_results.Count > 0)
@@ -148,13 +140,12 @@ namespace MongoDB.Driver.Tests
 
         public Task<TResult> ExecuteWriteOperationAsync<TResult>(
             OperationContext operationContext,
-            IClientSessionHandle session,
             IWriteOperation<TResult> operation,
             bool allowChannelPinning)
         {
             try
             {
-                var result = ExecuteWriteOperation(operationContext, session, operation, allowChannelPinning);
+                var result = ExecuteWriteOperation(operationContext, operation, allowChannelPinning);
                 return Task.FromResult(result);
             }
             catch (Exception ex)

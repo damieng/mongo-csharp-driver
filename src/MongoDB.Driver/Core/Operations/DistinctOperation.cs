@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Threading.Tasks;
@@ -31,17 +32,17 @@ namespace MongoDB.Driver.Core.Operations
     internal sealed class DistinctOperation<TValue> : IReadOperation<IAsyncCursor<TValue>>, ICommandCreator
     {
         private Collation _collation;
-        private CollectionNamespace _collectionNamespace;
+        private readonly CollectionNamespace _collectionNamespace;
         private BsonValue _comment;
         private bool _enableOverloadRetargeting;
         private BsonDocument _filter;
-        private string _fieldName;
+        private readonly string _fieldName;
         private int _maxAdaptiveRetries;
         private TimeSpan? _maxTime;
-        private MessageEncoderSettings _messageEncoderSettings;
+        private readonly MessageEncoderSettings _messageEncoderSettings;
         private ReadConcern _readConcern = ReadConcern.Default;
         private bool _retryRequested;
-        private IBsonSerializer<TValue> _valueSerializer;
+        private readonly IBsonSerializer<TValue> _valueSerializer;
 
         public DistinctOperation(CollectionNamespace collectionNamespace, IBsonSerializer<TValue> valueSerializer, string fieldName, MessageEncoderSettings messageEncoderSettings)
         {
@@ -133,7 +134,7 @@ namespace MongoDB.Driver.Core.Operations
                 var operation = CreateOperation(operationContext);
                 var result = operation.Execute(operationContext, context);
 
-                binding.Session.SetSnapshotTimeIfNeeded(result.AtClusterTime);
+                operationContext.Session.SetSnapshotTimeIfNeeded(result.AtClusterTime);
 
                 return new SingleBatchAsyncCursor<TValue>(result.Values);
             }
@@ -149,15 +150,15 @@ namespace MongoDB.Driver.Core.Operations
                 var operation = CreateOperation(operationContext);
                 var result = await operation.ExecuteAsync(operationContext, context).ConfigureAwait(false);
 
-                binding.Session.SetSnapshotTimeIfNeeded(result.AtClusterTime);
+                operationContext.Session.SetSnapshotTimeIfNeeded(result.AtClusterTime);
 
                 return new SingleBatchAsyncCursor<TValue>(result.Values);
             }
         }
 
-        public BsonDocument CreateCommand(OperationContext operationContext, ICoreSession session, ConnectionDescription connectionDescription)
+        public BsonDocument CreateCommand(OperationContext operationContext, ConnectionDescription connectionDescription)
         {
-            var readConcern = ReadConcernHelper.GetReadConcernForCommand(session, connectionDescription, _readConcern);
+            var readConcern = ReadConcernHelper.GetReadConcernForCommand(operationContext.Session, connectionDescription, _readConcern);
             return new BsonDocument
             {
                 { "distinct", _collectionNamespace.CollectionName },

@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -29,7 +30,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
 {
     internal static class ProjectionHelper
     {
-        // public static methods
         public static (IReadOnlyList<AstProjectStageSpecification>, IBsonSerializer) CreateAggregationProjection(TranslatedExpression expression)
         {
             return expression.Ast.NodeType switch
@@ -55,7 +55,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
             return (projectStage, projectionSerializer);
         }
 
-        // private static methods
         private static (IReadOnlyList<AstProjectStageSpecification>, IBsonSerializer) CreateComputedDocumentProjection(TranslatedExpression expression)
         {
             var computedDocument = (AstComputedDocumentExpression)expression.Ast;
@@ -142,14 +141,16 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
         {
             var simplifiedExpression = AstSimplifier.SimplifyAndConvert(expression);
             if (simplifiedExpression.IsConstant(out var constant) &&
-                ValueNeedsToBeQuoted(constant))
+                ValueNeedsToBeQuotedInAProjection(constant))
             {
                 return AstExpression.Literal(simplifiedExpression);
             }
 
             return expression; // not the simplified expression
 
-            static bool ValueNeedsToBeQuoted(BsonValue value)
+            // these values do not need to be quoted in an ordinary expression context but do in a projection,
+            // where the server would otherwise interpret them as include/exclude specifications
+            static bool ValueNeedsToBeQuotedInAProjection(BsonValue value)
             {
                 switch (value.BsonType)
                 {

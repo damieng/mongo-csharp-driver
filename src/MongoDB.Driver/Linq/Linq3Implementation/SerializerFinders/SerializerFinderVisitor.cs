@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,7 +13,10 @@
  * limitations under the License.
  */
 
+#nullable disable
+
 using System.Linq.Expressions;
+using MongoDB.Bson.Serialization;
 using MongoDB.Driver.Linq.Linq3Implementation.Serializers;
 using ExpressionVisitor = System.Linq.Expressions.ExpressionVisitor;
 
@@ -25,16 +27,20 @@ internal partial class SerializerFinderVisitor : ExpressionVisitor
     private bool _isMakingProgress = true;
     private readonly SerializerMap _nodeSerializers;
     private int _oldNodeSerializersCount = 0;
+    private readonly IBsonSerializationDomain _serializationDomain;
     private readonly ExpressionTranslationOptions _translationOptions;
     private bool _useDefaultSerializerForConstants = false; // make as much progress as possible before setting this to true
 
-    public SerializerFinderVisitor(ExpressionTranslationOptions translationOptions, SerializerMap nodeSerializers)
+    public SerializerFinderVisitor(IBsonSerializationDomain serializationDomain, ExpressionTranslationOptions translationOptions, SerializerMap nodeSerializers)
     {
+        _serializationDomain = serializationDomain;
         _nodeSerializers = nodeSerializers;
         _translationOptions = translationOptions;
     }
 
     public bool IsMakingProgress => _isMakingProgress;
+
+    public IBsonSerializationDomain SerializationDomain => _serializationDomain;
 
     public void EndPass()
     {

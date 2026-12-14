@@ -1,22 +1,24 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Net.Security;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using MongoDB.Bson;
@@ -37,22 +39,20 @@ namespace MongoDB.Driver
     public static class CoreTestConfiguration
     {
         #region static
-        // static fields
         private static Lazy<IClusterInternal> __cluster = new Lazy<IClusterInternal>(CreateCluster, isThreadSafe: true);
-        private static Lazy<ConnectionString> __connectionString = new Lazy<ConnectionString>(CreateConnectionString, isThreadSafe: true);
-        private static Lazy<ConnectionString> __connectionStringWithMultipleShardRouters = new Lazy<ConnectionString>(
+        private static readonly Lazy<ConnectionString> __connectionString = new Lazy<ConnectionString>(CreateConnectionString, isThreadSafe: true);
+        private static readonly Lazy<ConnectionString> __connectionStringWithMultipleShardRouters = new Lazy<ConnectionString>(
             GetConnectionStringWithMultipleShardRouters, isThreadSafe: true);
-        private static Lazy<DatabaseNamespace> __databaseNamespace = new Lazy<DatabaseNamespace>(GetDatabaseNamespace, isThreadSafe: true);
-        private static Lazy<TimeSpan> __defaultServerSelectionTimeout = new Lazy<TimeSpan>(GetDefaultServerSelectionTimeout, isThreadSafe: true);
-        private static Lazy<int> __maxWireVersion = new Lazy<int>(GetMaxWireVersion, isThreadSafe: true);
-        private static MessageEncoderSettings __messageEncoderSettings = new MessageEncoderSettings();
-        private static Lazy<int> __numberOfMongoses = new Lazy<int>(GetNumberOfMongoses, isThreadSafe: true);
-        private static Lazy<ServerApi> __serverApi = new Lazy<ServerApi>(GetServerApi, isThreadSafe: true);
-        private static Lazy<SemanticVersion> __serverVersion = new Lazy<SemanticVersion>(GetServerVersion, isThreadSafe: true);
-        private static Lazy<string> __storageEngine = new Lazy<string>(GetStorageEngine, isThreadSafe: true);
+        private static readonly Lazy<DatabaseNamespace> __databaseNamespace = new Lazy<DatabaseNamespace>(GetDatabaseNamespace, isThreadSafe: true);
+        private static readonly Lazy<TimeSpan> __defaultServerSelectionTimeout = new Lazy<TimeSpan>(GetDefaultServerSelectionTimeout, isThreadSafe: true);
+        private static readonly Lazy<int> __maxWireVersion = new Lazy<int>(GetMaxWireVersion, isThreadSafe: true);
+        private static readonly MessageEncoderSettings __messageEncoderSettings = new MessageEncoderSettings();
+        private static readonly Lazy<int> __numberOfMongoses = new Lazy<int>(GetNumberOfMongoses, isThreadSafe: true);
+        private static readonly Lazy<ServerApi> __serverApi = new Lazy<ServerApi>(GetServerApi, isThreadSafe: true);
+        private static readonly Lazy<SemanticVersion> __serverVersion = new Lazy<SemanticVersion>(GetServerVersion, isThreadSafe: true);
+        private static readonly Lazy<string> __storageEngine = new Lazy<string>(GetStorageEngine, isThreadSafe: true);
         private static TraceSource __traceSource;
 
-        // static properties
         internal static IClusterInternal Cluster
         {
             get { return __cluster.Value; }
@@ -67,6 +67,12 @@ namespace MongoDB.Driver
         {
             get => __connectionStringWithMultipleShardRouters.Value;
         }
+
+        // ConnectionString.ToString() is redacted, so tests that need a usable connection string must use these
+        public static string UnredactedConnectionString => __connectionString.Value.ToUnredactedString();
+
+        public static string UnredactedConnectionStringWithMultipleShardRouters =>
+            __connectionStringWithMultipleShardRouters.Value.ToUnredactedString();
 
         public static DatabaseNamespace DatabaseNamespace
         {
@@ -116,7 +122,6 @@ namespace MongoDB.Driver
             get { return __traceSource; }
         }
 
-        // static methods
         public static ClusterBuilder ConfigureCluster()
         {
             return ConfigureCluster(new ClusterBuilder());
@@ -135,7 +140,7 @@ namespace MongoDB.Driver
                     }
 
                     return s;
-                });;
+                }); ;
 
             if (__connectionString.Value.Tls.HasValue &&
                 __connectionString.Value.Tls.Value &&
@@ -161,6 +166,16 @@ namespace MongoDB.Driver
                             clientCertificates: new[] { cert });
                     });
                 }
+            }
+
+            if (TestServerCertificateValidator.IsConfigured &&
+                __connectionString.Value.Tls.GetValueOrDefault(false) &&
+                !__connectionString.Value.TlsInsecure.GetValueOrDefault(false))
+            {
+                // Trust the evergreen test CA without installing it into the OS trust store.
+                builder = builder.ConfigureSsl(ssl => ssl.ServerCertificateValidationCallback == null
+                    ? ssl.With(serverCertificateValidationCallback: new RemoteCertificateValidationCallback(TestServerCertificateValidator.Validate))
+                    : ssl);
             }
 
             return ConfigureLogging(builder);
@@ -306,11 +321,12 @@ namespace MongoDB.Driver
         private static int GetMaxWireVersion()
         {
             using (var session = StartSession())
-            using (var binding = CreateReadBinding(session))
+            using (var operationContext = new OperationContext(session))
+            using (var binding = CreateReadBinding())
             {
                 var command = new BsonDocument("hello", 1);
                 var operation = new ReadCommandOperation<BsonDocument>(DatabaseNamespace.Admin, command, BsonDocumentSerializer.Instance, __messageEncoderSettings);
-                var response = operation.Execute(OperationContext.NoTimeout, binding);
+                var response = operation.Execute(operationContext, binding);
                 return response["maxWireVersion"].AsInt32;
             }
         }
@@ -318,11 +334,12 @@ namespace MongoDB.Driver
         private static SemanticVersion GetServerVersion()
         {
             using (var session = StartSession())
-            using (var binding = CreateReadBinding(session))
+            using (var operationContext = new OperationContext(session))
+            using (var binding = CreateReadBinding())
             {
                 var command = new BsonDocument("buildinfo", 1);
                 var operation = new ReadCommandOperation<BsonDocument>(DatabaseNamespace.Admin, command, BsonDocumentSerializer.Instance, __messageEncoderSettings);
-                var response = operation.Execute(OperationContext.NoTimeout, binding);
+                var response = operation.Execute(operationContext, binding);
                 return SemanticVersion.Parse(response["version"].AsString);
             }
         }
@@ -330,18 +347,19 @@ namespace MongoDB.Driver
         public static BsonDocument GetServerParameters()
         {
             using (var session = StartSession())
-            using (var binding = CreateReadBinding(session))
+            using (var operationContext = new OperationContext(session))
+            using (var binding = CreateReadBinding())
             {
                 var command = new BsonDocument("getParameter", new BsonString("*"));
                 var operation = new ReadCommandOperation<BsonDocument>(DatabaseNamespace.Admin, command, BsonDocumentSerializer.Instance, __messageEncoderSettings);
-                var serverParameters = operation.Execute(OperationContext.NoTimeout, binding);
+                var serverParameters = operation.Execute(operationContext, binding);
 
                 return serverParameters;
             }
         }
 
         public static bool ShouldSkipMongocryptdTests_SERVER_106469() =>
-            RequirePlatform.GetCurrentOperatingSystem() == SupportedOperatingSystem.Windows &&
+            RuntimeInformation.IsOSPlatform(OSPlatform.Windows) &&
             ServerVersion >= new SemanticVersion(8, 1, 9999);
 
         public static void SkipMongocryptdTests_SERVER_106469(bool checkForSharedLib = false)
@@ -370,7 +388,6 @@ namespace MongoDB.Driver
             }
         }
 
-        // private methods
         private static bool AreSessionsSupported(ICluster cluster)
         {
             SpinWait.SpinUntil(() => cluster.Description.Servers.Any(s => s.State == ServerState.Connected), TimeSpan.FromSeconds(30));
@@ -384,47 +401,37 @@ namespace MongoDB.Driver
                 (clusterDescription.LogicalSessionTimeout.HasValue || clusterDescription.Type == ClusterType.LoadBalanced);
         }
 
-        private static IReadBindingHandle CreateReadBinding(ICoreSessionHandle session)
+        private static IReadBindingHandle CreateReadBinding()
         {
-            return CreateReadBinding(ReadPreference.Primary, session);
+            return CreateReadBinding(ReadPreference.Primary);
         }
 
-        private static IReadBindingHandle CreateReadBinding(ReadPreference readPreference, ICoreSessionHandle session)
+        private static IReadBindingHandle CreateReadBinding(ReadPreference readPreference)
         {
-            return CreateReadBinding(__cluster.Value, readPreference, session);
+            return CreateReadBinding(__cluster.Value, readPreference);
         }
 
-        private static IReadBindingHandle CreateReadBinding(IClusterInternal cluster, ReadPreference readPreference, ICoreSessionHandle session)
+        private static IReadBindingHandle CreateReadBinding(IClusterInternal cluster, ReadPreference readPreference)
         {
-            var binding = new ReadPreferenceBinding(cluster, readPreference, session.Fork());
+            var binding = new ReadPreferenceBinding(cluster, readPreference);
             return new ReadBindingHandle(binding);
         }
 
         private static IReadWriteBindingHandle CreateReadWriteBinding(ICoreSessionHandle session)
         {
-            var binding = new WritableServerBinding(__cluster.Value, session.Fork());
+            var binding = new WritableServerBinding(__cluster.Value);
             return new ReadWriteBindingHandle(binding);
-        }
-
-        private static void DropDatabase()
-        {
-            var operation = new DropDatabaseOperation(__databaseNamespace.Value, __messageEncoderSettings);
-
-            using (var session = StartSession())
-            using (var binding = CreateReadWriteBinding(session))
-            {
-                operation.Execute(OperationContext.NoTimeout, binding);
-            }
         }
 
         private static IEnumerable<BsonDocument> FindDocuments(IClusterInternal cluster, CollectionNamespace collectionNamespace)
         {
             using (var session = StartSession(cluster))
-            using (var binding = CreateReadBinding(cluster, ReadPreference.Primary, session))
+            using (var operationContext = new OperationContext(session))
+            using (var binding = CreateReadBinding(cluster, ReadPreference.Primary))
             {
                 var operation = new FindOperation<BsonDocument>(collectionNamespace, BsonDocumentSerializer.Instance, __messageEncoderSettings);
 
-                return operation.Execute(OperationContext.NoTimeout, binding).ToList();
+                return operation.Execute(operationContext, binding).ToList();
             }
         }
 
@@ -499,11 +506,12 @@ namespace MongoDB.Driver
             {
                 var command = new BsonDocument("serverStatus", 1);
                 using (var session = StartSession(cluster))
-                using (var binding = CreateReadBinding(cluster, ReadPreference.PrimaryPreferred, session))
+                using (var operationContext = new OperationContext(session))
+                using (var binding = CreateReadBinding(cluster, ReadPreference.PrimaryPreferred))
                 {
                     var operation = new ReadCommandOperation<BsonDocument>(DatabaseNamespace.Admin, command, BsonDocumentSerializer.Instance, __messageEncoderSettings);
 
-                    var response = operation.Execute(OperationContext.NoTimeout, binding);
+                    var response = operation.Execute(operationContext, binding);
                     if (response.TryGetValue("storageEngine", out var storageEngine) && storageEngine.AsBsonDocument.TryGetValue("name", out var name))
                     {
                         return name.AsString;

@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 #if NET472
 using System;
@@ -23,12 +24,10 @@ namespace MongoDB.Driver.Core.Events.Diagnostics.PerformanceCounters
     [AttributeUsage(AttributeTargets.Property)]
     internal class PerformanceCounterAttribute : Attribute
     {
-        // private fields
         private readonly string _name;
         private readonly string _help;
         private readonly PerformanceCounterType _type;
 
-        // constructors
         public PerformanceCounterAttribute(string name, string help, PerformanceCounterType type)
         {
             _name = name;
@@ -36,7 +35,6 @@ namespace MongoDB.Driver.Core.Events.Diagnostics.PerformanceCounters
             _type = type;
         }
 
-        // public properties
         public string Name
         {
             get { return _name; }

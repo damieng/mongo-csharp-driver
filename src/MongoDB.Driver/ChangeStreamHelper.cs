@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2018-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -24,7 +25,6 @@ namespace MongoDB.Driver
 {
     internal static class ChangeStreamHelper
     {
-        // public static methods
         public static ChangeStreamOperation<TResult> CreateChangeStreamOperation<TResult>(
             PipelineDefinition<ChangeStreamDocument<BsonDocument>, TResult> pipeline,
             ChangeStreamOptions options,
@@ -33,9 +33,10 @@ namespace MongoDB.Driver
             bool retryRequested,
             int maxAdaptiveRetries,
             bool enableOverloadRetargeting,
-            ExpressionTranslationOptions translationOptions)
+            ExpressionTranslationOptions translationOptions,
+            IBsonSerializationDomain serializationDomain)
         {
-            var renderedPipeline = RenderPipeline(pipeline, BsonDocumentSerializer.Instance, translationOptions);
+            var renderedPipeline = RenderPipeline(pipeline, BsonDocumentSerializer.Instance, translationOptions, serializationDomain);
 
             var operation = new ChangeStreamOperation<TResult>(
                 renderedPipeline.Documents,
@@ -60,9 +61,10 @@ namespace MongoDB.Driver
             bool retryRequested,
             int maxAdaptiveRetries,
             bool enableOverloadRetargeting,
-            ExpressionTranslationOptions translationOptions)
+            ExpressionTranslationOptions translationOptions,
+            IBsonSerializationDomain serializationDomain)
         {
-            var renderedPipeline = RenderPipeline(pipeline, BsonDocumentSerializer.Instance, translationOptions);
+            var renderedPipeline = RenderPipeline(pipeline, BsonDocumentSerializer.Instance, translationOptions, serializationDomain);
 
             var operation = new ChangeStreamOperation<TResult>(
                 database.DatabaseNamespace,
@@ -89,9 +91,10 @@ namespace MongoDB.Driver
             bool retryRequested,
             int maxAdaptiveRetries,
             bool enableOverloadRetargeting,
-            ExpressionTranslationOptions translationOptions)
+            ExpressionTranslationOptions translationOptions,
+            IBsonSerializationDomain serializationDomain)
         {
-            var renderedPipeline = RenderPipeline(pipeline, documentSerializer, translationOptions);
+            var renderedPipeline = RenderPipeline(pipeline, documentSerializer, translationOptions, serializationDomain);
 
             var operation = new ChangeStreamOperation<TResult>(
                 collection.CollectionNamespace,
@@ -108,15 +111,14 @@ namespace MongoDB.Driver
             return operation;
         }
 
-        // private static methods
         private static RenderedPipelineDefinition<TResult> RenderPipeline<TResult, TDocument>(
             PipelineDefinition<ChangeStreamDocument<TDocument>, TResult> pipeline,
             IBsonSerializer<TDocument> documentSerializer,
-            ExpressionTranslationOptions translationOptions)
+            ExpressionTranslationOptions translationOptions,
+            IBsonSerializationDomain serializationDomain)
         {
             var changeStreamDocumentSerializer = new ChangeStreamDocumentSerializer<TDocument>(documentSerializer);
-            var serializerRegistry = BsonSerializer.SerializerRegistry;
-            return pipeline.Render(new(changeStreamDocumentSerializer, serializerRegistry, translationOptions: translationOptions));
+            return pipeline.Render(new(changeStreamDocumentSerializer, serializationDomain, translationOptions: translationOptions));
         }
 
         private static void SetOperationOptions<TResult>(

@@ -1,19 +1,20 @@
-/* Copyright 2021-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
+using System.Runtime.InteropServices;
 using FluentAssertions;
 using MongoDB.Driver.Authentication.Gssapi.Libgssapi;
 using MongoDB.Driver.Core.Misc;
@@ -27,26 +28,21 @@ namespace MongoDB.Driver.Tests.Authentication.Libgssapi
     [Trait("Category", "GssapiMechanism")]
     public class GssapiSecurityCredentialTests
     {
-        private string _username;
-        private string _password;
+        private readonly string _username;
+        private readonly string _password;
 
         public GssapiSecurityCredentialTests()
         {
-            var authGssapi = Environment.GetEnvironmentVariable("AUTH_GSSAPI");
-            if (!string.IsNullOrEmpty(authGssapi))
-            {
-                var authParts = authGssapi.Split(':');
-                _username = Uri.UnescapeDataString(authParts[0]);
-                _password = Uri.UnescapeDataString(authParts[1]);
-            }
+            _username = Environment.GetEnvironmentVariable("GSSAPI_PRINCIPAL");
+            _password = Environment.GetEnvironmentVariable("GSSAPI_PASS");
         }
 
         [Fact]
         public void Should_acquire_gssapi_security_credential_with_username_and_password()
         {
             RequireEnvironment.Check().EnvironmentVariable("GSSAPI_TESTS_ENABLED");
-            RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.Windows);
-            RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.MacOS);
+            RequirePlatform.Check().SkipWhen(OSPlatform.Windows);
+            RequirePlatform.Check().SkipWhen(OSPlatform.OSX);
 
             var securePassword = SecureStringHelper.ToSecureString(_password);
             using var credential = GssapiSecurityCredential.Acquire(_username, securePassword);
@@ -57,8 +53,8 @@ namespace MongoDB.Driver.Tests.Authentication.Libgssapi
         public void Should_acquire_gssapi_security_credential_with_username_only()
         {
             RequireEnvironment.Check().EnvironmentVariable("GSSAPI_TESTS_ENABLED");
-            RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.Windows);
-            RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.MacOS);
+            RequirePlatform.Check().SkipWhen(OSPlatform.Windows);
+            RequirePlatform.Check().SkipWhen(OSPlatform.OSX);
 
             using var credential = GssapiSecurityCredential.Acquire(_username);
             credential.Should().NotBeNull();
@@ -68,8 +64,8 @@ namespace MongoDB.Driver.Tests.Authentication.Libgssapi
         public void Should_fail_to_acquire_gssapi_security_credential_with_username_and_bad_password()
         {
             RequireEnvironment.Check().EnvironmentVariable("GSSAPI_TESTS_ENABLED");
-            RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.Windows);
-            RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.MacOS);
+            RequirePlatform.Check().SkipWhen(OSPlatform.Windows);
+            RequirePlatform.Check().SkipWhen(OSPlatform.OSX);
 
             var securePassword = SecureStringHelper.ToSecureString("BADPASSWORD");
 

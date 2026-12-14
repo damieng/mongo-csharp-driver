@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2019-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -30,12 +31,10 @@ namespace MongoDB.Driver.Encryption
     /// </summary>
     public sealed class ClientEncryption : IDisposable
     {
-        // private fields
         private readonly CryptClient _cryptClient;
         private bool _disposed;
         private readonly ExplicitEncryptionLibMongoCryptController _libMongoCryptController;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ClientEncryption"/> class.
         /// </summary>
@@ -59,7 +58,6 @@ namespace MongoDB.Driver.Encryption
                 clientEncryptionOptions);
         }
 
-        // public methods
         /// <summary>
         /// Adds an alternate key name to the keyAltNames array of the key document in the key vault collection with the given UUID (BSON binary subtype 0x04).
         /// </summary>
@@ -79,27 +77,6 @@ namespace MongoDB.Driver.Encryption
         /// <returns>Returns the previous version of the key document.</returns>
         public Task<BsonDocument> AddAlternateKeyNameAsync(Guid id, string alternateKeyName, CancellationToken cancellationToken = default) =>
             _libMongoCryptController.AddAlternateKeyNameAsync(id, alternateKeyName, cancellationToken);
-
-        /// <summary>
-        /// Create encrypted collection.
-        /// </summary>
-        /// <param name="database">The database.</param>
-        /// <param name="collectionName">The collection name.</param>
-        /// <param name="createCollectionOptions">The create collection options.</param>
-        /// <param name="kmsProvider">The kms provider.</param>
-        /// <param name="dataKeyOptions">The datakey options.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>The operation result.</returns>
-        /// <remarks>
-        /// If EncryptionFields contains a keyId with a null value, a data key will be automatically generated and returned in <see cref="CreateEncryptedCollectionResult.EncryptedFields"/>.
-        /// </remarks>
-        [Obsolete("Use the overload with masterKey instead.")]
-        public CreateEncryptedCollectionResult CreateEncryptedCollection(IMongoDatabase database, string collectionName, CreateCollectionOptions createCollectionOptions, string kmsProvider, DataKeyOptions dataKeyOptions, CancellationToken cancellationToken = default)
-        {
-            Ensure.That(dataKeyOptions?.AlternateKeyNames == null && dataKeyOptions?.KeyMaterial == null, $"{nameof(CreateEncryptedCollection)} supports only {nameof(dataKeyOptions.MasterKey)} in {nameof(DataKeyOptions)}.");
-
-            return CreateEncryptedCollection(database, collectionName, createCollectionOptions, kmsProvider, dataKeyOptions?.MasterKey, cancellationToken);
-        }
 
         /// <summary>
         /// Create encrypted collection.
@@ -141,27 +118,6 @@ namespace MongoDB.Driver.Encryption
             }
 
             return new CreateEncryptedCollectionResult(encryptedFields);
-        }
-
-        /// <summary>
-        /// Create encrypted collection.
-        /// </summary>
-        /// <param name="database">The database.</param>
-        /// <param name="collectionName">The collection name.</param>
-        /// <param name="createCollectionOptions">The create collection options.</param>
-        /// <param name="kmsProvider">The kms provider.</param>
-        /// <param name="dataKeyOptions">The datakey options.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>The operation result.</returns>
-        /// <remarks>
-        /// If EncryptionFields contains a keyId with a null value, a data key will be automatically generated and returned in <see cref="CreateEncryptedCollectionResult.EncryptedFields"/>.
-        /// </remarks>
-        [Obsolete("Use the overload with masterKey instead.")]
-        public Task<CreateEncryptedCollectionResult> CreateEncryptedCollectionAsync(IMongoDatabase database, string collectionName, CreateCollectionOptions createCollectionOptions, string kmsProvider, DataKeyOptions dataKeyOptions, CancellationToken cancellationToken = default)
-        {
-            Ensure.That(dataKeyOptions?.AlternateKeyNames == null && dataKeyOptions?.KeyMaterial == null, $"{nameof(CreateEncryptedCollection)} supports only {nameof(dataKeyOptions.MasterKey)} in {nameof(DataKeyOptions)}.");
-
-            return CreateEncryptedCollectionAsync(database, collectionName, createCollectionOptions, kmsProvider, dataKeyOptions?.MasterKey, cancellationToken);
         }
 
         /// <summary>
@@ -428,7 +384,6 @@ namespace MongoDB.Driver.Encryption
         public Task<RewrapManyDataKeyResult> RewrapManyDataKeyAsync(FilterDefinition<BsonDocument> filter, RewrapManyDataKeyOptions options, CancellationToken cancellationToken = default) =>
             _libMongoCryptController.RewrapManyDataKeyAsync(filter, options, cancellationToken);
 
-        // private methods
         private TEncryptedValue EnsureEncryptedData<TEncryptedValue>(BsonValue encryptedValue) where TEncryptedValue : BsonValue
         {
             if (encryptedValue is TEncryptedValue convertedValue)

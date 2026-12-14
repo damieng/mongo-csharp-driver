@@ -1,24 +1,24 @@
-/* Copyright 2020–present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using FluentAssertions;
 using MongoDB.Bson;
-using MongoDB.TestHelpers.XunitExtensions;
 using MongoDB.Driver.Core.TestHelpers.Logging;
 using MongoDB.Driver.TestHelpers;
+using MongoDB.TestHelpers.XunitExtensions;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -29,13 +29,11 @@ namespace MongoDB.Driver.Tests
     {
         private static readonly string _shouldSucceedEnvironmentVariableName = "OCSP_TLS_SHOULD_SUCCEED";
 
-        // public constructors
         public OcspIntegrationTests(ITestOutputHelper testOutputHelper)
             : base(testOutputHelper)
         {
         }
 
-        // public methods
         /*
          * This test must be run as its own task in Evergreen.
          * When testing locally, this test should not run alongside other integration tests.
@@ -43,7 +41,7 @@ namespace MongoDB.Driver.Tests
          * Clearing the OCSP caches may involve clearing out the caches in ~\.dotnet folder
          * and $DOTNET_CLI_HOME/.dotnet, as well as running `dotnet clean` prior to running the tests.
          * See spec for OCSP OS-level cache manipulation commands.
-         *   https://github.com/mongodb/specifications/blob/master/source/ocsp-support/ocsp-support.rst#os-level-ocsp-cache-manipulation
+         *   https://github.com/mongodb/specifications/blob/master/source/ocsp-support/ocsp-support.md#os-level-ocsp-cache-manipulation
          * When testing on Windows, the certificate should be added to the trust store prior to each run in order to
          * reduce the chances of Windows pruning the certificate from the trust store prior to the test running.
          */
@@ -87,7 +85,6 @@ namespace MongoDB.Driver.Tests
             }
         }
 
-        // private methods
         /* We can't use DriverTestConfiguration.CreateMongoClient because that results in a call to check
          * the cluster type, which fails because a connection cannot be established to the mongod when testing
          * the revoked certificate case */

@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -39,16 +40,14 @@ namespace MongoDB.Driver.GridFS
     [SuppressMessage("Microsoft.Design", "CA1001:TypesThatOwnDisposableFieldsShouldBeDisposable")] // we can get away with not calling Dispose on our SemaphoreSlim
     public class GridFSBucket<TFileId> : IGridFSBucket<TFileId>
     {
-        // fields
         private readonly IClusterInternal _cluster;
         private readonly IMongoDatabase _database;
         private bool _ensureIndexesDone;
-        private SemaphoreSlim _ensureIndexesSemaphore = new SemaphoreSlim(1);
+        private readonly SemaphoreSlim _ensureIndexesSemaphore = new SemaphoreSlim(1);
         private readonly IBsonSerializer<GridFSFileInfo<TFileId>> _fileInfoSerializer;
         private readonly BsonSerializationInfo _idSerializationInfo;
         private readonly ImmutableGridFSBucketOptions _options;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="GridFSBucket" /> class.
         /// </summary>
@@ -61,12 +60,11 @@ namespace MongoDB.Driver.GridFS
 
             _cluster = database.Client.GetClusterInternal();
 
-            var idSerializer = _options.SerializerRegistry.GetSerializer<TFileId>();
+            var idSerializer = _database.Client.Settings.SerializationDomain.SerializerRegistry.GetSerializer<TFileId>();
             _idSerializationInfo = new BsonSerializationInfo("_id", idSerializer, typeof(TFileId));
             _fileInfoSerializer = new GridFSFileInfoSerializer<TFileId>(idSerializer);
         }
 
-        // properties
         /// <inheritdoc />
         public IMongoDatabase Database
         {
@@ -79,13 +77,13 @@ namespace MongoDB.Driver.GridFS
             get { return _options; }
         }
 
-        // public methods
         /// <inheritdoc />
         public void Delete(TFileId id, CancellationToken cancellationToken = default(CancellationToken))
         {
             Ensure.IsNotNull((object)id, nameof(id));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             using (var binding = GetSingleServerReadWriteBinding(operationContext))
             {
                 var filesCollectionDeleteOperation = CreateDeleteFileOperation(id);
@@ -106,7 +104,8 @@ namespace MongoDB.Driver.GridFS
         {
             Ensure.IsNotNull((object)id, nameof(id));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             using (var binding = await GetSingleServerReadWriteBindingAsync(operationContext).ConfigureAwait(false))
             {
                 var filesCollectionDeleteOperation = CreateDeleteFileOperation(id);
@@ -127,7 +126,8 @@ namespace MongoDB.Driver.GridFS
         {
             Ensure.IsNotNull((object)id, nameof(id));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSDownloadOptions();
             using (var binding = GetSingleServerReadBinding(operationContext))
             {
@@ -141,7 +141,8 @@ namespace MongoDB.Driver.GridFS
         {
             Ensure.IsNotNull((object)id, nameof(id));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSDownloadOptions();
             using (var binding = await GetSingleServerReadBindingAsync(operationContext).ConfigureAwait(false))
             {
@@ -155,7 +156,8 @@ namespace MongoDB.Driver.GridFS
         {
             Ensure.IsNotNull(filename, nameof(filename));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSDownloadByNameOptions();
 
             using (var binding = GetSingleServerReadBinding(operationContext))
@@ -170,7 +172,8 @@ namespace MongoDB.Driver.GridFS
         {
             Ensure.IsNotNull(filename, nameof(filename));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSDownloadByNameOptions();
 
             using (var binding = await GetSingleServerReadBindingAsync(operationContext).ConfigureAwait(false))
@@ -186,7 +189,8 @@ namespace MongoDB.Driver.GridFS
             Ensure.IsNotNull((object)id, nameof(id));
             Ensure.IsNotNull(destination, nameof(destination));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSDownloadOptions();
             using (var binding = GetSingleServerReadBinding(operationContext))
             {
@@ -201,7 +205,8 @@ namespace MongoDB.Driver.GridFS
             Ensure.IsNotNull((object)id, nameof(id));
             Ensure.IsNotNull(destination, nameof(destination));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSDownloadOptions();
             using (var binding = await GetSingleServerReadBindingAsync(operationContext).ConfigureAwait(false))
             {
@@ -216,7 +221,8 @@ namespace MongoDB.Driver.GridFS
             Ensure.IsNotNull(filename, nameof(filename));
             Ensure.IsNotNull(destination, nameof(destination));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSDownloadByNameOptions();
 
             using (var binding = GetSingleServerReadBinding(operationContext))
@@ -232,7 +238,8 @@ namespace MongoDB.Driver.GridFS
             Ensure.IsNotNull(filename, nameof(filename));
             Ensure.IsNotNull(destination, nameof(destination));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSDownloadByNameOptions();
 
             using (var binding = await GetSingleServerReadBindingAsync(operationContext).ConfigureAwait(false))
@@ -246,7 +253,8 @@ namespace MongoDB.Driver.GridFS
         public void Drop(CancellationToken cancellationToken = default(CancellationToken))
         {
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             var filesCollectionNamespace = this.GetFilesCollectionNamespace();
             var chunksCollectionNamespace = this.GetChunksCollectionNamespace();
             var messageEncoderSettings = this.GetMessageEncoderSettings();
@@ -265,7 +273,8 @@ namespace MongoDB.Driver.GridFS
         public async Task DropAsync(CancellationToken cancellationToken = default(CancellationToken))
         {
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             var filesCollectionNamespace = this.GetFilesCollectionNamespace();
             var chunksCollectionNamespace = this.GetChunksCollectionNamespace();
             var messageEncoderSettings = this.GetMessageEncoderSettings();
@@ -285,7 +294,8 @@ namespace MongoDB.Driver.GridFS
         {
             Ensure.IsNotNull(filter, nameof(filter));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSFindOptions<TFileId>();
 
             var translationOptions = _database.Client.Settings.TranslationOptions;
@@ -301,7 +311,8 @@ namespace MongoDB.Driver.GridFS
         {
             Ensure.IsNotNull(filter, nameof(filter));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSFindOptions<TFileId>();
 
             var translationOptions = _database.Client.Settings.TranslationOptions;
@@ -317,7 +328,8 @@ namespace MongoDB.Driver.GridFS
         {
             Ensure.IsNotNull((object)id, nameof(id));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSDownloadOptions();
             using (var binding = GetSingleServerReadBinding(operationContext))
             {
@@ -331,7 +343,8 @@ namespace MongoDB.Driver.GridFS
         {
             Ensure.IsNotNull((object)id, nameof(id));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSDownloadOptions();
             using (var binding = await GetSingleServerReadBindingAsync(operationContext).ConfigureAwait(false))
             {
@@ -345,7 +358,8 @@ namespace MongoDB.Driver.GridFS
         {
             Ensure.IsNotNull(filename, nameof(filename));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSDownloadByNameOptions();
 
             using (var binding = GetSingleServerReadBinding(operationContext))
@@ -360,7 +374,8 @@ namespace MongoDB.Driver.GridFS
         {
             Ensure.IsNotNull(filename, nameof(filename));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSDownloadByNameOptions();
 
             using (var binding = await GetSingleServerReadBindingAsync(operationContext).ConfigureAwait(false))
@@ -376,7 +391,8 @@ namespace MongoDB.Driver.GridFS
             Ensure.IsNotNull((object)id, nameof(id));
             Ensure.IsNotNull(filename, nameof(filename));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSUploadOptions();
 
             using (var binding = GetSingleServerReadWriteBinding(operationContext))
@@ -392,7 +408,8 @@ namespace MongoDB.Driver.GridFS
             Ensure.IsNotNull((object)id, nameof(id));
             Ensure.IsNotNull(filename, nameof(filename));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSUploadOptions();
 
             using (var binding = await GetSingleServerReadWriteBindingAsync(operationContext).ConfigureAwait(false))
@@ -408,7 +425,8 @@ namespace MongoDB.Driver.GridFS
             Ensure.IsNotNull((object)id, nameof(id));
             Ensure.IsNotNull(newFilename, nameof(newFilename));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             var renameOperation = CreateRenameOperation(id, newFilename);
             using (var binding = GetSingleServerReadWriteBinding(operationContext))
             {
@@ -427,7 +445,8 @@ namespace MongoDB.Driver.GridFS
             Ensure.IsNotNull((object)id, nameof(id));
             Ensure.IsNotNull(newFilename, nameof(newFilename));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             var renameOperation = CreateRenameOperation(id, newFilename);
             using (var binding = await GetSingleServerReadWriteBindingAsync(operationContext).ConfigureAwait(false))
             {
@@ -447,7 +466,8 @@ namespace MongoDB.Driver.GridFS
             Ensure.IsNotNull(filename, nameof(filename));
             Ensure.IsNotNull(source, nameof(source));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSUploadOptions();
 
             using (var sourceStream = new MemoryStream(source))
@@ -463,7 +483,8 @@ namespace MongoDB.Driver.GridFS
             Ensure.IsNotNull(filename, nameof(filename));
             Ensure.IsNotNull(source, nameof(source));
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             options = options ?? new GridFSUploadOptions();
 
             using (var sourceStream = new MemoryStream(source))
@@ -564,7 +585,6 @@ namespace MongoDB.Driver.GridFS
             }
         }
 
-        // private methods
         private bool ChunksCollectionIndexesExist(List<BsonDocument> indexes)
         {
             var key = new BsonDocument { { "files_id", 1 }, { "n", 1 } };
@@ -625,7 +645,7 @@ namespace MongoDB.Driver.GridFS
 
         private BulkMixedWriteOperation CreateDeleteChunksOperation(TFileId id)
         {
-            var filter = new BsonDocument("files_id", _idSerializationInfo.SerializeValue(id));
+            var filter = GridFSIdFilter.Create("files_id", _idSerializationInfo.SerializeValue(id));
             return new BulkMixedWriteOperation(
                 this.GetChunksCollectionNamespace(),
                 new[] { new DeleteRequest(filter) { Limit = 0 } },
@@ -668,7 +688,7 @@ namespace MongoDB.Driver.GridFS
 
         private BulkMixedWriteOperation CreateDeleteFileOperation(TFileId id)
         {
-            var filter = new BsonDocument("_id", _idSerializationInfo.SerializeValue(id));
+            var filter = GridFSIdFilter.Create("_id", _idSerializationInfo.SerializeValue(id));
             return new BulkMixedWriteOperation(
                 this.GetFilesCollectionNamespace(),
                 new[] { new DeleteRequest(filter) },
@@ -699,7 +719,7 @@ namespace MongoDB.Driver.GridFS
         {
             var filesCollectionNamespace = this.GetFilesCollectionNamespace();
             var messageEncoderSettings = this.GetMessageEncoderSettings();
-            var args = new RenderArgs<GridFSFileInfo<TFileId>>(_fileInfoSerializer, _options.SerializerRegistry, translationOptions: translationOptions);
+            var args = new RenderArgs<GridFSFileInfo<TFileId>>(_fileInfoSerializer, _database.Client.Settings.SerializationDomain, translationOptions: translationOptions);
             var renderedFilter = filter.Render(args);
             var renderedSort = options.Sort == null ? null : options.Sort.Render(args);
 
@@ -752,7 +772,7 @@ namespace MongoDB.Driver.GridFS
         {
             var filesCollectionNamespace = this.GetFilesCollectionNamespace();
             var messageEncoderSettings = this.GetMessageEncoderSettings();
-            var filter = new BsonDocument("_id", _idSerializationInfo.SerializeValue(id));
+            var filter = GridFSIdFilter.Create("_id", _idSerializationInfo.SerializeValue(id));
 
             return new FindOperation<GridFSFileInfo<TFileId>>(
                 filesCollectionNamespace,
@@ -799,7 +819,7 @@ namespace MongoDB.Driver.GridFS
         private BulkMixedWriteOperation CreateRenameOperation(TFileId id, string newFilename)
         {
             var filesCollectionNamespace = this.GetFilesCollectionNamespace();
-            var filter = new BsonDocument("_id", _idSerializationInfo.SerializeValue(id));
+            var filter = GridFSIdFilter.Create("_id", _idSerializationInfo.SerializeValue(id));
             var update = new BsonDocument("$set", new BsonDocument("filename", newFilename));
             var requests = new[] { new UpdateRequest(UpdateType.Update, filter, update) };
             var messageEncoderSettings = this.GetMessageEncoderSettings();
@@ -861,7 +881,7 @@ namespace MongoDB.Driver.GridFS
         private void DownloadToStreamHelper(IReadBindingHandle binding, GridFSFileInfo<TFileId> fileInfo, Stream destination, GridFSDownloadOptions options, CancellationToken cancellationToken = default(CancellationToken))
         {
             var retryReads = _database.Client.Settings.RetryReads;
-            using (var source = new GridFSForwardOnlyDownloadStream<TFileId>(this, binding.Fork(), fileInfo) { RetryReads = retryReads})
+            using (var source = new GridFSForwardOnlyDownloadStream<TFileId>(this, binding.Fork(), fileInfo) { RetryReads = retryReads })
             {
                 var count = source.Length;
                 var buffer = new byte[fileInfo.ChunkSizeBytes];
@@ -879,7 +899,7 @@ namespace MongoDB.Driver.GridFS
         private async Task DownloadToStreamHelperAsync(IReadBindingHandle binding, GridFSFileInfo<TFileId> fileInfo, Stream destination, GridFSDownloadOptions options, CancellationToken cancellationToken = default(CancellationToken))
         {
             var retryReads = _database.Client.Settings.RetryReads;
-            using (var source = new GridFSForwardOnlyDownloadStream<TFileId>(this, binding.Fork(), fileInfo) { RetryReads = retryReads})
+            using (var source = new GridFSForwardOnlyDownloadStream<TFileId>(this, binding.Fork(), fileInfo) { RetryReads = retryReads })
             {
                 var count = source.Length;
                 var buffer = new byte[fileInfo.ChunkSizeBytes];
@@ -1042,7 +1062,7 @@ namespace MongoDB.Driver.GridFS
             var readPreference = _options.ReadPreference ?? _database.Settings.ReadPreference;
             var selector = new ReadPreferenceServerSelector(readPreference);
             var server = _cluster.SelectServer(operationContext, selector);
-            var binding = new SingleServerReadBinding(_cluster, server.EndPoint, readPreference, NoCoreSession.NewHandle());
+            var binding = new SingleServerReadBinding(_cluster, server.EndPoint, readPreference);
             return new ReadBindingHandle(binding);
         }
 
@@ -1051,7 +1071,7 @@ namespace MongoDB.Driver.GridFS
             var readPreference = _options.ReadPreference ?? _database.Settings.ReadPreference;
             var selector = new ReadPreferenceServerSelector(readPreference);
             var server = await _cluster.SelectServerAsync(operationContext, selector).ConfigureAwait(false);
-            var binding = new SingleServerReadBinding(_cluster, server.EndPoint, readPreference, NoCoreSession.NewHandle());
+            var binding = new SingleServerReadBinding(_cluster, server.EndPoint, readPreference);
             return new ReadBindingHandle(binding);
         }
 
@@ -1059,7 +1079,7 @@ namespace MongoDB.Driver.GridFS
         {
             var selector = WritableServerSelector.Instance;
             var server = _cluster.SelectServer(operationContext, selector);
-            var binding = new SingleServerReadWriteBinding(server, NoCoreSession.NewHandle());
+            var binding = new SingleServerReadWriteBinding(server);
             return new ReadWriteBindingHandle(binding);
         }
 
@@ -1067,7 +1087,7 @@ namespace MongoDB.Driver.GridFS
         {
             var selector = WritableServerSelector.Instance;
             var server = await _cluster.SelectServerAsync(operationContext, selector).ConfigureAwait(false);
-            var binding = new SingleServerReadWriteBinding(server, NoCoreSession.NewHandle());
+            var binding = new SingleServerReadWriteBinding(server);
             return new ReadWriteBindingHandle(binding);
         }
 

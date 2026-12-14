@@ -1,23 +1,25 @@
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 #nullable disable
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using MongoDB.Driver.Authentication;
+using MongoDB.Driver.Configuration;
 using MongoDB.Driver.Core.Connections;
 using MongoDB.Driver.Core.Misc;
 
@@ -28,7 +30,6 @@ namespace MongoDB.Driver.Core.Configuration
     /// </summary>
     public class ConnectionSettings
     {
-        // fields
         private readonly string _applicationName;
         private readonly IAuthenticatorFactory _authenticatorFactory;
         private readonly IReadOnlyList<CompressorConfiguration> _compressors;
@@ -38,7 +39,6 @@ namespace MongoDB.Driver.Core.Configuration
         private readonly TimeSpan _maxIdleTime;
         private readonly TimeSpan _maxLifeTime;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ConnectionSettings" /> class.
         /// </summary>
@@ -85,7 +85,6 @@ namespace MongoDB.Driver.Core.Configuration
             _applicationName = ApplicationNameHelper.EnsureApplicationNameIsValid(applicationName.WithDefault(null), nameof(applicationName));
         }
 
-        // properties
         /// <summary>
         /// Gets the name of the application.
         /// </summary>
@@ -165,7 +164,6 @@ namespace MongoDB.Driver.Core.Configuration
             get { return _maxLifeTime; }
         }
 
-        // methods
         /// <summary>
         /// Returns a new ConnectionSettings instance with some settings changed.
         /// </summary>

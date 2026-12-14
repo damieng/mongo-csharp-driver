@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using MongoDB.Bson.Serialization.Conventions;
 
@@ -21,9 +21,8 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// Represents a serializer that serializes values as a discriminator/value pair.
     /// </summary>
     /// <typeparam name="TValue">The type of the value.</typeparam>
-    public sealed class DiscriminatedWrapperSerializer<TValue> : SerializerBase<TValue>
+    public sealed class DiscriminatedWrapperSerializer<TValue> : SerializerBase<TValue>, IHasSerializationDomain
     {
-        // private constants
         private static class Flags
         {
             public const long Discriminator = 1;
@@ -31,20 +30,25 @@ namespace MongoDB.Bson.Serialization.Serializers
             public const long Other = 4;
         }
 
-        // private fields
         private readonly IDiscriminatorConvention _discriminatorConvention;
         private readonly SerializerHelper _helper;
         private readonly SerializerHelper _isPositionedHelper;
+        private readonly IBsonSerializationDomain _serializationDomain;
         private readonly IBsonSerializer<TValue> _wrappedSerializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="DiscriminatedWrapperSerializer{TValue}" /> class.
         /// </summary>
         /// <param name="discriminatorConvention">The discriminator convention.</param>
         /// <param name="wrappedSerializer">The wrapped serializer.</param>
         public DiscriminatedWrapperSerializer(IDiscriminatorConvention discriminatorConvention, IBsonSerializer<TValue> wrappedSerializer)
+            : this(BsonSerializationDomain.Default, discriminatorConvention, wrappedSerializer)
         {
+        }
+
+        internal DiscriminatedWrapperSerializer(IBsonSerializationDomain serializationDomain, IDiscriminatorConvention discriminatorConvention, IBsonSerializer<TValue> wrappedSerializer)
+        {
+            _serializationDomain = serializationDomain;
             _discriminatorConvention = discriminatorConvention;
             _wrappedSerializer = wrappedSerializer;
 
@@ -62,7 +66,8 @@ namespace MongoDB.Bson.Serialization.Serializers
             );
         }
 
-        // public methods
+        IBsonSerializationDomain IHasSerializationDomain.SerializationDomain => _serializationDomain;
+
         /// <summary>
         /// Deserializes a value.
         /// </summary>
@@ -74,7 +79,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             var bsonReader = context.Reader;
             var nominalType = args.NominalType;
             var actualType = _discriminatorConvention.GetActualType(bsonReader, nominalType);
-            var serializer = BsonSerializer.LookupSerializer(actualType);
+            var serializer = _serializationDomain.LookupSerializer(actualType);
 
             TValue value = default(TValue)!;
             _helper.DeserializeMembers(context, (elementName, flag) =>

@@ -1,17 +1,17 @@
-﻿/* Copyright 2016-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -31,14 +31,12 @@ namespace MongoDB.Driver.Tests
     public class AggregateFluentGraphLookupWithEmployeeCollectionTests
     {
         #region static
-        // private static fields
-        private static IMongoDatabase __database;
-        private static IMongoCollection<Employee> __employeesCollection;
-        private static Lazy<bool> __ensureTestData;
+        private static readonly IMongoDatabase __database;
+        private static readonly IMongoCollection<Employee> __employeesCollection;
+        private static readonly Lazy<bool> __ensureTestData;
 
         private static Employee __dev, __eliot, __ron, __andrew, __asya, __dan;
 
-        // static constructor
         static AggregateFluentGraphLookupWithEmployeeCollectionTests()
         {
             var databaseNamespace = DriverTestConfiguration.DatabaseNamespace;
@@ -47,7 +45,6 @@ namespace MongoDB.Driver.Tests
             __ensureTestData = new Lazy<bool>(CreateTestData);
         }
 
-        // private static methods
         private static bool CreateTestData()
         {
             __database.DropCollection(__employeesCollection.CollectionNamespace.CollectionName);
@@ -69,7 +66,6 @@ namespace MongoDB.Driver.Tests
         }
         #endregion
 
-        // public methods
         [Fact]
         public void GraphLookup_should_add_expected_stage()
         {
@@ -314,7 +310,6 @@ namespace MongoDB.Driver.Tests
                 }"));
         }
 
-        // nested types
         private class Employee
         {
             [BsonId]
@@ -365,7 +360,7 @@ namespace MongoDB.Driver.Tests
 
         private class EmployeeWithReportingHierarchyEqualityComparer : IEqualityComparer<EmployeeWithReportingHierarchy>
         {
-            private IEqualityComparer<Employee[]> _reportingHierarchyComparer = new EnumerableSetEqualityComparer<Employee>(new EmployeeEqualityComparer());
+            private readonly IEqualityComparer<Employee[]> _reportingHierarchyComparer = new EnumerableSetEqualityComparer<Employee>(new EmployeeEqualityComparer());
 
             public bool Equals(EmployeeWithReportingHierarchy x, EmployeeWithReportingHierarchy y)
             {

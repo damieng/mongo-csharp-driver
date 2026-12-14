@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Linq;
@@ -23,18 +23,15 @@ namespace MongoDB.Bson.Serialization.IdGenerators
     /// </summary>
     public class BsonBinaryDataGuidGenerator : IIdGenerator
     {
-        // private static fields
-        private static BsonBinaryDataGuidGenerator __csharpLegacyInstance = new BsonBinaryDataGuidGenerator(GuidRepresentation.CSharpLegacy);
-        private static BsonBinaryDataGuidGenerator __javaLegacyInstance = new BsonBinaryDataGuidGenerator(GuidRepresentation.JavaLegacy);
-        private static BsonBinaryDataGuidGenerator __pythonLegacyInstance = new BsonBinaryDataGuidGenerator(GuidRepresentation.PythonLegacy);
-        private static BsonBinaryDataGuidGenerator __standardInstance = new BsonBinaryDataGuidGenerator(GuidRepresentation.Standard);
-        private static BsonBinaryDataGuidGenerator __unspecifiedInstance = new BsonBinaryDataGuidGenerator(GuidRepresentation.Unspecified);
-        private static byte[] __emptyGuidBytes = Guid.Empty.ToByteArray();
+        private static readonly BsonBinaryDataGuidGenerator __csharpLegacyInstance = new BsonBinaryDataGuidGenerator(GuidRepresentation.CSharpLegacy);
+        private static readonly BsonBinaryDataGuidGenerator __javaLegacyInstance = new BsonBinaryDataGuidGenerator(GuidRepresentation.JavaLegacy);
+        private static readonly BsonBinaryDataGuidGenerator __pythonLegacyInstance = new BsonBinaryDataGuidGenerator(GuidRepresentation.PythonLegacy);
+        private static readonly BsonBinaryDataGuidGenerator __standardInstance = new BsonBinaryDataGuidGenerator(GuidRepresentation.Standard);
+        private static readonly BsonBinaryDataGuidGenerator __unspecifiedInstance = new BsonBinaryDataGuidGenerator(GuidRepresentation.Unspecified);
+        private static readonly byte[] __emptyGuidBytes = Guid.Empty.ToByteArray();
 
-        // private fields
-        private GuidRepresentation _guidRepresentation;
+        private readonly GuidRepresentation _guidRepresentation;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the BsonBinaryDataGuidGenerator class.
         /// </summary>
@@ -44,7 +41,6 @@ namespace MongoDB.Bson.Serialization.IdGenerators
             _guidRepresentation = guidRepresentation;
         }
 
-        // public static properties
         /// <summary>
         /// Gets an instance of BsonBinaryDataGuidGenerator for CSharpLegacy GuidRepresentation.
         /// </summary>
@@ -85,13 +81,11 @@ namespace MongoDB.Bson.Serialization.IdGenerators
             get { return __unspecifiedInstance; }
         }
 
-        // public properties
         /// <summary>
         /// Gets the Guid representation.
         /// </summary>
         public GuidRepresentation GuidRepresentation => _guidRepresentation;
 
-        // public static methods
         /// <summary>
         /// Gets the instance of BsonBinaryDataGuidGenerator for a GuidRepresentation.
         /// </summary>
@@ -110,7 +104,6 @@ namespace MongoDB.Bson.Serialization.IdGenerators
             }
         }
 
-        // public methods
         /// <summary>
         /// Generates an Id for a document.
         /// </summary>

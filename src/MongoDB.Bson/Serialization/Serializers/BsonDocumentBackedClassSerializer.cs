@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -27,10 +27,8 @@ namespace MongoDB.Bson.Serialization
     public abstract class BsonDocumentBackedClassSerializer<TClass> : ClassSerializerBase<TClass>, IBsonDocumentSerializer
         where TClass : BsonDocumentBackedClass
     {
-        // private fields
         private readonly Dictionary<string, BsonSerializationInfo> _memberSerializationInfo;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="BsonDocumentBackedClassSerializer{TClass}"/> class.
         /// </summary>
@@ -39,7 +37,6 @@ namespace MongoDB.Bson.Serialization
             _memberSerializationInfo = new Dictionary<string, BsonSerializationInfo>();
         }
 
-        // public methods
         /// <inheritdoc/>
         public override bool Equals(object? obj)
         {
@@ -67,7 +64,6 @@ namespace MongoDB.Bson.Serialization
             return _memberSerializationInfo.TryGetValue(memberName, out serializationInfo!);
         }
 
-        // protected methods
         /// <inheritdoc />
         protected override TClass DeserializeValue(BsonDeserializationContext context, BsonDeserializationArgs args)
         {

@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Reflection;
@@ -70,92 +70,6 @@ namespace MongoDB.Driver.Tests
                         It.Is<FindOptions<Person, BsonDocument>>(options => hasExpectedProjection(options)),
                         CancellationToken.None),
                     Times.Once);
-            }
-        }
-
-        [Theory]
-        [ParameterAttributeData]
-        public void Count_should_call_collection_Count(
-            [Values(false, true)] bool usingSession,
-            [Values(false, true)] bool async)
-        {
-            var session = CreateSession(usingSession);
-            var filter = new BsonDocumentFilterDefinition<Person>(new BsonDocument("filter", 1));
-            var hint = new BsonDocument("hint", 1);
-            var findOptions = new FindOptions<Person>
-            {
-                Collation = new Collation("en-us"),
-                Hint = hint,
-                Limit = 1,
-                MaxTime = TimeSpan.FromSeconds(2),
-                Skip = 3
-            };
-            var subject = CreateSubject(session: session, filter: filter, options: findOptions);
-            using var cancellationTokenSource = new CancellationTokenSource();
-            var cancellationToken = cancellationTokenSource.Token;
-
-            Predicate<CountOptions> matchesExpectedOptions = countOptions =>
-                countOptions.Collation.Equals(findOptions.Collation) &&
-                countOptions.Hint.Equals(hint) &&
-                countOptions.Limit.Equals((long?)findOptions.Limit) &&
-                countOptions.MaxTime.Equals(findOptions.MaxTime) &&
-                countOptions.Skip.Equals((long?)findOptions.Skip);
-
-            if (async)
-            {
-                if (usingSession)
-                {
-#pragma warning disable 618
-                    subject.CountAsync(cancellationToken).GetAwaiter().GetResult();
-                    _mockCollection.Verify(
-                        m => m.CountAsync(
-                            session,
-                            filter,
-                            It.Is<CountOptions>(o => matchesExpectedOptions(o)),
-                            cancellationToken),
-                        Times.Once);
-#pragma warning restore
-                }
-                else
-                {
-#pragma warning disable 618
-                    subject.CountAsync(cancellationToken).GetAwaiter().GetResult();
-                    _mockCollection.Verify(
-                        m => m.CountAsync(
-                            filter,
-                            It.Is<CountOptions>(o => matchesExpectedOptions(o)),
-                            cancellationToken),
-                        Times.Once);
-                }
-#pragma warning restore
-            }
-            else
-            {
-                if (usingSession)
-                {
-#pragma warning disable 618
-                    subject.Count(cancellationToken);
-                    _mockCollection.Verify(
-                        m => m.Count(
-                            session,
-                            filter,
-                            It.Is<CountOptions>(o => matchesExpectedOptions(o)),
-                            cancellationToken),
-                        Times.Once);
-#pragma warning restore
-                }
-                else
-                {
-#pragma warning disable 618
-                    subject.Count(cancellationToken);
-                    _mockCollection.Verify(
-                        m => m.Count(
-                            filter,
-                            It.Is<CountOptions>(o => matchesExpectedOptions(o)),
-                            cancellationToken),
-                        Times.Once);
-#pragma warning restore
-                }
             }
         }
 
@@ -341,7 +255,6 @@ namespace MongoDB.Driver.Tests
                 "._addSpecial(\"$comment\", \"awesome\")");
         }
 
-        // private methods
         private IClientSessionHandle CreateSession(bool usingSession)
         {
             return usingSession ? Mock.Of<IClientSessionHandle>() : null;

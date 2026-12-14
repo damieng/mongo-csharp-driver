@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using MongoDB.Bson;
@@ -25,7 +26,6 @@ namespace MongoDB.Driver
     /// </summary>
     public abstract class FindOptionsBase
     {
-        // fields
         private bool? _allowDiskUse;
         private bool? _allowPartialResults;
         private int? _batchSize;
@@ -39,13 +39,11 @@ namespace MongoDB.Driver
         private TimeSpan? _maxTime;
         private BsonDocument _min;
         private bool? _noCursorTimeout;
-        private bool? _oplogReplay;
         private bool? _returnKey;
         private bool? _showRecordId;
         private TimeSpan? _timeout;
         private ExpressionTranslationOptions _translationOptions;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="FindOptionsBase"/> class.
         /// </summary>
@@ -54,7 +52,6 @@ namespace MongoDB.Driver
             _cursorType = CursorType.NonTailable;
         }
 
-        // properties
         /// <summary>
         /// Gets or sets a value indicating whether the server is allowed to write to disk while executing the Find operation.
         /// </summary>
@@ -173,16 +170,6 @@ namespace MongoDB.Driver
         }
 
         /// <summary>
-        /// Gets or sets whether the OplogReplay bit will be set.
-        /// </summary>
-        [Obsolete("OplogReplay is ignored by server versions 4.4.0 and newer.")]
-        public bool? OplogReplay
-        {
-            get { return _oplogReplay; }
-            set { _oplogReplay = value; }
-        }
-
-        /// <summary>
         /// Gets or sets returnKey. If true, returns only the index keys in the resulting documents.
         /// </summary>
         public bool? ReturnKey
@@ -233,13 +220,11 @@ namespace MongoDB.Driver
     /// <typeparam name="TProjection">The type of the projection (same as TDocument if there is no projection).</typeparam>
     public class FindOptions<TDocument, TProjection> : FindOptionsBase
     {
-        // fields
         private int? _limit;
         private ProjectionDefinition<TDocument, TProjection> _projection;
         private int? _skip;
         private SortDefinition<TDocument> _sort;
 
-        // properties
         /// <summary>
         /// Gets or sets how many documents to return.
         /// </summary>

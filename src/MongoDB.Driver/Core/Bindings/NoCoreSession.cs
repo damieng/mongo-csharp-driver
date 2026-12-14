@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2017-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Threading;
@@ -28,10 +29,8 @@ namespace MongoDB.Driver.Core.Bindings
     public sealed class NoCoreSession : ICoreSession, ICoreSessionInternal
     {
         #region static
-        // private static fields
         private static readonly ICoreSession __instance = new NoCoreSession();
 
-        // public static properties
         /// <summary>
         /// Gets the pre-created instance.
         /// </summary>
@@ -40,7 +39,6 @@ namespace MongoDB.Driver.Core.Bindings
         /// </value>
         public static ICoreSession Instance => __instance;
 
-        // public static methods
         /// <summary>
         /// Returns a new handle to a NoCoreSession object.
         /// </summary>
@@ -51,7 +49,6 @@ namespace MongoDB.Driver.Core.Bindings
         }
         #endregion
 
-        // public properties
         /// <inheritdoc />
         public BsonDocument ClusterTime => null;
 
@@ -88,7 +85,6 @@ namespace MongoDB.Driver.Core.Bindings
         /// <inheritdoc />
         public BsonTimestamp SnapshotTime => null;
 
-        // public methods
         /// <inheritdoc />
         public void AbortTransaction(CancellationToken cancellationToken = default)
         {
@@ -96,7 +92,7 @@ namespace MongoDB.Driver.Core.Bindings
         }
 
         // TODO: CSOT: Make it public when CSOT will be ready for GA and add default value to cancellationToken parameter.
-        void ICoreSessionInternal.AbortTransaction(AbortTransactionOptions options, CancellationToken cancellationToken )
+        void ICoreSessionInternal.AbortTransaction(AbortTransactionOptions options, CancellationToken cancellationToken)
         {
             throw new NotSupportedException("NoCoreSession does not support AbortTransaction.");
         }
@@ -108,7 +104,7 @@ namespace MongoDB.Driver.Core.Bindings
         }
 
         // TODO: CSOT: Make it public when CSOT will be ready for GA and add default value to cancellationToken parameter.
-        Task ICoreSessionInternal.AbortTransactionAsync(AbortTransactionOptions options, CancellationToken cancellationToken )
+        Task ICoreSessionInternal.AbortTransactionAsync(AbortTransactionOptions options, CancellationToken cancellationToken)
         {
             throw new NotSupportedException("NoCoreSession does not support AbortTransactionAsync.");
         }

@@ -1,23 +1,23 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
+using System;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Attributes;
 using Xunit;
-using System;
 
 namespace MongoDB.Bson.Tests.Serialization
 {
@@ -35,9 +35,9 @@ namespace MongoDB.Bson.Tests.Serialization
 
         public class TBsonConstructor
         {
-            private int _chosen;
-            private int _x;
-            private int _y;
+            private readonly int _chosen;
+            private readonly int _x;
+            private readonly int _y;
 
             [BsonConstructor]
             public TBsonConstructor()
@@ -157,9 +157,9 @@ namespace MongoDB.Bson.Tests.Serialization
 
         public class TDelegate
         {
-            private int _chosen;
-            private int _x;
-            private int _y;
+            private readonly int _chosen;
+            private readonly int _x;
+            private readonly int _y;
 
             public TDelegate()
             {
@@ -223,9 +223,9 @@ namespace MongoDB.Bson.Tests.Serialization
 
         public class TExpressionCallingConstructor
         {
-            private int _chosen;
-            private int _x;
-            private int _y;
+            private readonly int _chosen;
+            private readonly int _x;
+            private readonly int _y;
 
             public TExpressionCallingConstructor()
             {
@@ -450,7 +450,7 @@ namespace MongoDB.Bson.Tests.Serialization
         public class TBaseClass
         {
             protected int _chosen;
-            private int _x;
+            private readonly int _x;
 
             [BsonConstructor]
             public TBaseClass()
@@ -473,7 +473,7 @@ namespace MongoDB.Bson.Tests.Serialization
 
         public class TDerivedClass : TBaseClass
         {
-            private int _y;
+            private readonly int _y;
             private int _z;
 
             [BsonConstructor]

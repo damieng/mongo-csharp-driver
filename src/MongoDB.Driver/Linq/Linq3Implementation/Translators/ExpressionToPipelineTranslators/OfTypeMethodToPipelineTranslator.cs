@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System.Linq;
 using System.Linq.Expressions;
@@ -31,7 +32,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToPipeli
 {
     internal static class OfTypeMethodToPipelineTranslator
     {
-        // public static methods
         public static TranslatedPipeline Translate(TranslationContext context, MethodCallExpression expression)
         {
             var method = expression.Method;
@@ -52,15 +52,20 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToPipeli
                     return pipeline;
                 }
 
-                var discriminatorConvention = pipeline.OutputSerializer.GetDiscriminatorConvention();
-                var discriminatorElementName = discriminatorConvention.ElementName;
+                IDiscriminatorConvention discriminatorConvention;
+                string discriminatorFieldName;
                 var wrappedValueOutputSerializer = pipeline.OutputSerializer as IWrappedValueSerializer;
                 if (wrappedValueOutputSerializer != null)
                 {
                     discriminatorConvention = wrappedValueOutputSerializer.ValueSerializer.GetDiscriminatorConvention();
-                    discriminatorElementName = wrappedValueOutputSerializer.FieldName + "." + discriminatorElementName;
+                    discriminatorFieldName = wrappedValueOutputSerializer.FieldName + "." + discriminatorConvention.ElementName;
                 }
-                var discriminatorField = AstFilter.Field(discriminatorElementName);
+                else
+                {
+                    discriminatorConvention = pipeline.OutputSerializer.GetDiscriminatorConvention();
+                    discriminatorFieldName = discriminatorConvention.ElementName;
+                }
+                var discriminatorField = AstFilter.Field(discriminatorFieldName);
 
                 var filter = discriminatorConvention switch
                 {
@@ -69,7 +74,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToPipeli
                     _ => throw new ExpressionNotSupportedException(expression, because: "OfType is not supported with the configured discriminator convention")
                 };
 
-                var resultSerializer = BsonSerializer.LookupSerializer(actualType);
+                var resultSerializer = pipeline.OutputSerializer.LookupSerializerInSameDomain(actualType);
                 if (wrappedValueOutputSerializer != null)
                 {
                     resultSerializer = WrappedValueSerializer.Create(wrappedValueOutputSerializer.FieldName, resultSerializer);

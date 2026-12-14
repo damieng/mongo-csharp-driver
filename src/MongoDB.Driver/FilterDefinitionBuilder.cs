@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -480,7 +481,7 @@ namespace MongoDB.Driver
         /// <param name="impliedElementFilter">The implied element filter.</param>
         /// <returns>An element match filter.</returns>
         public FilterDefinition<TDocument> ElemMatch<TItem>(FilterDefinition<TItem> impliedElementFilter)
-            // where TDocument : IEnumerable<TItem> (can only be checked at runtime)
+        // where TDocument : IEnumerable<TItem> (can only be checked at runtime)
         {
             return new ElementMatchFilterDefinition<TDocument, TItem>(impliedElementFilter);
         }
@@ -492,7 +493,7 @@ namespace MongoDB.Driver
         /// <param name="impliedElementFilter">The implied element filter.</param>
         /// <returns>An element match filter.</returns>
         public FilterDefinition<TDocument> ElemMatch<TItem>(Expression<Func<TItem, bool>> impliedElementFilter)
-            // where TDocument : IEnumerable<TItem> (can only be checked at runtime)
+        // where TDocument : IEnumerable<TItem> (can only be checked at runtime)
         {
             return ElemMatch(new ExpressionFilterDefinition<TItem>(impliedElementFilter));
         }
@@ -505,7 +506,7 @@ namespace MongoDB.Driver
         /// <param name="filter">The filter.</param>
         /// <returns>An element match filter.</returns>
         public FilterDefinition<TDocument> ElemMatch<TItem>(FieldDefinition<TDocument> field, FilterDefinition<TItem> filter)
-            // where TField : IEnumerable<TItem> (can only be checked at runtime)
+        // where TField : IEnumerable<TItem> (can only be checked at runtime)
         {
             return new ElementMatchFilterDefinition<TDocument, TItem>(field, filter);
         }
@@ -518,7 +519,7 @@ namespace MongoDB.Driver
         /// <param name="filter">The filter.</param>
         /// <returns>An element match filter.</returns>
         public FilterDefinition<TDocument> ElemMatch<TItem>(Expression<Func<TDocument, IEnumerable<TItem>>> field, FilterDefinition<TItem> filter)
-            // where TField : IEnumerable<TItem> (can only be checked at runtime)
+        // where TField : IEnumerable<TItem> (can only be checked at runtime)
         {
             return ElemMatch(new ExpressionFieldDefinition<TDocument>(field), filter);
         }
@@ -1967,7 +1968,7 @@ namespace MongoDB.Driver
         private readonly FilterDefinition<TItem> _filter;
 
         public ElementMatchFilterDefinition(FilterDefinition<TItem> filter)
-            // where TDocument : IEnumerable<TItem> (can only be checked at runtime)
+        // where TDocument : IEnumerable<TItem> (can only be checked at runtime)
         {
             _filter = filter;
 
@@ -1975,7 +1976,7 @@ namespace MongoDB.Driver
         }
 
         public ElementMatchFilterDefinition(FieldDefinition<TDocument> field, FilterDefinition<TItem> filter)
-            // where TField : IEnumerable<TItem> (checked in Render)
+        // where TField : IEnumerable<TItem> (checked in Render)
         {
             _field = Ensure.IsNotNull(field, nameof(field));
             _filter = filter;
@@ -2248,7 +2249,7 @@ namespace MongoDB.Driver
                 }
 
                 var discriminatorField = new AstFilterField(discriminatorConvention.ElementName);
-                ofTypeFilter= discriminatorConvention switch
+                ofTypeFilter = discriminatorConvention switch
                 {
                     IHierarchicalDiscriminatorConvention hierarchicalDiscriminatorConvention => DiscriminatorAstFilter.TypeIs(discriminatorField, hierarchicalDiscriminatorConvention, nominalType, actualType),
                     IScalarDiscriminatorConvention scalarDiscriminatorConvention => DiscriminatorAstFilter.TypeIs(discriminatorField, scalarDiscriminatorConvention, nominalType, actualType),

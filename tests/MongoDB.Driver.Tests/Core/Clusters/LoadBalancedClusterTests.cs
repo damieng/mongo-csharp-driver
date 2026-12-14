@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Linq;
@@ -20,6 +20,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson.TestHelpers;
+using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Clusters;
 using MongoDB.Driver.Core.Clusters.ServerSelectors;
 using MongoDB.Driver.Core.Configuration;
@@ -38,7 +39,7 @@ namespace MongoDB.Driver.Core.Tests.Core.Clusters
 {
     public class LoadBalancedClusterTests : LoggableTestClass
     {
-        private EventCapturer _capturedEvents;
+        private readonly EventCapturer _capturedEvents;
         private readonly MockClusterableServerFactory _mockServerFactory;
         private ClusterSettings _settings;
         private readonly EndPoint _endPoint = new DnsEndPoint("localhost", 27017);
@@ -66,7 +67,7 @@ namespace MongoDB.Driver.Core.Tests.Core.Clusters
 
         [Theory]
         [ParameterAttributeData]
-        public void Constructor_should_handle_directConnection_correctly([Values(false, true)]bool directConnection)
+        public void Constructor_should_handle_directConnection_correctly([Values(false, true)] bool directConnection)
         {
             _settings = _settings.With(directConnection: directConnection);
 
@@ -328,9 +329,10 @@ namespace MongoDB.Driver.Core.Tests.Core.Clusters
 
                 PublishDescription(_endPoint);
 
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle());
                 var result = async ?
-                    await subject.SelectServerAsync(OperationContext.NoTimeout, Mock.Of<IServerSelector>()) :
-                    subject.SelectServer(OperationContext.NoTimeout, Mock.Of<IServerSelector>());
+                    await subject.SelectServerAsync(operationContext, Mock.Of<IServerSelector>()) :
+                    subject.SelectServer(operationContext, Mock.Of<IServerSelector>());
 
                 result.EndPoint.Should().Be(_endPoint);
             }
@@ -356,9 +358,10 @@ namespace MongoDB.Driver.Core.Tests.Core.Clusters
                     PublishDnsException(subject, dnsException);
                 }
 
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle());
                 var exception = async ?
-                    await Record.ExceptionAsync(() => subject.SelectServerAsync(OperationContext.NoTimeout, Mock.Of<IServerSelector>())) :
-                    Record.Exception(() => subject.SelectServer(OperationContext.NoTimeout, Mock.Of<IServerSelector>()));
+                    await Record.ExceptionAsync(() => subject.SelectServerAsync(operationContext, Mock.Of<IServerSelector>())) :
+                    Record.Exception(() => subject.SelectServer(operationContext, Mock.Of<IServerSelector>()));
 
                 var ex = exception.Should().BeOfType<TimeoutException>().Subject;
                 ex.Message.Should().StartWith($"A timeout occurred after {serverSelectionTimeout.TotalMilliseconds}ms selecting a server. Client view of cluster state is ");
@@ -388,7 +391,7 @@ namespace MongoDB.Driver.Core.Tests.Core.Clusters
                 Exception exception;
                 using (var cancellationTokenSource = new CancellationTokenSource(TimeSpan.FromMilliseconds(100)))
                 {
-                    var operationContext = new OperationContext(Timeout.InfiniteTimeSpan, cancellationTokenSource.Token);
+                    var operationContext = new OperationContext(NoCoreSession.NewHandle(), Timeout.InfiniteTimeSpan, cancellationTokenSource.Token);
                     exception = async ?
                         await Record.ExceptionAsync(() => subject.SelectServerAsync(operationContext, Mock.Of<IServerSelector>())) :
                         Record.Exception(() => subject.SelectServer(operationContext, Mock.Of<IServerSelector>()));
@@ -444,12 +447,11 @@ namespace MongoDB.Driver.Core.Tests.Core.Clusters
             }
         }
 
-        // private methods
         private Mock<IDnsMonitorFactory> CreateMockDnsMonitorFactory()
         {
             var mockDnsMonitorFactory = new Mock<IDnsMonitorFactory>();
             mockDnsMonitorFactory
-                .Setup(m => m.CreateDnsMonitor(It.IsAny<IDnsMonitoringCluster>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Setup(m => m.CreateDnsMonitor(It.IsAny<IDnsMonitoringCluster>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
                 .Returns(Mock.Of<IDnsMonitor>());
             return mockDnsMonitorFactory;
         }

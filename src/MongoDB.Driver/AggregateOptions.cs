@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using MongoDB.Bson;
@@ -25,7 +26,6 @@ namespace MongoDB.Driver
     /// </summary>
     public class AggregateOptions
     {
-        // fields
         private bool? _allowDiskUse;
         private int? _batchSize;
         private bool? _bypassDocumentValidation;
@@ -37,9 +37,7 @@ namespace MongoDB.Driver
         private TimeSpan? _maxTime;
         private TimeSpan? _timeout;
         private ExpressionTranslationOptions _translationOptions;
-        private bool? _useCursor;
 
-        // implicit conversions
         /// <summary>
         /// Creates an AggregateOptions instance with the specified translation options.
         /// </summary>
@@ -48,7 +46,6 @@ namespace MongoDB.Driver
         public static implicit operator AggregateOptions(ExpressionTranslationOptions translationOptions) =>
             new AggregateOptions { TranslationOptions = translationOptions };
 
-        // properties
         /// <summary>
         /// Gets or sets a value indicating whether to allow disk use.
         /// </summary>
@@ -148,14 +145,5 @@ namespace MongoDB.Driver
             set { _translationOptions = value; }
         }
 
-        /// <summary>
-        /// Gets or sets a value indicating whether to use a cursor.
-        /// </summary>
-        [Obsolete("Server versions 3.6 and newer always use a cursor.")]
-        public bool? UseCursor
-        {
-            get { return _useCursor; }
-            set { _useCursor = value; }
-        }
     }
 }

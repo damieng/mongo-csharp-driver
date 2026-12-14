@@ -1,17 +1,17 @@
-/* Copyright 2021-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -22,6 +22,7 @@ using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.TestHelpers.JsonDrivenTests;
 using MongoDB.Driver.Core;
+using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Clusters;
 using MongoDB.Driver.Core.Clusters.ServerSelectors;
 using MongoDB.Driver.Core.Configuration;
@@ -45,7 +46,7 @@ namespace MongoDB.Driver.Tests.Specifications.server_selection
         private sealed class Outcome
         {
             public double tolerance { get; set; }
-            public IDictionary<string, double> expected_frequencies  { get; set; }
+            public IDictionary<string, double> expected_frequencies { get; set; }
         }
 
         private sealed class TestData
@@ -56,7 +57,7 @@ namespace MongoDB.Driver.Tests.Specifications.server_selection
             public string description { get; set; }
             public int iterations { get; set; }
 
-            public OperationsCount[] mocked_topology_state { get; set;}
+            public OperationsCount[] mocked_topology_state { get; set; }
             public Outcome outcome { get; set; }
         }
 
@@ -82,9 +83,10 @@ namespace MongoDB.Driver.Tests.Specifications.server_selection
 
             for (int i = 0; i < testData.iterations; i++)
             {
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle());
                 var selectedServer = testData.async
-                    ? cluster.SelectServerAsync(OperationContext.NoTimeout, readPreferenceSelector).GetAwaiter().GetResult()
-                    : cluster.SelectServer(OperationContext.NoTimeout, readPreferenceSelector);
+                    ? cluster.SelectServerAsync(operationContext, readPreferenceSelector).GetAwaiter().GetResult()
+                    : cluster.SelectServer(operationContext, readPreferenceSelector);
 
                 selectionHistogram[selectedServer.ServerId]++;
             }
@@ -149,7 +151,6 @@ namespace MongoDB.Driver.Tests.Specifications.server_selection
             return result;
         }
 
-        // nested types
         private class TestCaseFactory : JsonDrivenTestCaseFactory
         {
             protected override string[] PathPrefixes => new[]

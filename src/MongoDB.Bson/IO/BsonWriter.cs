@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -26,18 +26,16 @@ namespace MongoDB.Bson.IO
     /// </summary>
     public abstract class BsonWriter : IBsonWriter
     {
-        // private fields
         private bool _disposed = false;
         private bool _useChildValidator = false;
         private IElementNameValidator _elementNameValidator = NoOpElementNameValidator.Instance;
-        private Stack<IElementNameValidator> _elementNameValidatorStack = new Stack<IElementNameValidator>();
+        private readonly Stack<IElementNameValidator> _elementNameValidatorStack = new Stack<IElementNameValidator>();
         private BsonWriterSettings _settings;
-        private Stack<BsonWriterSettings> _settingsStack = new Stack<BsonWriterSettings>();
+        private readonly Stack<BsonWriterSettings> _settingsStack = new Stack<BsonWriterSettings>();
         private BsonWriterState _state;
         private string? _name;
         private int _serializationDepth;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the BsonWriter class.
         /// </summary>
@@ -53,7 +51,6 @@ namespace MongoDB.Bson.IO
             _state = BsonWriterState.Initial;
         }
 
-        // public properties
         /// <inheritdoc />
         public abstract long Position { get; }
 
@@ -82,7 +79,6 @@ namespace MongoDB.Bson.IO
             protected set { _state = value; }
         }
 
-        // protected properties
         /// <summary>
         /// Gets whether the BsonWriter has been disposed.
         /// </summary>
@@ -91,7 +87,6 @@ namespace MongoDB.Bson.IO
             get { return _disposed; }
         }
 
-        // protected properties
         /// <summary>
         /// Gets the name of the element being written.
         /// </summary>
@@ -100,8 +95,6 @@ namespace MongoDB.Bson.IO
             get { return _name!; }
         }
 
-        // public static methods
-        // public methods
         /// <summary>
         /// Closes the writer.
         /// </summary>
@@ -271,7 +264,7 @@ namespace MongoDB.Bson.IO
             {
                 throw new BsonSerializationException("Element names cannot contain nulls.");
             }
-            if (_disposed) { throw new ObjectDisposedException(this.GetType().Name); }
+            if (_disposed) { throw new ObjectDisposedException(GetType().Name); }
             if (_state != BsonWriterState.Name)
             {
                 ThrowInvalidState("WriteName", BsonWriterState.Name);
@@ -307,19 +300,20 @@ namespace MongoDB.Bson.IO
         {
             // overridden in BsonBinaryWriter to write the raw bytes to the stream
             // for all other streams, deserialize the raw bytes and serialize the resulting array instead
+            var length = RawBsonSliceHelper.GetValidatedLength(slice, nameof(slice));
 
             using (var chunkSource = new InputBufferChunkSource(BsonChunkPool.Default))
             using (var buffer = new MultiChunkBuffer(chunkSource))
             using (var stream = new ByteBufferStream(buffer))
             {
                 // wrap the array in a fake document so we can deserialize it
-                var documentLength = slice.Length + 8;
+                var documentLength = length + 8;
                 buffer.EnsureCapacity(documentLength);
                 stream.WriteInt32(documentLength);
                 stream.WriteBsonType(BsonType.Array);
                 stream.WriteByte((byte)'x');
                 stream.WriteByte(0);
-                stream.WriteSlice(slice);
+                stream.WriteSlice(slice, 0, length);
                 stream.WriteByte(0);
                 buffer.MakeReadOnly();
 
@@ -346,6 +340,7 @@ namespace MongoDB.Bson.IO
         {
             // overridden in BsonBinaryWriter to write the raw bytes to the stream
             // for all other streams, deserialize the raw bytes and serialize the resulting document instead
+            RawBsonSliceHelper.GetValidatedLength(slice, nameof(slice));
 
             using (var stream = new ByteBufferStream(slice, ownsBuffer: false))
             using (var bsonReader = new BsonBinaryReader(stream, BsonBinaryReaderSettings.Defaults))
@@ -399,7 +394,6 @@ namespace MongoDB.Bson.IO
         /// </summary>
         public abstract void WriteUndefined();
 
-        // protected methods
         /// <summary>
         /// Disposes of any resources used by the writer.
         /// </summary>

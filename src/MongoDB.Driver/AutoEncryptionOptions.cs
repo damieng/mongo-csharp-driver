@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2019-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -33,19 +34,18 @@ namespace MongoDB.Driver
     /// </summary>
     public sealed class AutoEncryptionOptions
     {
-        // private fields
         private readonly bool _bypassAutoEncryption;
         private readonly bool? _bypassQueryAnalysis;
         private TimeSpan? _keyExpiration;
         private readonly IReadOnlyDictionary<string, BsonDocument> _encryptedFieldsMap;
         private readonly IReadOnlyDictionary<string, object> _extraOptions;
+        private readonly IKmsConnector _kmsConnector;
         private readonly IMongoClient _keyVaultClient;
         private readonly CollectionNamespace _keyVaultNamespace;
         private readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, object>> _kmsProviders;
         private readonly IReadOnlyDictionary<string, SslSettings> _tlsOptions;
         private readonly IReadOnlyDictionary<string, BsonDocument> _schemaMap;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="AutoEncryptionOptions"/> class.
         /// </summary>
@@ -58,6 +58,7 @@ namespace MongoDB.Driver
         /// <param name="tlsOptions">The tls options.</param>
         /// <param name="encryptedFieldsMap">The encryptedFields map.</param>
         /// <param name="bypassQueryAnalysis">The bypass query analysis flag.</param>
+        /// <param name="kmsConnector">The KMS connector used to open connections to KMS hosts.</param>
         public AutoEncryptionOptions(
             CollectionNamespace keyVaultNamespace,
             IReadOnlyDictionary<string, IReadOnlyDictionary<string, object>> kmsProviders,
@@ -67,8 +68,9 @@ namespace MongoDB.Driver
             Optional<IReadOnlyDictionary<string, BsonDocument>> schemaMap = default,
             Optional<IReadOnlyDictionary<string, SslSettings>> tlsOptions = default,
             Optional<IReadOnlyDictionary<string, BsonDocument>> encryptedFieldsMap = default,
-            Optional<bool?> bypassQueryAnalysis = default)
-            :this(keyVaultNamespace, kmsProviders, bypassAutoEncryption, extraOptions, keyVaultClient, schemaMap, tlsOptions, encryptedFieldsMap, bypassQueryAnalysis, keyExpiration: null)
+            Optional<bool?> bypassQueryAnalysis = default,
+            Optional<IKmsConnector> kmsConnector = default)
+            : this(keyVaultNamespace, kmsProviders, bypassAutoEncryption, extraOptions, keyVaultClient, schemaMap, tlsOptions, encryptedFieldsMap, bypassQueryAnalysis, kmsConnector, keyExpiration: null)
         {
         }
 
@@ -82,6 +84,7 @@ namespace MongoDB.Driver
             Optional<IReadOnlyDictionary<string, SslSettings>> tlsOptions,
             Optional<IReadOnlyDictionary<string, BsonDocument>> encryptedFieldsMap,
             Optional<bool?> bypassQueryAnalysis,
+            Optional<IKmsConnector> kmsConnector,
             Optional<TimeSpan?> keyExpiration)
         {
             _keyVaultNamespace = Ensure.IsNotNull(keyVaultNamespace, nameof(keyVaultNamespace));
@@ -90,6 +93,7 @@ namespace MongoDB.Driver
             _bypassQueryAnalysis = bypassQueryAnalysis.WithDefault(null);
             _keyExpiration = keyExpiration.WithDefault(null);
             _extraOptions = extraOptions.WithDefault(null);
+            _kmsConnector = kmsConnector.WithDefault(null);
             _keyVaultClient = keyVaultClient.WithDefault(null);
             _schemaMap = schemaMap.WithDefault(null);
             _tlsOptions = tlsOptions.WithDefault(new Dictionary<string, SslSettings>());
@@ -101,7 +105,6 @@ namespace MongoDB.Driver
             EncryptedCollectionHelper.EnsureCollectionsValid(_schemaMap, _encryptedFieldsMap);
         }
 
-        // public properties
         /// <summary>
         /// Gets a value indicating whether to bypass automatic encryption.
         /// </summary>
@@ -137,6 +140,14 @@ namespace MongoDB.Driver
         /// as it is an error to load more that one crypt_shared dynamic library simultaneously in a single operating system process.
         /// </remarks>
         public IReadOnlyDictionary<string, object> ExtraOptions => _extraOptions;
+
+        /// <summary>
+        /// Gets the KMS connector used to open connections to KMS hosts.
+        /// </summary>
+        /// <value>
+        /// The KMS connector used to open connections to KMS hosts.
+        /// </value>
+        public IKmsConnector KmsConnector => _kmsConnector;
 
         /// <summary>
         /// Gets the key vault client.
@@ -200,6 +211,7 @@ namespace MongoDB.Driver
         /// <param name="schemaMap">The schema map.</param>
         /// <param name="tlsOptions">The tls options.</param>
         /// <param name="encryptedFieldsMap">The encryptedFields map.</param>
+        /// <param name="kmsConnector">The KMS connector used to open connections to KMS hosts.</param>
         /// <returns>A new instance of <see cref="AutoEncryptionOptions"/>.</returns>
         public AutoEncryptionOptions With(
             Optional<CollectionNamespace> keyVaultNamespace = default,
@@ -210,7 +222,8 @@ namespace MongoDB.Driver
             Optional<IMongoClient> keyVaultClient = default,
             Optional<IReadOnlyDictionary<string, BsonDocument>> schemaMap = default,
             Optional<IReadOnlyDictionary<string, SslSettings>> tlsOptions = default,
-            Optional<IReadOnlyDictionary<string, BsonDocument>> encryptedFieldsMap = default)
+            Optional<IReadOnlyDictionary<string, BsonDocument>> encryptedFieldsMap = default,
+            Optional<IKmsConnector> kmsConnector = default)
         {
             return new AutoEncryptionOptions(
                 keyVaultNamespace.WithDefault(_keyVaultNamespace),
@@ -222,6 +235,7 @@ namespace MongoDB.Driver
                 Optional.Create(tlsOptions.WithDefault(_tlsOptions)),
                 Optional.Create(encryptedFieldsMap.WithDefault(_encryptedFieldsMap)),
                 Optional.Create(bypassQueryAnalysis.WithDefault(_bypassQueryAnalysis)),
+                Optional.Create(kmsConnector.WithDefault(_kmsConnector)),
                 _keyExpiration);
         }
 
@@ -236,6 +250,7 @@ namespace MongoDB.Driver
                 _bypassQueryAnalysis == rhs._bypassQueryAnalysis &&
                 _keyExpiration == rhs._keyExpiration &&
                 ExtraOptionsEquals(_extraOptions, rhs._extraOptions) &&
+                object.ReferenceEquals(_kmsConnector, rhs._kmsConnector) &&
                 object.ReferenceEquals(_keyVaultClient, rhs._keyVaultClient) &&
                 _keyVaultNamespace.Equals(rhs._keyVaultNamespace) &&
                 KmsProvidersEqualityHelper.Equals(_kmsProviders, rhs._kmsProviders) &&
@@ -252,6 +267,7 @@ namespace MongoDB.Driver
                 .Hash(_bypassQueryAnalysis)
                 .Hash(_keyExpiration)
                 .HashElements(_extraOptions)
+                .Hash(_kmsConnector)
                 .Hash(_keyVaultClient)
                 .Hash(_keyVaultNamespace)
                 .HashElements(_kmsProviders)
@@ -277,7 +293,8 @@ namespace MongoDB.Driver
             {
                 sb.AppendFormat("KeyExpiration : {0}, ", _keyExpiration.Value);
             }
-            sb.AppendFormat("KmsProviders : {0}, ", _kmsProviders.ToJson(jsonWriterSettings));
+            // redact every option value, so providers added later cannot leak credentials by default
+            sb.AppendFormat("KmsProviders : {0}, ", new BsonDocument(_kmsProviders.Select(p => new BsonElement(p.Key, "<hidden>"))).ToJson(jsonWriterSettings));
             if (_keyVaultNamespace != null)
             {
                 sb.AppendFormat("KeyVaultNamespace : \"{0}\", ", _keyVaultNamespace.FullName);
@@ -303,7 +320,6 @@ namespace MongoDB.Driver
             return sb.ToString();
         }
 
-        // internal methods
         internal CryptClientSettings ToCryptClientSettings() =>
             new CryptClientSettings(
                 _bypassQueryAnalysis,
@@ -315,7 +331,6 @@ namespace MongoDB.Driver
                 _schemaMap,
                 _keyExpiration);
 
-        // private methods
         private bool ExtraOptionsEquals(IReadOnlyDictionary<string, object> x, IReadOnlyDictionary<string, object> y)
         {
             return x.IsEquivalentTo(y, ExtraOptionEquals);

@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using MongoDB.Bson.IO;
 
@@ -23,10 +23,8 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// <typeparam name="TBsonValue">The type of the BsonValue.</typeparam>
     public class BsonValueCSharpNullSerializer<TBsonValue> : SerializerBase<TBsonValue> where TBsonValue : BsonValue
     {
-        // private fields
         private readonly IBsonSerializer<TBsonValue> _wrappedSerializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="BsonValueCSharpNullSerializer{TBsonValue}"/> class.
         /// </summary>
@@ -36,7 +34,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             _wrappedSerializer = wrappedSerializer;
         }
 
-        // public methods
         /// <summary>
         /// Deserializes a value.
         /// </summary>
@@ -99,7 +96,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             }
         }
 
-        // private methods
         private bool IsCSharpNullRepresentation(IBsonReader bsonReader)
         {
             var bookmark = bsonReader.GetBookmark();
@@ -135,7 +131,6 @@ namespace MongoDB.Bson.Serialization.Serializers
     public sealed class BsonValueCSharpNullArrayAndDocumentSerializer<TBsonValue> : BsonValueCSharpNullSerializer<TBsonValue>, IBsonArraySerializer, IBsonDocumentSerializer
         where TBsonValue : BsonValue
     {
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="BsonValueCSharpNullArrayAndDocumentSerializer{TBsonValue}"/> class.
         /// </summary>
@@ -178,7 +173,6 @@ namespace MongoDB.Bson.Serialization.Serializers
     public sealed class BsonValueCSharpNullArraySerializer<TBsonValue> : BsonValueCSharpNullSerializer<TBsonValue>, IBsonArraySerializer
          where TBsonValue : BsonValue
     {
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="BsonValueCSharpNullArraySerializer{TBsonValue}"/> class.
         /// </summary>
@@ -208,7 +202,6 @@ namespace MongoDB.Bson.Serialization.Serializers
     public sealed class BsonValueCSharpNullDocumentSerializer<TBsonValue> : BsonValueCSharpNullSerializer<TBsonValue>, IBsonDocumentSerializer
           where TBsonValue : BsonValue
     {
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="BsonValueCSharpNullDocumentSerializer{TBsonValue}"/> class.
         /// </summary>

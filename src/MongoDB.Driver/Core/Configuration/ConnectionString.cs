@@ -1,29 +1,32 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using MongoDB.Bson.IO;
-using MongoDB.Driver.Core.Compression;
+using MongoDB.Driver.Compression;
+using MongoDB.Driver.Configuration;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.Servers;
 
@@ -49,11 +52,26 @@ namespace MongoDB.Driver.Core.Configuration
     /// </summary>
     public sealed class ConnectionString
     {
-        // constants
-        private const int defaultMongoDBPort = 27017;
-        private const int defaultSrvPort = 53;
+        private const int DefaultMongoDBPort = 27017;
+        private const int DefaultSrvPort = 53;
 
-        // private fields
+        // the single labels that srvAllowedHostsSuffix may name, per the specification. They name
+        // private or special-use namespaces rather than a public registry, so allowing every host
+        // under one of them does not allow every host under a public suffix.
+        private static readonly string[] __validSingleLabelSrvAllowedHostsSuffixes = new[]
+        {
+            // RFC 6761 special-use names
+            "test", "localhost", "invalid", "example",
+            // RFC 6762 multicast DNS
+            "local",
+            // reserved by ICANN for private use
+            "internal",
+            // not reserved by ICANN, but commonly used privately
+            "corp", "home", "mail"
+        };
+
+        private static readonly Regex __hostNameValidator = new Regex(@"\A[a-zA-Z0-9_.-]+\z");
+
         private readonly string _originalConnectionString;
         private readonly NameValueCollection _allOptions;
         private readonly NameValueCollection _unknownOptions;
@@ -103,7 +121,9 @@ namespace MongoDB.Driver.Core.Configuration
         private ServerMonitoringMode? _serverMonitoringMode;
         private TimeSpan? _serverSelectionTimeout;
         private TimeSpan? _socketTimeout;
+        private string _srvAllowedHostsSuffix;
         private int? _srvMaxHosts;
+        private string _srvParentDomain;
         private string _srvServiceName;
 #pragma warning disable CS0649 // Field is never assigned to, and will always have its default value
         private TimeSpan? _timeout;
@@ -112,13 +132,10 @@ namespace MongoDB.Driver.Core.Configuration
         private bool? _tlsDisableCertificateRevocationCheck;
         private bool? _tlsInsecure;
         private string _username;
-        private double? _waitQueueMultiple;
-        private int? _waitQueueSize;
         private TimeSpan? _waitQueueTimeout;
         private WriteConcern.WValue _w;
         private TimeSpan? _wTimeout;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ConnectionString" /> class.
         /// </summary>
@@ -160,7 +177,6 @@ namespace MongoDB.Driver.Core.Configuration
             _isResolved = isResolved;
         }
 
-        // public properties
         /// <summary>
         /// Gets all the option names.
         /// </summary>
@@ -488,6 +504,18 @@ namespace MongoDB.Driver.Core.Configuration
         }
 
         /// <summary>
+        /// Gets the hostname suffix that hosts returned by an SRV lookup are validated against,
+        /// as it was specified in the connection string. When set, it replaces the domain name
+        /// that would otherwise be inferred from the SRV hostname.
+        /// <para>
+        /// WARNING: Modifying the default SRV domain name validation can create vulnerabilities.
+        /// Prefer the narrowest suffix that covers the deployment: the broader it is, the more
+        /// hosts a forged SRV response could direct the driver to.
+        /// </para>
+        /// </summary>
+        public string SrvAllowedHostsSuffix => _srvAllowedHostsSuffix;
+
+        /// <summary>
         /// Limits the number of SRV records used to populate the seedlist
         /// during initial discovery, as well as the number of additional hosts
         /// that may be added during SRV polling.
@@ -499,21 +527,6 @@ namespace MongoDB.Driver.Core.Configuration
         /// <code>_{srvServiceName}._tcp.{hostname}.{domainname}</code>
         /// </summary>
         public string SrvServiceName => _srvServiceName;
-
-        /// <summary>
-        /// Gets whether to use SSL.
-        /// </summary>
-        [Obsolete("Use Tls instead.")]
-        public bool? Ssl
-        {
-            get { return _tls; }
-        }
-
-        /// <summary>
-        /// Gets whether to verify SSL certificates.
-        /// </summary>
-        [Obsolete("Use TlsInsecure instead.")]
-        public bool? SslVerifyCertificate => !_tlsInsecure;
 
         /// <summary>
         /// Gets the per-operation timeout.
@@ -545,24 +558,6 @@ namespace MongoDB.Driver.Core.Configuration
         }
 
         /// <summary>
-        /// Gets the wait queue multiple.
-        /// </summary>
-        [Obsolete("This property will be removed in a later release.")]
-        public double? WaitQueueMultiple
-        {
-            get { return _waitQueueMultiple; }
-        }
-
-        /// <summary>
-        /// Gets the wait queue size.
-        /// </summary>
-        [Obsolete("This property will be removed in a later release.")]
-        public int? WaitQueueSize
-        {
-            get { return _waitQueueSize; }
-        }
-
-        /// <summary>
         /// Gets the wait queue timeout.
         /// </summary>
         public TimeSpan? WaitQueueTimeout
@@ -586,7 +581,6 @@ namespace MongoDB.Driver.Core.Configuration
             get { return _wTimeout; }
         }
 
-        // public methods
         /// <summary>
         /// Gets the option.
         /// </summary>
@@ -696,10 +690,22 @@ namespace MongoDB.Driver.Core.Configuration
         /// <inheritdoc/>
         public override string ToString()
         {
+            // The username, password and sensitive option values are replaced with a fixed marker.
+            try
+            {
+                return new MongoUrlBuilder(this).ToString();
+            }
+            catch
+            {
+                return "<unavailable>";
+            }
+        }
+
+        internal string ToUnredactedString()
+        {
             return _originalConnectionString;
         }
 
-        // private methods
         private ConnectionString BuildResolvedConnectionString(ConnectionStringScheme resolvedScheme, List<string> resolvedHosts, NameValueCollection resolvedOptions)
         {
             var connectionString = resolvedScheme == ConnectionStringScheme.MongoDBPlusSrv ? "mongodb+srv://" : "mongodb://";
@@ -776,14 +782,15 @@ namespace MongoDB.Driver.Core.Configuration
 
         private void ExtractHosts(Match match)
         {
-            int defaultPort = defaultMongoDBPort;
+            int defaultPort = DefaultMongoDBPort;
             if (_scheme == ConnectionStringScheme.MongoDBPlusSrv)
             {
-                defaultPort = defaultSrvPort;
+                defaultPort = DefaultSrvPort;
             }
             List<EndPoint> endPoints = new List<EndPoint>();
-            foreach (Capture host in match.Groups["host"].Captures)
+            for (var index = 0; index < match.Groups["host"].Captures.Count; index++)
             {
+                var host = match.Groups["host"].Captures[index];
                 if (_scheme == ConnectionStringScheme.MongoDBPlusSrv && Regex.IsMatch(host.Value, @".*:\d+"))
                 {
                     throw new MongoConfigurationException("Host for mongodb+srv scheme cannot specify a port.");
@@ -796,7 +803,7 @@ namespace MongoDB.Driver.Core.Configuration
                 }
                 else
                 {
-                    throw new MongoConfigurationException(string.Format("Host '{0}' is not valid.", host.Value));
+                    throw new MongoConfigurationException($"Host #{index} is not valid.");
                 }
             }
 
@@ -854,7 +861,7 @@ namespace MongoDB.Driver.Core.Configuration
             }
             else
             {
-                throw new MongoConfigurationException($"Host {_hosts[0]} is invalid");
+                throw new MongoConfigurationException("Host name is invalid.");
             }
 
             return host;
@@ -877,18 +884,14 @@ namespace MongoDB.Driver.Core.Configuration
                 var invalidPercentPattern = @"%$|%.$|%[^0-9a-fA-F]|%[0-9a-fA-F][^0-9a-fA-F]";
                 if (Regex.IsMatch(_originalConnectionString, invalidPercentPattern))
                 {
-                    var protectedConnectionString = ProtectConnectionString(_originalConnectionString);
-                    var message = $"The connection string '{protectedConnectionString}' contains an invalid '%' escape sequence.";
-                    throw new MongoConfigurationException(message);
+                    throw new MongoConfigurationException("The connection string contains an invalid '%' escape sequence.");
                 }
             }
 
             var match = Regex.Match(_originalConnectionString, pattern);
             if (!match.Success)
             {
-                var protectedConnectionString = ProtectConnectionString(_originalConnectionString);
-                var message = $"The connection string '{protectedConnectionString}' is not valid.";
-                throw new MongoConfigurationException(message);
+                throw new MongoConfigurationException("The connection string is not valid.");
             }
 
             ExtractUsernameAndPassword(match);
@@ -931,6 +934,16 @@ namespace MongoDB.Driver.Core.Configuration
             if (!_isInternalRepresentation && _srvServiceName != null && _scheme != ConnectionStringScheme.MongoDBPlusSrv)
             {
                 throw new MongoConfigurationException("Specifying srvServiceName is only allowed with the mongodb+srv scheme.");
+            }
+
+            if (_srvAllowedHostsSuffix != null)
+            {
+                if (!_isInternalRepresentation && _scheme != ConnectionStringScheme.MongoDBPlusSrv)
+                {
+                    throw new MongoConfigurationException("Specifying srvAllowedHostsSuffix is only allowed with the mongodb+srv scheme.");
+                }
+
+                _srvParentDomain = NormalizeSrvAllowedHostsSuffix(_srvAllowedHostsSuffix);
             }
 
             if (_loadBalanced)
@@ -982,12 +995,6 @@ namespace MongoDB.Driver.Core.Configuration
             if (_minPoolSize > _maxPoolSize)
             {
                 throw new MongoConfigurationException("maxPoolSize must be greater than or equal to minPoolSize.");
-            }
-
-            string ProtectConnectionString(string connectionString)
-            {
-                var protectedString = Regex.Replace(connectionString, @"(?<=://)[^/]*(?=@)", "<hidden>");
-                return protectedString;
             }
         }
 
@@ -1108,7 +1115,7 @@ namespace MongoDB.Driver.Core.Configuration
                     var proxyPortValue = ParseInt32(name, value);
                     if (proxyPortValue is < 1 or > 65535)
                     {
-                        throw new MongoConfigurationException($"Invalid proxy port {proxyPortValue}: must be between 1 and 65535, inclusive.");
+                        throw new MongoConfigurationException("Invalid proxy port: must be between 1 and 65535, inclusive.");
                     }
                     _proxyPort = proxyPortValue;
                     break;
@@ -1202,6 +1209,9 @@ namespace MongoDB.Driver.Core.Configuration
                 case "sockettimeoutms":
                     _socketTimeout = ParseTimeSpan(name, value);
                     break;
+                case "srvallowedhostssuffix":
+                    _srvAllowedHostsSuffix = value;
+                    break;
                 case "srvmaxhosts":
                     var srvMaxHostsValue = ParseInt32(name, value);
                     if (srvMaxHostsValue < 0)
@@ -1246,7 +1256,14 @@ namespace MongoDB.Driver.Core.Configuration
                     _tlsInsecure = EnsureTlsInsecureIsValid(tlsInsecureValue);
                     break;
                 case "w":
-                    _w = WriteConcern.WValue.Parse(value);
+                    try
+                    {
+                        _w = WriteConcern.WValue.Parse(value);
+                    }
+                    catch
+                    {
+                        throw new MongoConfigurationException($"{name} has an invalid value.");
+                    }
                     break;
                 case "wtimeout":
                 case "wtimeoutms":
@@ -1255,12 +1272,6 @@ namespace MongoDB.Driver.Core.Configuration
                     {
                         throw new MongoConfigurationException($"{name} must be greater than or equal to 0.");
                     }
-                    break;
-                case "waitqueuemultiple":
-                    _waitQueueMultiple = ParseDouble(name, value);
-                    break;
-                case "waitqueuesize":
-                    _waitQueueSize = ParseInt32(name, value);
                     break;
                 case "waitqueuetimeout":
                 case "waitqueuetimeoutms":
@@ -1275,7 +1286,130 @@ namespace MongoDB.Driver.Core.Configuration
             }
         }
 
-        // private static methods
+        internal static string NormalizeSrvAllowedHostsSuffix(string value)
+        {
+            if (!TryNormalizeSrvAllowedHostsSuffix(value, out var suffix, out var errorMessage))
+            {
+                throw new MongoConfigurationException(errorMessage);
+            }
+
+            return suffix;
+        }
+
+        // The steps and their order are mandated by the specification.
+        internal static bool TryNormalizeSrvAllowedHostsSuffix(string value, out string normalizedSuffix, out string errorMessage)
+        {
+            normalizedSuffix = null;
+            errorMessage = null;
+
+            // IdnMapping rejects an empty label, so the dots have to come off before the Punycode
+            // step rather than after it
+            var suffix = value.Trim('.');
+            if (suffix.Length == 0)
+            {
+                errorMessage = FormatSrvAllowedHostsSuffixLabelsMessage();
+                return false;
+            }
+
+            suffix = TryGetAsciiForm(suffix, out var errorDetail);
+            if (suffix == null)
+            {
+                errorMessage = $"srvAllowedHostsSuffix is not a valid domain name: {errorDetail}";
+                return false;
+            }
+
+            if (suffix.IndexOf('.') < 0 && Array.IndexOf(__validSingleLabelSrvAllowedHostsSuffixes, suffix) < 0)
+            {
+                errorMessage = FormatSrvAllowedHostsSuffixLabelsMessage();
+                return false;
+            }
+
+            normalizedSuffix = "." + suffix;
+            return true;
+        }
+
+        private static string FormatSrvAllowedHostsSuffixLabelsMessage() =>
+            "srvAllowedHostsSuffix must name at least two domain labels, or one of these single " +
+            $"labels: {string.Join(", ", __validSingleLabelSrvAllowedHostsSuffixes)}. Any other single label " +
+            "would allow any host registered under it. Specify a suffix that names the deployment's own domain.";
+
+        // The specification requires a hostname returned by an SRV lookup, and the domain it is
+        // validated against, to carry the same normalization, so that neither trailing dots, case,
+        // nor Unicode/Punycode encoding can affect the comparison. The steps and their order are
+        // mandated by the specification. A hostname with no A-label form is one the driver can
+        // neither validate nor connect to, so it is reported as invalid rather than compared as-is.
+        internal static bool TryNormalizeHostName(string host, out string normalizedHost)
+        {
+            normalizedHost = null;
+
+            if (host.EndsWith(".", StringComparison.Ordinal))
+            {
+                host = host.Substring(0, host.Length - 1);
+            }
+
+            if (host.Length == 0)
+            {
+                return false;
+            }
+
+            normalizedHost = TryGetAsciiForm(host, out _);
+            if (normalizedHost == null)
+            {
+                return false;
+            }
+
+            if (!__hostNameValidator.IsMatch(normalizedHost))
+            {
+                normalizedHost = null;
+                return false;
+            }
+
+            return true;
+        }
+
+        // Returns the lowercased A-label form of value, or null when value has none. errorDetail
+        // carries the framework's explanation, which names the offending character or length.
+        private static string TryGetAsciiForm(string value, out string errorDetail)
+        {
+            errorDetail = null;
+
+            string ascii;
+            try
+            {
+                ascii = new IdnMapping().GetAscii(value).ToLowerInvariant();
+            }
+            catch (ArgumentException exception)
+            {
+                errorDetail = exception.Message;
+                return null;
+            }
+
+#if NETFRAMEWORK
+            // .NET Core rejects a label that starts with "xn--" and does not decode as Punycode,
+            // but .NET Framework returns all-ASCII input unchanged without decoding it. Decoding
+            // the A-labels here keeps the validation identical on every target framework.
+            foreach (var label in ascii.Split('.'))
+            {
+                if (label.StartsWith("xn--", StringComparison.Ordinal))
+                {
+                    try
+                    {
+                        new IdnMapping().GetUnicode(label);
+                    }
+                    catch (ArgumentException)
+                    {
+                        // GetUnicode was passed a single label, so its own message would describe
+                        // that label in isolation and name a parameter the caller never supplied
+                        errorDetail = "label is not valid Punycode.";
+                        return null;
+                    }
+                }
+            }
+#endif
+
+            return ascii;
+        }
+
         private static IEnumerable<KeyValuePair<string, string>> GetAuthMechanismProperties(string name, string value)
         {
             foreach (var property in value.Split(','))
@@ -1284,7 +1418,7 @@ namespace MongoDB.Driver.Core.Configuration
                 var separatorPosition = unescapedProperty.IndexOf(':');
                 if (separatorPosition == -1)
                 {
-                    throw new MongoConfigurationException($"{name} has an invalid value of {value}.");
+                    throw new MongoConfigurationException($"{name} has an invalid value.");
                 }
 
                 var propertyKey = unescapedProperty.Substring(0, separatorPosition);
@@ -1300,21 +1434,9 @@ namespace MongoDB.Driver.Core.Configuration
             {
                 return JsonConvert.ToBoolean(value.ToLower());
             }
-            catch (Exception ex)
+            catch
             {
-                throw new MongoConfigurationException(string.Format("{0} has an invalid boolean value of {1}.", name, value), ex);
-            }
-        }
-
-        internal static double ParseDouble(string name, string value)
-        {
-            try
-            {
-                return JsonConvert.ToDouble(value);
-            }
-            catch (Exception ex)
-            {
-                throw new MongoConfigurationException(string.Format("{0} has an invalid double value of {1}.", name, value), ex);
+                throw new MongoConfigurationException($"{name} has an invalid value.");
             }
         }
 
@@ -1325,9 +1447,9 @@ namespace MongoDB.Driver.Core.Configuration
             {
                 return (TEnum)Enum.Parse(typeof(TEnum), value, true);
             }
-            catch (Exception ex)
+            catch
             {
-                throw new MongoConfigurationException(string.Format("{0} has an invalid {1} value of {2}.", name, typeof(TEnum), value), ex);
+                throw new MongoConfigurationException($"{name} has an invalid {typeof(TEnum)} value.");
             }
         }
 
@@ -1337,9 +1459,9 @@ namespace MongoDB.Driver.Core.Configuration
             {
                 return JsonConvert.ToInt32(value);
             }
-            catch (Exception ex)
+            catch
             {
-                throw new MongoConfigurationException(string.Format("{0} has an invalid int32 value of {1}.", name, value), ex);
+                throw new MongoConfigurationException($"{name} has an invalid value.");
             }
         }
 
@@ -1351,7 +1473,7 @@ namespace MongoDB.Driver.Core.Configuration
                 var parts = tagString.Split(':');
                 if (parts.Length != 2)
                 {
-                    throw new MongoConfigurationException(string.Format("{0} has an invalid value of {1}.", name, value));
+                    throw new MongoConfigurationException($"{name} has an invalid value.");
                 }
                 var tag = new Tag(parts[0].Trim(), parts[1].Trim());
                 tags.Add(tag);
@@ -1401,9 +1523,9 @@ namespace MongoDB.Driver.Core.Configuration
                 {
                     return TimeSpan.Parse(lowerValue);
                 }
-                catch (Exception ex)
+                catch
                 {
-                    throw new MongoConfigurationException(string.Format("{0} has an invalid TimeSpan value of {1}.", name, value), ex);
+                    throw new MongoConfigurationException($"{name} has an invalid value.");
                 }
             }
 
@@ -1411,9 +1533,9 @@ namespace MongoDB.Driver.Core.Configuration
             {
                 return TimeSpan.FromMilliseconds(multiplier * JsonConvert.ToDouble(lowerValue));
             }
-            catch (Exception ex)
+            catch
             {
-                throw new MongoConfigurationException(string.Format("{0} has an invalid TimeSpan value of {1}.", name, value), ex);
+                throw new MongoConfigurationException($"{name} has an invalid value.");
             }
         }
 
@@ -1444,11 +1566,11 @@ namespace MongoDB.Driver.Core.Configuration
             foreach (var srvRecord in srvRecords)
             {
                 var h = srvRecord.EndPoint.Host;
-                if (h.EndsWith(".", StringComparison.Ordinal))
+                if (!TryNormalizeHostName(h, out var normalizedHost))
                 {
-                    h = h.Substring(0, h.Length - 1);
+                    throw new MongoConfigurationException($"Unable to parse {h} as a hostname.");
                 }
-                hosts.Add(h + ":" + srvRecord.EndPoint.Port);
+                hosts.Add(normalizedHost + ":" + srvRecord.EndPoint.Port);
             }
 
             if (_srvMaxHosts > 0)
@@ -1483,30 +1605,46 @@ namespace MongoDB.Driver.Core.Configuration
         {
             if (resolved.Count == 0)
             {
-                throw new MongoConfigurationException($"No hosts were found in the SRV record for {original}.");
+                throw new MongoConfigurationException("No hosts were found in the SRV record.");
+            }
+
+            // the domain that resolved hosts are validated against carries the same normalization
+            // the hosts themselves do. A configured suffix was normalized when it was parsed, so
+            // only the domain inferred from the seed host is normalized here.
+            var lookupDomainName = original;
+            if (_srvParentDomain == null && !TryNormalizeHostName(original, out lookupDomainName))
+            {
+                throw new MongoConfigurationException("Unable to parse seed host as a hostname.");
             }
 
             // for each resolved host, make sure that it ends with domain of the parent.
             foreach (var resolvedHost in resolved)
             {
-                EndPoint endPoint;
-                if (!EndPointHelper.TryParse(resolvedHost, 0, out endPoint) || !(endPoint is DnsEndPoint))
+                if (!EndPointHelper.TryParse(resolvedHost, 0, out var endPoint) || !(endPoint is DnsEndPoint))
                 {
                     throw new MongoConfigurationException($"Unable to parse {resolvedHost} as a hostname.");
                 }
                 var dnsEndPoint = (DnsEndPoint)endPoint;
-
-                var host = ((DnsEndPoint)endPoint).Host;
-                if (!HasValidParentDomain(original, dnsEndPoint))
+                if (!HasValidParentDomain(lookupDomainName, dnsEndPoint, _srvParentDomain))
                 {
-                    throw new MongoConfigurationException($"Hosts in the SRV record must have the same parent domain as the seed host.");
+                    throw new MongoConfigurationException(_srvParentDomain == null
+                        ? "Hosts in the SRV record must have the same parent domain as the seed host."
+                        : "Hosts in the SRV record must end with the srvAllowedHostsSuffix.");
                 }
             }
         }
 
-        internal static bool HasValidParentDomain(string original, DnsEndPoint resolvedEndPoint)
+        internal static bool HasValidParentDomain(string original, DnsEndPoint resolvedEndPoint, string srvParentDomain)
         {
             var host = resolvedEndPoint.Host;
+
+            // a configured suffix states the parent domain outright, so it replaces both the
+            // domain inferred from the seed host and the extra domain level that a seed with
+            // fewer than three parts would otherwise require
+            if (srvParentDomain != null)
+            {
+                return host.EndsWith(srvParentDomain, StringComparison.Ordinal);
+            }
 
             var hostDotCount = host.Count(c => c == '.');
             var originalDotCount = original.Count(c => c == '.');
@@ -1518,7 +1656,7 @@ namespace MongoDB.Driver.Core.Configuration
                 return host.Length > original.Length &&
                        hostDotCount > originalDotCount &&
                        host.EndsWith(original, StringComparison.Ordinal) &&
-                       host[host.Length - original.Length -1 ] == '.';
+                       host[host.Length - original.Length - 1] == '.';
             }
 
             // We check that the returned hostname has the same domain name as original
@@ -1535,7 +1673,6 @@ namespace MongoDB.Driver.Core.Configuration
             }
         }
 
-        // nested types
         private class CompressorsOptions
         {
             private readonly List<CompressorConfiguration> _compressors;
@@ -1586,7 +1723,6 @@ namespace MongoDB.Driver.Core.Configuration
                 }
             }
 
-            // private methods
             private void BuildIfNotBuilt()
             {
                 if (!_hasBeenBuilt)

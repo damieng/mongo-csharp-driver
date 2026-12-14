@@ -1,17 +1,17 @@
-﻿/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Net;
@@ -64,6 +64,18 @@ namespace MongoDB.Driver.Core.Misc
             Action act = () => EndPointHelper.Parse(value);
 
             act.ShouldThrow<ArgumentException>();
+        }
+
+        [Theory]
+        [InlineData("SECREThost:abc")]
+        [InlineData("SECREThost:1:2")]
+        [InlineData("SECREThost:99999999999")]
+        public void Parse_should_not_expose_the_value_when_it_is_not_a_valid_end_point(string value)
+        {
+            var exception = Record.Exception(() => EndPointHelper.Parse(value));
+
+            var argumentException = exception.Should().BeAssignableTo<ArgumentException>().Subject;
+            argumentException.ToString().Should().NotContainEquivalentOf("SECRET");
         }
 
         [Fact]

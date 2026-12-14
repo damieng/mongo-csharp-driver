@@ -27,6 +27,19 @@ namespace MongoDB.Bson.Serialization.Serializers
     public class ImmutableDictionarySerializer<TKey, TValue>: DictionaryInterfaceImplementerSerializer<ImmutableDictionary<TKey, TValue>, TKey, TValue>
         where TKey : notnull
     {
+        /// <summary>
+        /// Initializes a new instance of the <see cref="ImmutableDictionarySerializer{TKey, TValue}"/> class.
+        /// </summary>
+        public ImmutableDictionarySerializer()
+            : this(BsonSerializationDomain.Default)
+        {
+        }
+
+        internal ImmutableDictionarySerializer(IBsonSerializationDomain serializationDomain)
+            : base(serializationDomain)
+        {
+        }
+
         /// <inheritdoc/>
         protected override ICollection<KeyValuePair<TKey, TValue>> CreateAccumulator()
         {

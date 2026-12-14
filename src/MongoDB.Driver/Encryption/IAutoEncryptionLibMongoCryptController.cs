@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,6 +13,8 @@
  * limitations under the License.
  */
 
+#nullable disable
+
 using System;
 using MongoDB.Driver.Core.WireProtocol;
 
@@ -28,6 +29,6 @@ namespace MongoDB.Driver.Encryption
         /// Gets the crypt shared library version.
         /// </summary>
         /// <returns>A crypt shared library version.</returns>
-        public string CryptSharedLibraryVersion();
+        string CryptSharedLibraryVersion();
     }
 }

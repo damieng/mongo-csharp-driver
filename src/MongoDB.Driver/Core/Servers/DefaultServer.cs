@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -34,7 +35,6 @@ namespace MongoDB.Driver.Core.Servers
     internal sealed class DefaultServer : Server
     {
         #region static
-        // static fields
         private static readonly List<Type> __invalidatingExceptions = new List<Type>
         {
             typeof(MongoConnectionException),
@@ -72,16 +72,13 @@ namespace MongoDB.Driver.Core.Servers
             _baseDescription = _currentDescription = new ServerDescription(ServerId, endPoint, reasonChanged: "ServerInitialDescription", heartbeatInterval: settings.HeartbeatInterval);
         }
 
-        // properties
         public override ServerDescription Description => _currentDescription;
 
-        // public methods
         public override void RequestHeartbeat()
         {
             _monitor.RequestHeartbeat();
         }
 
-        // protected methods
         protected override void Dispose(bool disposing)
         {
             _monitor.Dispose();
@@ -185,7 +182,6 @@ namespace MongoDB.Driver.Core.Servers
             RequestHeartbeat();
         }
 
-        // private methods
         private void OnMonitorDescriptionChanged(object sender, ServerDescriptionChangedEventArgs e)
         {
             var currentDescription = _currentDescription;

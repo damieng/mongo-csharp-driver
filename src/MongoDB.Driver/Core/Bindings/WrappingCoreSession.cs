@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2017-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Threading;
@@ -28,12 +29,10 @@ namespace MongoDB.Driver.Core.Bindings
     /// <seealso cref="MongoDB.Driver.Core.Bindings.ICoreSession" />
     public abstract class WrappingCoreSession : ICoreSession, ICoreSessionInternal
     {
-        // private fields
         private bool _disposed;
         private readonly bool _ownsWrapped;
         private readonly ICoreSession _wrapped;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="WrappingCoreSession" /> class.
         /// </summary>
@@ -45,7 +44,6 @@ namespace MongoDB.Driver.Core.Bindings
             _ownsWrapped = ownsWrapped;
         }
 
-        // public properties
         /// <inheritdoc />
         public virtual BsonDocument ClusterTime
         {
@@ -181,7 +179,6 @@ namespace MongoDB.Driver.Core.Bindings
             }
         }
 
-        // public methods
         /// <inheritdoc />
         public virtual void AbortTransaction(CancellationToken cancellationToken = default)
         {
@@ -307,7 +304,6 @@ namespace MongoDB.Driver.Core.Bindings
             _wrapped.WasUsed();
         }
 
-        // protected methods
         /// <summary>
         /// Releases unmanaged and - optionally - managed resources.
         /// </summary>

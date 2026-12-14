@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -39,14 +39,12 @@ namespace MongoDB.Bson.Tests.Serialization.Serializers
 
             public DummyCollection()
             {
-                this.items = new T[0];
+                items = new T[0];
             }
-
-            // ICollection<T> Members
 
             public int Count
             {
-                get { return this.items.Length; }
+                get { return items.Length; }
             }
 
             bool ICollection<T>.IsReadOnly
@@ -56,9 +54,9 @@ namespace MongoDB.Bson.Tests.Serialization.Serializers
 
             public void Add(T item)
             {
-                var index = this.items.Length;
-                Array.Resize(ref this.items, index + 1);
-                this.items[index] = item;
+                var index = items.Length;
+                Array.Resize(ref items, index + 1);
+                items[index] = item;
             }
 
             public void Clear()
@@ -81,21 +79,15 @@ namespace MongoDB.Bson.Tests.Serialization.Serializers
                 throw new NotImplementedException();
             }
 
-            // IEnumerable<T> Members
-
             public IEnumerator<T> GetEnumerator()
             {
-                return ((IEnumerable<T>)this.items).GetEnumerator();
+                return ((IEnumerable<T>)items).GetEnumerator();
             }
-
-            // IEnumerable Members
 
             System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator()
             {
-                return this.GetEnumerator();
+                return GetEnumerator();
             }
-
-            // IList<T> members
 
             int IList<T>.IndexOf(T item)
             {

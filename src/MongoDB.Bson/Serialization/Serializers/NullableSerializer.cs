@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 
@@ -33,17 +33,17 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// </summary>
     public static class NullableSerializer
     {
-        private readonly static IBsonSerializer __nullableBooleanInstance = new NullableSerializer<bool>(BooleanSerializer.Instance);
-        private readonly static IBsonSerializer __nullableDecimalInstance = new NullableSerializer<decimal>(DecimalSerializer.Instance);
-        private readonly static IBsonSerializer __nullableDecimal128Instance = new NullableSerializer<Decimal128>(Decimal128Serializer.Instance);
-        private readonly static IBsonSerializer __nullableDoubleInstance = new NullableSerializer<double>(DoubleSerializer.Instance);
-        private readonly static IBsonSerializer __nullableInt32Instance = new NullableSerializer<int>(Int32Serializer.Instance);
-        private readonly static IBsonSerializer __nullableInt64Instance = new NullableSerializer<long>(Int64Serializer.Instance);
-        private readonly static IBsonSerializer __nullableLocalDateTimeInstance = new NullableSerializer<DateTime>(DateTimeSerializer.LocalInstance);
-        private readonly static IBsonSerializer __nullableObjectIdInstance = new NullableSerializer<ObjectId>(ObjectIdSerializer.Instance);
-        private readonly static IBsonSerializer __nullableSingleInstance = new NullableSerializer<float>(SingleSerializer.Instance);
-        private readonly static IBsonSerializer __nullableStandardGuidInstance = new NullableSerializer<Guid>(GuidSerializer.StandardInstance);
-        private readonly static IBsonSerializer __nullableUtcDateTimeInstance = new NullableSerializer<DateTime>(DateTimeSerializer.UtcInstance);
+        private static readonly IBsonSerializer __nullableBooleanInstance = new NullableSerializer<bool>(BooleanSerializer.Instance);
+        private static readonly IBsonSerializer __nullableDecimalInstance = new NullableSerializer<decimal>(DecimalSerializer.Instance);
+        private static readonly IBsonSerializer __nullableDecimal128Instance = new NullableSerializer<Decimal128>(Decimal128Serializer.Instance);
+        private static readonly IBsonSerializer __nullableDoubleInstance = new NullableSerializer<double>(DoubleSerializer.Instance);
+        private static readonly IBsonSerializer __nullableInt32Instance = new NullableSerializer<int>(Int32Serializer.Instance);
+        private static readonly IBsonSerializer __nullableInt64Instance = new NullableSerializer<long>(Int64Serializer.Instance);
+        private static readonly IBsonSerializer __nullableLocalDateTimeInstance = new NullableSerializer<DateTime>(DateTimeSerializer.LocalInstance);
+        private static readonly IBsonSerializer __nullableObjectIdInstance = new NullableSerializer<ObjectId>(ObjectIdSerializer.Instance);
+        private static readonly IBsonSerializer __nullableSingleInstance = new NullableSerializer<float>(SingleSerializer.Instance);
+        private static readonly IBsonSerializer __nullableStandardGuidInstance = new NullableSerializer<Guid>(GuidSerializer.StandardInstance);
+        private static readonly IBsonSerializer __nullableUtcDateTimeInstance = new NullableSerializer<DateTime>(DateTimeSerializer.UtcInstance);
 
         /// <summary>
         /// Gets a serializer for nullable bools.
@@ -123,15 +123,14 @@ namespace MongoDB.Bson.Serialization.Serializers
         INullableSerializer
             where T : struct
     {
-        // private fields
-        private Lazy<IBsonSerializer<T>> _lazySerializer;
+        private readonly Lazy<IBsonSerializer<T>> _lazySerializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="NullableSerializer{T}"/> class.
         /// </summary>
+        //DOMAIN-API parameterless ctor chains to Default; add (IBsonSerializationDomain) ctor in 4.0 for consistency with the paired-ctor pattern.
         public NullableSerializer()
-            : this(BsonSerializer.SerializerRegistry)
+            : this(BsonSerializationDomain.Default.SerializerRegistry)
         {
         }
 
@@ -163,16 +162,13 @@ namespace MongoDB.Bson.Serialization.Serializers
             _lazySerializer = new Lazy<IBsonSerializer<T>>(() => serializerRegistry.GetSerializer<T>());
         }
 
-        // public properties
         /// <summary>
         /// Gets the value serializer.
         /// </summary>
         public IBsonSerializer<T> ValueSerializer => _lazySerializer.Value;
 
-        // explicitly implemented properties
         IBsonSerializer INullableSerializer.ValueSerializer => ValueSerializer;
 
-        // public methods
         /// <summary>
         /// Deserializes a value.
         /// </summary>
@@ -248,7 +244,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             }
         }
 
-        // explicit interface implementations
         IBsonSerializer IChildSerializerConfigurable.ChildSerializer
         {
             get { return _lazySerializer.Value; }

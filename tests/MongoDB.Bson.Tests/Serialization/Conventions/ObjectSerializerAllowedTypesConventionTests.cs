@@ -484,7 +484,7 @@ namespace MongoDB.Bson.Tests.Serialization.Conventions
             var conventionName = Guid.NewGuid().ToString();
 
             var subject = new ObjectSerializerAllowedTypesConvention(Assembly.GetExecutingAssembly());
-            ConventionRegistry.Register(conventionName, new ConventionPack {subject}, t => t == typeof(TestClass));
+            ConventionRegistry.Register(conventionName, new ConventionPack { subject }, t => t == typeof(TestClass));
 
             var classMap = new BsonClassMap<TestClass>(cm => cm.AutoMap());
             var memberMap = classMap.GetMemberMap("ObjectProp");
@@ -524,7 +524,6 @@ namespace MongoDB.Bson.Tests.Serialization.Conventions
             subject.Apply(memberMap);
         }
 
-        // private methods
         private static BsonMemberMap CreateMemberMap<TMember>(Expression<Func<TestClass, TMember>> member)
         {
             var classMap = new BsonClassMap<TestClass>();

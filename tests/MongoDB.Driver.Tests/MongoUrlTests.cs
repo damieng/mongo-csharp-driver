@@ -1,24 +1,25 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading.Tasks;
 using FluentAssertions;
-using MongoDB.Driver.Core.Compression;
+using MongoDB.Driver.Compression;
+using MongoDB.Driver.Configuration;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Servers;
 using MongoDB.TestHelpers.XunitExtensions;
@@ -201,9 +202,6 @@ namespace MongoDB.Driver.Tests
                 Username = "username",
                 UseTls = true,
                 W = 2,
-#pragma warning disable 618
-                WaitQueueSize = 123,
-#pragma warning restore 618
                 WaitQueueTimeout = TimeSpan.FromSeconds(8),
                 WTimeout = TimeSpan.FromSeconds(9)
             };
@@ -242,7 +240,6 @@ namespace MongoDB.Driver.Tests
 #if DEBUG // TODO: CSOT: Make it public when CSOT will be ready for GA
                 "timeout=13s",
 #endif
-                "waitQueueSize=123",
                 "waitQueueTimeout=8s",
                 "retryReads=false",
                 "retryWrites=true"
@@ -258,9 +255,6 @@ namespace MongoDB.Driver.Tests
                 Assert.Equal(authMechanismProperties, url.AuthenticationMechanismProperties);
                 Assert.Equal("db", url.AuthenticationSource);
                 Assert.Contains(url.Compressors, x => x.Type == CompressorType.Zlib);
-#pragma warning disable 618
-                Assert.Equal(123, url.ComputedWaitQueueSize);
-#pragma warning restore 618
                 Assert.Equal(TimeSpan.FromSeconds(1), url.ConnectTimeout);
                 Assert.Equal("database", url.DatabaseName);
                 Assert.Equal(true, url.FSync);
@@ -292,28 +286,18 @@ namespace MongoDB.Driver.Tests
 #endif
                 Assert.Equal(true, url.TlsDisableCertificateRevocationCheck);
                 Assert.Equal("username", url.Username);
-#pragma warning disable 618
-                Assert.Equal(true, url.UseSsl);
-#pragma warning restore 618
                 Assert.Equal(true, url.UseTls);
-#pragma warning disable 618
-                Assert.Equal(false, url.VerifySslCertificate);
-#pragma warning restore 618
                 Assert.Equal(2, ((WriteConcern.WCount)url.W).Value);
-#pragma warning disable 618
-                Assert.Equal(0.0, url.WaitQueueMultiple);
-                Assert.Equal(123, url.WaitQueueSize);
-#pragma warning restore 618
                 Assert.Equal(TimeSpan.FromSeconds(8), url.WaitQueueTimeout);
                 Assert.Equal(TimeSpan.FromSeconds(9), url.WTimeout);
 
-                Assert.Equal(connectionString, url.ToString());
+                Assert.Equal(connectionString, url.Url);
             }
         }
 
         [Theory]
         [ParameterAttributeData]
-        public void TestDirectConnection([Values(false, true, null)]bool? directConnection)
+        public void TestDirectConnection([Values(false, true, null)] bool? directConnection)
         {
             var directConnectionString = directConnection.HasValue ? $"?directConnection={directConnection.Value}" : string.Empty;
             var connectionString = $"mongodb://localhost/{directConnectionString}";
@@ -344,7 +328,7 @@ namespace MongoDB.Driver.Tests
             var url = new MongoUrl(value);
 
             url.ReadPreference.MaxStaleness.Should().NotHaveValue();
-            url.ToString().Should().Be("mongodb://localhost/?readPreference=secondary");
+            url.Url.Should().Be("mongodb://localhost/?readPreference=secondary");
         }
 
         [Fact]
@@ -371,7 +355,7 @@ namespace MongoDB.Driver.Tests
 
             var resolved = subject.Resolve();
 
-            Assert.Equal("mongodb://user%40GSSAPI.COM:password@localhost.test.build.10gen.cc/funny?authSource=thisDB&tls=true&replicaSet=rs0", resolved.ToString());
+            Assert.Equal("mongodb://user%40GSSAPI.COM:password@localhost.test.build.10gen.cc/funny?authSource=thisDB&tls=true&replicaSet=rs0", resolved.Url);
         }
 
         [Fact]
@@ -386,7 +370,7 @@ namespace MongoDB.Driver.Tests
 
             var resolved = await subject.ResolveAsync();
 
-            Assert.Equal("mongodb://user%40GSSAPI.COM:password@localhost.test.build.10gen.cc/funny?authSource=thisDB&tls=true&replicaSet=rs0", resolved.ToString());
+            Assert.Equal("mongodb://user%40GSSAPI.COM:password@localhost.test.build.10gen.cc/funny?authSource=thisDB&tls=true&replicaSet=rs0", resolved.Url);
         }
 
         [Fact]
@@ -451,13 +435,51 @@ namespace MongoDB.Driver.Tests
             result.Should().Be("mongodb://localhost");
         }
 
-        // private methods
+        [Fact]
+        public void Equals_should_distinguish_an_injected_setting_from_a_genuine_one()
+        {
+            var injected = new MongoUrlBuilder("mongodb://localhost") { ApplicationName = "app&replicaSet=rs0" }.ToMongoUrl();
+            var genuine = new MongoUrlBuilder("mongodb://localhost") { ApplicationName = "app", ReplicaSetName = "rs0" }.ToMongoUrl();
+
+            injected.Equals(genuine).Should().BeFalse();
+            injected.GetHashCode().Should().NotBe(genuine.GetHashCode());
+            injected.ApplicationName.Should().Be("app&replicaSet=rs0");
+            injected.ReplicaSetName.Should().BeNull();
+        }
+
+        [Fact]
+        public void Create_should_distinguish_an_injected_setting_from_a_genuine_one()
+        {
+            var injectedUrl = new MongoUrlBuilder("mongodb://localhost") { ApplicationName = "app&replicaSet=rs0" }.ToUnredactedString();
+
+            var injected = MongoUrl.Create(injectedUrl);
+            var genuine = MongoUrl.Create("mongodb://localhost/?appname=app&replicaSet=rs0");
+
+            injected.Should().NotBeSameAs(genuine);
+            injected.ApplicationName.Should().Be("app&replicaSet=rs0");
+            genuine.ApplicationName.Should().Be("app");
+            genuine.ReplicaSetName.Should().Be("rs0");
+        }
+
         private IEnumerable<MongoUrl> EnumerateBuiltAndParsedUrls(
             MongoUrlBuilder built,
             string connectionString)
         {
             yield return built.ToMongoUrl();
             yield return new MongoUrl(connectionString);
+        }
+
+        [Fact]
+        public void ToString_should_redact_credentials_but_Url_and_equality_should_not()
+        {
+            var url1 = new MongoUrl("mongodb://SECRETuser:SECRETpass1@db.internal/?authMechanism=MONGODB-AWS&authMechanismProperties=AWS_SESSION_TOKEN:SECRETtoken");
+            var url2 = new MongoUrl("mongodb://SECRETuser:SECRETpass2@db.internal/?authMechanism=MONGODB-AWS&authMechanismProperties=AWS_SESSION_TOKEN:SECRETtoken");
+
+            url1.ToString().Should().NotContainEquivalentOf("SECRET");
+            url1.ToString().Should().Be(url2.ToString()); // redacted forms are identical...
+            url1.Url.Should().Contain("SECRETpass1");
+            url1.Equals(url2).Should().BeFalse(); // ...but equality and hashing use the real canonical URL
+            MongoUrl.Create(url1.Url).Should().NotBeSameAs(MongoUrl.Create(url2.Url));
         }
     }
 }

@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.IO;
@@ -62,7 +62,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
         // https://github.com/mongodb/specifications/blob/44176c1b633819b5a070e05148a989d0c79d406d/source/auth/tests/mongodb-oidc.md?plain=1#L47
         [Theory]
         [ParameterAttributeData]
-        public async Task Callback_authentication_callback_called_during_authentication([Values(false, true)]bool async)
+        public async Task Callback_authentication_callback_called_during_authentication([Values(false, true)] bool async)
         {
             EnsureOidcIsConfigured();
 
@@ -85,7 +85,7 @@ namespace MongoDB.Driver.Tests.Specifications.auth
         // https://github.com/mongodb/specifications/blob/44176c1b633819b5a070e05148a989d0c79d406d/source/auth/tests/mongodb-oidc.md?plain=1#L54
         [Theory]
         [ParameterAttributeData]
-        public async Task Callback_authentication_callback_called_once_for_multiple_connections([Values(false, true)]bool async)
+        public async Task Callback_authentication_callback_called_once_for_multiple_connections([Values(false, true)] bool async)
         {
             EnsureOidcIsConfigured();
 

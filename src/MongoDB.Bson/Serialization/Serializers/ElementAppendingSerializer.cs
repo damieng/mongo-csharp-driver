@@ -1,17 +1,17 @@
-﻿/* Copyright 2017-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -28,12 +28,10 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// <seealso cref="MongoDB.Bson.Serialization.IBsonSerializer{TDocument}" />
     public sealed class ElementAppendingSerializer<TDocument> : IBsonSerializer<TDocument>
     {
-        // private fields
         private readonly IBsonSerializer<TDocument> _documentSerializer;
         private readonly List<BsonElement> _elements;
         private readonly Action<BsonWriterSettings> _writerSettingsConfigurator;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ElementAppendingSerializer{TDocument}" /> class.
         /// </summary>
@@ -52,11 +50,9 @@ namespace MongoDB.Bson.Serialization.Serializers
             _writerSettingsConfigurator = writerSettingsConfigurator; // can be null
         }
 
-        // public properties
         /// <inheritdoc />
         public Type ValueType => typeof(TDocument);
 
-        // public methods
         /// <inheritdoc />
         public TDocument Deserialize(BsonDeserializationContext context, BsonDeserializationArgs args)
         {
@@ -89,7 +85,8 @@ namespace MongoDB.Bson.Serialization.Serializers
         {
             var writer = context.Writer;
             var elementAppendingWriter = new ElementAppendingBsonWriter(writer, _elements, _writerSettingsConfigurator);
-            var elementAppendingContext = BsonSerializationContext.CreateRoot(elementAppendingWriter, builder => ConfigureElementAppendingContext(builder, context));
+            // Default domain is intentional: this serializer is only used by the wire protocol to wrap BsonDocumentSerializer with protocol metadata (lsid, txnNumber, maxTimeMS), both of which are domain-agnostic.
+            var elementAppendingContext = BsonSerializationContext.CreateRoot(elementAppendingWriter, BsonSerializationDomain.Default, builder => ConfigureElementAppendingContext(builder, context));
             _documentSerializer.Serialize(elementAppendingContext, args, value);
         }
 
@@ -98,7 +95,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             Serialize(context, args, (TDocument)value);
         }
 
-        // private methods
         private void ConfigureElementAppendingContext(BsonSerializationContext.Builder builder, BsonSerializationContext originalContext)
         {
             builder.IsDynamicType = originalContext.IsDynamicType;

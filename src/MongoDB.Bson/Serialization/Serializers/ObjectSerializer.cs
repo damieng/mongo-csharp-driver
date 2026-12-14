@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -25,15 +25,13 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// <summary>
     /// Represents a serializer for objects.
     /// </summary>
-    public sealed class ObjectSerializer : ClassSerializerBase<object>, IHasDiscriminatorConvention
+    public sealed class ObjectSerializer : ClassSerializerBase<object>, IHasDiscriminatorConvention, IHasSerializationDomain
     {
         #region static
-        // private static fields
         private static readonly Func<Type, bool> __allAllowedTypes = t => true;
         private static readonly ObjectSerializer __instance = new ObjectSerializer();
         private static readonly Func<Type, bool> __noAllowedTypes = t => false;
 
-        // public static properties
         /// <summary>
         /// An allowed types function that returns true for all types.
         /// </summary>
@@ -55,19 +53,23 @@ namespace MongoDB.Bson.Serialization.Serializers
         public static Func<Type, bool> NoAllowedTypes => __noAllowedTypes;
         #endregion
 
-        // private fields
         private readonly Func<Type, bool> _allowedDeserializationTypes;
         private readonly Func<Type, bool> _allowedSerializationTypes;
         private readonly IDiscriminatorConvention _discriminatorConvention;
         private readonly GuidRepresentation _guidRepresentation;
         private readonly Lazy<IBsonSerializer<Guid>> _guidSerializer;
+        private readonly IBsonSerializationDomain _serializationDomain;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ObjectSerializer"/> class.
         /// </summary>
         public ObjectSerializer()
-            : this(BsonSerializer.LookupDiscriminatorConvention(typeof(object)))
+            : this(BsonSerializationDomain.Default)
+        {
+        }
+
+        internal ObjectSerializer(IBsonSerializationDomain serializationDomain)
+            : this(serializationDomain, serializationDomain.LookupDiscriminatorConvention(typeof(object)))
         {
         }
 
@@ -77,7 +79,12 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <param name="discriminatorConvention">The discriminator convention.</param>
         /// <exception cref="System.ArgumentNullException">discriminatorConvention</exception>
         public ObjectSerializer(IDiscriminatorConvention discriminatorConvention)
-            : this(discriminatorConvention, GuidRepresentation.Unspecified)
+            : this(BsonSerializationDomain.Default, discriminatorConvention)
+        {
+        }
+
+        internal ObjectSerializer(IBsonSerializationDomain serializationDomain, IDiscriminatorConvention discriminatorConvention)
+            : this(serializationDomain, discriminatorConvention, GuidRepresentation.Unspecified)
         {
         }
 
@@ -87,7 +94,12 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <param name="discriminatorConvention">The discriminator convention.</param>
         /// <param name="guidRepresentation">The Guid representation.</param>
         public ObjectSerializer(IDiscriminatorConvention discriminatorConvention, GuidRepresentation guidRepresentation)
-            : this(discriminatorConvention, guidRepresentation, DefaultFrameworkAllowedTypes.AllowedTypes)
+            : this(BsonSerializationDomain.Default, discriminatorConvention, guidRepresentation)
+        {
+        }
+
+        internal ObjectSerializer(IBsonSerializationDomain serializationDomain, IDiscriminatorConvention discriminatorConvention, GuidRepresentation guidRepresentation)
+            : this(serializationDomain, discriminatorConvention, guidRepresentation, DefaultFrameworkAllowedTypes.AllowedTypes)
         {
         }
 
@@ -96,7 +108,12 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         /// <param name="allowedTypes">A delegate that determines what types are allowed.</param>
         public ObjectSerializer(Func<Type, bool> allowedTypes)
-            : this(BsonSerializer.LookupDiscriminatorConvention(typeof(object)), allowedTypes)
+            : this(BsonSerializationDomain.Default, allowedTypes)
+        {
+        }
+
+        internal ObjectSerializer(IBsonSerializationDomain serializationDomain, Func<Type, bool> allowedTypes)
+            : this(serializationDomain, serializationDomain.LookupDiscriminatorConvention(typeof(object)), allowedTypes)
         {
         }
 
@@ -106,7 +123,12 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <param name="discriminatorConvention">The discriminator convention.</param>
         /// <param name="allowedTypes">A delegate that determines what types are allowed.</param>
         public ObjectSerializer(IDiscriminatorConvention discriminatorConvention, Func<Type, bool> allowedTypes)
-            : this(discriminatorConvention, GuidRepresentation.Unspecified, allowedTypes)
+            : this(BsonSerializationDomain.Default, discriminatorConvention, allowedTypes)
+        {
+        }
+
+        internal ObjectSerializer(IBsonSerializationDomain serializationDomain, IDiscriminatorConvention discriminatorConvention, Func<Type, bool> allowedTypes)
+            : this(serializationDomain, discriminatorConvention, GuidRepresentation.Unspecified, allowedTypes)
         {
         }
 
@@ -117,7 +139,12 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <param name="guidRepresentation">The Guid representation.</param>
         /// <param name="allowedTypes">A delegate that determines what types are allowed.</param>
         public ObjectSerializer(IDiscriminatorConvention discriminatorConvention, GuidRepresentation guidRepresentation, Func<Type, bool> allowedTypes)
-            : this(discriminatorConvention, guidRepresentation, allowedTypes ?? throw new ArgumentNullException(nameof(allowedTypes)), allowedTypes)
+            : this(BsonSerializationDomain.Default, discriminatorConvention, guidRepresentation, allowedTypes)
+        {
+        }
+
+        internal ObjectSerializer(IBsonSerializationDomain serializationDomain, IDiscriminatorConvention discriminatorConvention, GuidRepresentation guidRepresentation, Func<Type, bool> allowedTypes)
+            : this(serializationDomain, discriminatorConvention, guidRepresentation, allowedTypes ?? throw new ArgumentNullException(nameof(allowedTypes)), allowedTypes)
         {
         }
 
@@ -133,7 +160,18 @@ namespace MongoDB.Bson.Serialization.Serializers
             GuidRepresentation guidRepresentation,
             Func<Type, bool> allowedDeserializationTypes,
             Func<Type, bool> allowedSerializationTypes)
+            : this(BsonSerializationDomain.Default, discriminatorConvention, guidRepresentation, allowedDeserializationTypes, allowedSerializationTypes)
         {
+        }
+
+        internal ObjectSerializer(
+            IBsonSerializationDomain serializationDomain,
+            IDiscriminatorConvention discriminatorConvention,
+            GuidRepresentation guidRepresentation,
+            Func<Type, bool> allowedDeserializationTypes,
+            Func<Type, bool> allowedSerializationTypes)
+        {
+            _serializationDomain = serializationDomain ?? throw new ArgumentNullException(nameof(serializationDomain));
             _discriminatorConvention = discriminatorConvention ?? throw new ArgumentNullException(nameof(discriminatorConvention));
             _allowedDeserializationTypes = allowedDeserializationTypes ?? throw new ArgumentNullException(nameof(allowedDeserializationTypes));
             _allowedSerializationTypes = allowedSerializationTypes ?? throw new ArgumentNullException(nameof(allowedSerializationTypes));
@@ -144,11 +182,10 @@ namespace MongoDB.Bson.Serialization.Serializers
             }
             else
             {
-                _guidSerializer = new Lazy<IBsonSerializer<Guid>>(() => BsonSerializer.LookupSerializer<Guid>());
+                _guidSerializer = new Lazy<IBsonSerializer<Guid>>(() => _serializationDomain.LookupSerializer<Guid>());
             }
         }
 
-        // public properties
         /// <summary>
         /// Gets the AllowedDeserializationTypes filter;
         /// </summary>
@@ -169,7 +206,8 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         public GuidRepresentation GuidRepresentation => _guidRepresentation;
 
-        // public methods
+        IBsonSerializationDomain IHasSerializationDomain.SerializationDomain => _serializationDomain;
+
         /// <summary>
         /// Deserializes a value.
         /// </summary>
@@ -352,7 +390,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <returns>An ObjectSerializer with the specified discriminator convention.</returns>
         public ObjectSerializer WithDiscriminatorConvention(IDiscriminatorConvention discriminatorConvention)
         {
-            return new ObjectSerializer(discriminatorConvention, _guidRepresentation, _allowedDeserializationTypes, _allowedSerializationTypes);
+            return new ObjectSerializer(_serializationDomain, discriminatorConvention, _guidRepresentation, _allowedDeserializationTypes, _allowedSerializationTypes);
         }
 
         /// <summary>
@@ -363,10 +401,9 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <returns></returns>
         public ObjectSerializer WithAllowedTypes(Func<Type, bool> allowedDeserializationTypes, Func<Type, bool> allowedSerializationTypes)
         {
-            return new ObjectSerializer(_discriminatorConvention, _guidRepresentation, allowedDeserializationTypes, allowedSerializationTypes);
+            return new ObjectSerializer(_serializationDomain, _discriminatorConvention, _guidRepresentation, allowedDeserializationTypes, allowedSerializationTypes);
         }
 
-        // private methods
         private object DeserializeDiscriminatedValue(BsonDeserializationContext context, BsonDeserializationArgs args)
         {
             var bsonReader = context.Reader;
@@ -396,7 +433,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             }
             else
             {
-                var serializer = BsonSerializer.LookupSerializer(actualType);
+                var serializer = _serializationDomain.LookupSerializer(actualType);
                 var polymorphicSerializer = serializer as IBsonPolymorphicSerializer;
                 if (polymorphicSerializer != null && polymorphicSerializer.IsDiscriminatorCompatibleWithObjectSerializer)
                 {
@@ -445,7 +482,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 throw new BsonSerializationException($"Type {actualType.FullName} is not configured as a type that is allowed to be serialized for this instance of ObjectSerializer.");
             }
 
-            var serializer = BsonSerializer.LookupSerializer(actualType);
+            var serializer = _serializationDomain.LookupSerializer(actualType);
 
             var polymorphicSerializer = serializer as IBsonPolymorphicSerializer;
             if (polymorphicSerializer != null && polymorphicSerializer.IsDiscriminatorCompatibleWithObjectSerializer)
@@ -477,12 +514,11 @@ namespace MongoDB.Bson.Serialization.Serializers
             }
         }
 
-        // nested types
         private static class DefaultFrameworkAllowedTypes
         {
-            private readonly static Func<Type, bool> __allowedTypes = AllowedTypesImplementation;
+            private static readonly Func<Type, bool> __allowedTypes = AllowedTypesImplementation;
 
-            private readonly static HashSet<Type> __allowedNonGenericTypesSet = new HashSet<Type>
+            private static readonly HashSet<Type> __allowedNonGenericTypesSet = new HashSet<Type>
             {
                 typeof(System.Boolean),
                 typeof(System.Byte),
@@ -522,7 +558,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 typeof(System.Version)
             };
 
-            private readonly static HashSet<Type> __allowedGenericTypesSet = new HashSet<Type>
+            private static readonly HashSet<Type> __allowedGenericTypesSet = new HashSet<Type>
             {
                 typeof(System.Collections.Generic.Dictionary<,>),
                 typeof(System.Collections.Generic.HashSet<>),

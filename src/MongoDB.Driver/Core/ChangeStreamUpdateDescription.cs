@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2017-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Linq;
@@ -27,13 +28,11 @@ namespace MongoDB.Driver
     /// </summary>
     public sealed class ChangeStreamUpdateDescription
     {
-        // private fields
         private readonly BsonDocument _disambiguatedPaths;
         private readonly string[] _removedFields;
         private readonly BsonArray _truncatedArrays;
         private readonly BsonDocument _updatedFields;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ChangeStreamUpdateDescription" /> class.
         /// </summary>
@@ -94,7 +93,7 @@ namespace MongoDB.Driver
         /// level key because <c>{ "0": "a" }</c> is not ambiguous - update paths would simply be <c>'0'</c> which is unambiguous because BSON documents cannot have
         /// arrays at the top level. Each entry in the document maps an update path to an array which contains the actual path used when the document
         /// was updated. For example, given a document with the following shape <c>{ "a": { "0": 0 } }</c> and an update of <c>{ $inc: { "a.0": 1 } }</c>,
-        /// <see cref="ChangeStreamDocument{TDocument}.DisambiguatedPaths"/> would look like the following:
+        /// the disambiguated paths would look like the following:
         /// </para>
         /// <code>
         ///   {
@@ -110,7 +109,6 @@ namespace MongoDB.Driver
         /// </remarks>
         public BsonDocument DisambiguatedPaths => _disambiguatedPaths;
 
-        // public properties
         /// <summary>
         /// Gets the removed fields.
         /// </summary>
@@ -135,7 +133,6 @@ namespace MongoDB.Driver
         /// </value>
         public BsonDocument UpdatedFields => _updatedFields;
 
-        // public methods
         /// <inheritdoc />
         public override bool Equals(object obj)
         {

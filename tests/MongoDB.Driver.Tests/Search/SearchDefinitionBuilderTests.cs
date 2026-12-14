@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -1144,7 +1144,7 @@ namespace MongoDB.Driver.Tests.Search
                 "{ phrase: { query: 'foo', path: 'x', score: { constant: { value: 1 } } } }");
 
             AssertRendered(
-                subject.Phrase("x", "foo", new SearchPhraseOptions<BsonDocument> { Score = scoreBuilder.Constant(1), Slop = 5}),
+                subject.Phrase("x", "foo", new SearchPhraseOptions<BsonDocument> { Score = scoreBuilder.Constant(1), Slop = 5 }),
                 "{ phrase: { query: 'foo', slop: 5, path: 'x', score: { constant: { value: 1 } } } }");
         }
 
@@ -1342,11 +1342,11 @@ namespace MongoDB.Driver.Tests.Search
             var subjectTyped = CreateSubject<AttributesTestClass>();
 
             AssertRendered(
-                subjectTyped.Range(t => t.DefaultLong, new SearchRange<long>(testLong, null, false, false )),
+                subjectTyped.Range(t => t.DefaultLong, new SearchRange<long>(testLong, null, false, false)),
                 """{"range" :{ "gt" : 23, "path" : "DefaultLong" }}""");
 
             AssertRendered(
-                subjectTyped.Range(t => t.StringLong, new SearchRange<long>(testLong, null, false, false )),
+                subjectTyped.Range(t => t.StringLong, new SearchRange<long>(testLong, null, false, false)),
                 """{"range":{ "gt" : "23", "path" : "StringLong" }}""");
         }
 
@@ -1357,11 +1357,11 @@ namespace MongoDB.Driver.Tests.Search
             var subjectTyped = CreateSubject<AttributesTestClass>();
 
             AssertRendered(
-                subjectTyped.Range("DefaultLong", new SearchRange<long>(testLong, null, false, false )),
+                subjectTyped.Range("DefaultLong", new SearchRange<long>(testLong, null, false, false)),
                 """{"range" :{ "gt" : 23, "path" : "DefaultLong" }}""");
 
             AssertRendered(
-                subjectTyped.Range("StringLong", new SearchRange<long>(testLong, null, false, false )),
+                subjectTyped.Range("StringLong", new SearchRange<long>(testLong, null, false, false)),
                 """{"range":{ "gt" : "23", "path" : "StringLong" }}""");
         }
 
@@ -1374,7 +1374,7 @@ namespace MongoDB.Driver.Tests.Search
             var subjectTyped = CreateSubject<AttributesTestClass>();
 
             AssertRendered(
-                subjectTyped.Range(t => t.DefaultLong, new SearchRange<long>(testLong, null, false, false )),
+                subjectTyped.Range(t => t.DefaultLong, new SearchRange<long>(testLong, null, false, false)),
                 """{"range":{ "gt" : "23", "path" : "DefaultLong" }}""");
         }
 
@@ -1516,7 +1516,7 @@ namespace MongoDB.Driver.Tests.Search
                 "{ text: { query: ['foo', 'bar'], synonyms: 'testSynonyms', path: ['x', 'y'] } }");
 
             AssertRendered(
-                subject.Text(new[] { "x", "y" }, new[] { "foo", "bar" }, new SearchTextOptions<BsonDocument>{ MatchCriteria = MatchCriteria.Any }),
+                subject.Text(new[] { "x", "y" }, new[] { "foo", "bar" }, new SearchTextOptions<BsonDocument> { MatchCriteria = MatchCriteria.Any }),
                 "{ text: { query: ['foo', 'bar'], matchCriteria: 'any', path: ['x', 'y'] } }");
 
             AssertRendered(
@@ -1540,7 +1540,7 @@ namespace MongoDB.Driver.Tests.Search
                 "{ text: { query: 'foo', synonyms: 'testSynonyms', path: 'x', score: { constant: { value: 1 } } } }");
 
             AssertRendered(
-                subject.Text("x", "foo", new SearchTextOptions<BsonDocument> {Score = scoreBuilder.Constant(1), MatchCriteria = MatchCriteria.All}),
+                subject.Text("x", "foo", new SearchTextOptions<BsonDocument> { Score = scoreBuilder.Constant(1), MatchCriteria = MatchCriteria.All }),
                 "{ text: { query: 'foo', matchCriteria: 'all', path: 'x', score: { constant: { value: 1 } } } }");
         }
 
@@ -1564,7 +1564,7 @@ namespace MongoDB.Driver.Tests.Search
                 subject.Text(x => x.FirstName, "foo"),
                 "{ text: { query: 'foo', path: 'fn' } }");
             AssertRendered(
-                subject.Text(x => x.FirstName, "foo", new SearchTextOptions<Person> { MatchCriteria = MatchCriteria.All}),
+                subject.Text(x => x.FirstName, "foo", new SearchTextOptions<Person> { MatchCriteria = MatchCriteria.All }),
                 "{ text: { query: 'foo', matchCriteria: 'all', path: 'fn' } }");
             AssertRendered(
                 subject.Text("FirstName", "foo"),

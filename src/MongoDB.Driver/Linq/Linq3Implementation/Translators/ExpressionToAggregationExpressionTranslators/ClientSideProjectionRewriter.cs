@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,6 +13,8 @@
  * limitations under the License.
  */
 
+#nullable disable
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,7 +27,7 @@ using ExpressionVisitor = System.Linq.Expressions.ExpressionVisitor;
 
 namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToAggregationExpressionTranslators
 {
-    internal class ClientSideProjectionRewriter: ExpressionVisitor
+    internal class ClientSideProjectionRewriter : ExpressionVisitor
     {
         #region static
         public static (TranslatedExpression[], LambdaExpression) RewriteProjection(TranslationContext context, LambdaExpression projectionLambda, IBsonSerializer sourceSerializer)
@@ -88,6 +89,35 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToAggreg
                     snippet.Expression.Type);
 
             return snippetReference;
+        }
+
+        protected override Expression VisitMemberInit(MemberInitExpression node)
+        {
+            // don't let Visit replace the NewExpression with a snippet reference, which would
+            // break VisitAndConvert<NewExpression> in the base visitor; visit only the arguments
+            var newExpression = node.NewExpression;
+            var arguments = Visit(newExpression.Arguments);
+            if (arguments != newExpression.Arguments)
+            {
+                newExpression = newExpression.Update(arguments);
+            }
+
+            var bindings = Visit(node.Bindings, VisitMemberBinding);
+            return node.Update(newExpression, bindings);
+        }
+
+        protected override Expression VisitListInit(ListInitExpression node)
+        {
+            // same rationale as VisitMemberInit
+            var newExpression = node.NewExpression;
+            var arguments = Visit(newExpression.Arguments);
+            if (arguments != newExpression.Arguments)
+            {
+                newExpression = newExpression.Update(arguments);
+            }
+
+            var initializers = Visit(node.Initializers, VisitElementInit);
+            return node.Update(newExpression, initializers);
         }
 
         protected override Expression VisitMethodCall(MethodCallExpression node)

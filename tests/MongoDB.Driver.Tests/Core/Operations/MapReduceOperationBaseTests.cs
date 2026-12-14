@@ -1,35 +1,32 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
-using System.Threading;
 using FluentAssertions;
 using MongoDB.Bson;
-using MongoDB.TestHelpers.XunitExtensions;
 using MongoDB.Driver.Core.WireProtocol.Messages.Encoders;
+using MongoDB.TestHelpers.XunitExtensions;
 using Xunit;
 
 namespace MongoDB.Driver.Core.Operations
 {
     public class MapReduceOperationBaseTests : OperationTestBase
     {
-        // fields
         private readonly BsonJavaScript _mapFunction = "map";
         private readonly BsonJavaScript _reduceFunction = "reduce";
 
-        // test methods
         [Theory]
         [ParameterAttributeData]
         public void Collation_should_get_and_set_value(
@@ -72,14 +69,10 @@ namespace MongoDB.Driver.Core.Operations
             subject.Collation.Should().BeNull();
             subject.Filter.Should().BeNull();
             subject.FinalizeFunction.Should().BeNull();
-#pragma warning disable 618
-            subject.JavaScriptMode.Should().NotHaveValue();
-#pragma warning restore 618
             subject.Limit.Should().NotHaveValue();
             subject.MaxTime.Should().NotHaveValue();
             subject.Scope.Should().BeNull();
             subject.Sort.Should().BeNull();
-            subject.Verbose.Should().NotHaveValue();
         }
 
         [Fact]
@@ -122,10 +115,11 @@ namespace MongoDB.Driver.Core.Operations
         public void CreateCommand_should_return_the_expected_result()
         {
             var subject = new FakeMapReduceOperation(_collectionNamespace, _mapFunction, _reduceFunction, _messageEncoderSettings);
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription);
+            var result = subject.CreateCommand(operationContext, connectionDescription);
 
             var expectedResult = new BsonDocument
             {
@@ -148,11 +142,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 Collation = collation
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription);
+            var result = subject.CreateCommand(operationContext, connectionDescription);
 
             var expectedResult = new BsonDocument
             {
@@ -176,10 +170,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 Filter = filter
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription);
+            var result = subject.CreateCommand(operationContext, connectionDescription);
 
             var expectedResult = new BsonDocument
             {
@@ -203,10 +198,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 FinalizeFunction = finalizeFunction
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription);
+            var result = subject.CreateCommand(operationContext, connectionDescription);
 
             var expectedResult = new BsonDocument
             {
@@ -221,34 +217,6 @@ namespace MongoDB.Driver.Core.Operations
 
         [Theory]
         [ParameterAttributeData]
-        public void CreateCommand_should_return_the_expected_result_when_JavaScriptMode_is_provided(
-            [Values(null, false, true)]
-            bool? javaScriptMode)
-        {
-            var subject = new FakeMapReduceOperation(_collectionNamespace, _mapFunction, _reduceFunction, _messageEncoderSettings)
-            {
-#pragma warning disable 618
-                JavaScriptMode = javaScriptMode
-#pragma warning restore 618
-            };
-            var session = OperationTestHelper.CreateSession();
-            var connectionDescription = OperationTestHelper.CreateConnectionDescription();
-
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription);
-
-            var expectedResult = new BsonDocument
-            {
-                { "mapReduce", _collectionNamespace.CollectionName },
-                { "map", _mapFunction },
-                { "reduce", _reduceFunction },
-                { "out", new BsonDocument("fake", 1) },
-                { "jsMode", () => javaScriptMode.Value, javaScriptMode.HasValue }
-            };
-            result.Should().Be(expectedResult);
-        }
-
-        [Theory]
-        [ParameterAttributeData]
         public void CreateCommand_should_return_the_expected_result_when_Limit_is_provided(
             [Values(null, 1L, 2L)]
             long? limit)
@@ -257,10 +225,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 Limit = limit
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription);
+            var result = subject.CreateCommand(operationContext, connectionDescription);
 
             var expectedResult = new BsonDocument
             {
@@ -286,10 +255,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 MaxTime = TimeSpan.FromTicks(maxTimeTicks)
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription);
+            var result = subject.CreateCommand(operationContext, connectionDescription);
 
             var expectedResult = new BsonDocument
             {
@@ -312,11 +282,10 @@ namespace MongoDB.Driver.Core.Operations
             {
                 MaxTime = TimeSpan.FromTicks(10)
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var operationContext = new OperationContext(OperationTestHelper.CreateSession(), timeout: TimeSpan.FromMilliseconds(timeoutMs));
 
-            var operationContext = new OperationContext(TimeSpan.FromMilliseconds(timeoutMs), CancellationToken.None);
-            var result = subject.CreateCommand(operationContext, session, connectionDescription);
+            var result = subject.CreateCommand(operationContext, connectionDescription);
 
             result.Should().NotContain("maxTimeMS");
         }
@@ -332,10 +301,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 Scope = scope
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription);
+            var result = subject.CreateCommand(operationContext, connectionDescription);
 
             var expectedResult = new BsonDocument
             {
@@ -359,10 +329,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 Sort = sort
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription);
+            var result = subject.CreateCommand(operationContext, connectionDescription);
 
             var expectedResult = new BsonDocument
             {
@@ -371,32 +342,6 @@ namespace MongoDB.Driver.Core.Operations
                 { "reduce", _reduceFunction },
                 { "out", new BsonDocument("fake", 1) },
                 { "sort", sort, sort != null }
-            };
-            result.Should().Be(expectedResult);
-        }
-
-        [Theory]
-        [ParameterAttributeData]
-        public void CreateCommand_should_return_the_expected_result_when_Verbose_is_provided(
-            [Values(null, false, true)]
-            bool? verbose)
-        {
-            var subject = new FakeMapReduceOperation(_collectionNamespace, _mapFunction, _reduceFunction, _messageEncoderSettings)
-            {
-                Verbose = verbose
-            };
-            var session = OperationTestHelper.CreateSession();
-            var connectionDescription = OperationTestHelper.CreateConnectionDescription();
-
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription);
-
-            var expectedResult = new BsonDocument
-            {
-                { "mapReduce", _collectionNamespace.CollectionName },
-                { "map", _mapFunction },
-                { "reduce", _reduceFunction },
-                { "out", new BsonDocument("fake", 1) },
-                { "verbose", () => verbose.Value, verbose.HasValue }
             };
             result.Should().Be(expectedResult);
         }
@@ -429,22 +374,6 @@ namespace MongoDB.Driver.Core.Operations
             var result = subject.FinalizeFunction;
 
             result.Should().BeSameAs(value);
-        }
-
-        [Theory]
-        [ParameterAttributeData]
-        public void JavaScriptMode_should_get_and_set_value(
-            [Values(null, false, true)]
-            bool? value)
-        {
-            var subject = new FakeMapReduceOperation(_collectionNamespace, _mapFunction, _reduceFunction, _messageEncoderSettings);
-
-#pragma warning disable 618
-            subject.JavaScriptMode = value;
-            var result = subject.JavaScriptMode;
-#pragma warning restore 618
-
-            result.Should().Be(value);
         }
 
         [Theory]
@@ -553,21 +482,6 @@ namespace MongoDB.Driver.Core.Operations
             result.Should().Be(value);
         }
 
-        [Theory]
-        [ParameterAttributeData]
-        public void Verbose_should_get_and_set_value(
-            [Values(null, false, true)]
-            bool? value)
-        {
-            var subject = new FakeMapReduceOperation(_collectionNamespace, _mapFunction, _reduceFunction, _messageEncoderSettings);
-
-            subject.Verbose = value;
-            var result = subject.Verbose;
-
-            result.Should().Be(value);
-        }
-
-        // nested types
 #pragma warning disable CS0618 // Type or member is obsolete
         private class FakeMapReduceOperation : MapReduceOperationBase
 #pragma warning restore CS0618 // Type or member is obsolete

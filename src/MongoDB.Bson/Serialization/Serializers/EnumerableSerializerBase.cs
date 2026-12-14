@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections;
@@ -26,16 +26,15 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// <typeparam name="TValue">The type of the value.</typeparam>
     public abstract class EnumerableSerializerBase<TValue> : SerializerBase<TValue>, IBsonArraySerializer where TValue : IEnumerable
     {
-        // private fields
         private readonly IDiscriminatorConvention _discriminatorConvention = new ScalarDiscriminatorConvention("_t");
         private readonly Lazy<IBsonSerializer> _lazyItemSerializer;
+        private protected readonly IBsonSerializationDomain _serializationDomain;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="EnumerableSerializerBase{TValue}"/> class.
         /// </summary>
         protected EnumerableSerializerBase()
-            : this(BsonSerializer.SerializerRegistry)
+            : this(BsonSerializationDomain.Default)
         {
         }
 
@@ -44,12 +43,18 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         /// <param name="itemSerializer">The item serializer.</param>
         protected EnumerableSerializerBase(IBsonSerializer itemSerializer)
+            : this(BsonSerializationDomain.Default, itemSerializer)
+        {
+        }
+
+        internal EnumerableSerializerBase(IBsonSerializationDomain serializationDomain, IBsonSerializer itemSerializer)
         {
             if (itemSerializer == null)
             {
                 throw new ArgumentNullException("itemSerializer");
             }
 
+            _serializationDomain = serializationDomain;
             _lazyItemSerializer = new Lazy<IBsonSerializer>(() => itemSerializer);
         }
 
@@ -64,7 +69,14 @@ namespace MongoDB.Bson.Serialization.Serializers
                 throw new ArgumentNullException("serializerRegistry");
             }
 
+            _serializationDomain = (serializerRegistry as IHasSerializationDomain)?.SerializationDomain ?? BsonSerializationDomain.Default;
             _lazyItemSerializer = new Lazy<IBsonSerializer>(() => serializerRegistry.GetSerializer(typeof(object)));
+        }
+
+        internal EnumerableSerializerBase(IBsonSerializationDomain serializationDomain)
+        {
+            _serializationDomain = serializationDomain;
+            _lazyItemSerializer = new Lazy<IBsonSerializer>(() => serializationDomain.SerializerRegistry.GetSerializer(typeof(object)));
         }
 
         /// <summary>
@@ -78,7 +90,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             get { return _lazyItemSerializer.Value; }
         }
 
-        // public methods
         /// <summary>
         /// Deserializes a value.
         /// </summary>
@@ -112,7 +123,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     return FinalizeResult(accumulator);
 
                 case BsonType.Document:
-                    var serializer = new DiscriminatedWrapperSerializer<TValue>(_discriminatorConvention, this);
+                    var serializer = new DiscriminatedWrapperSerializer<TValue>(_serializationDomain, _discriminatorConvention, this);
                     if (serializer.IsPositionedAtDiscriminatedWrapper(context))
                     {
                         return (TValue)serializer.Deserialize(context);
@@ -183,13 +194,12 @@ namespace MongoDB.Bson.Serialization.Serializers
                 }
                 else
                 {
-                    var serializer = new DiscriminatedWrapperSerializer<TValue>(_discriminatorConvention, this);
+                    var serializer = new DiscriminatedWrapperSerializer<TValue>(_serializationDomain, _discriminatorConvention, this);
                     serializer.Serialize(context, value);
                 }
             }
         }
 
-        // protected methods
         /// <summary>
         /// Adds the item.
         /// </summary>
@@ -225,16 +235,15 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// <typeparam name="TItem">The type of the items.</typeparam>
     public abstract class EnumerableSerializerBase<TValue, TItem> : SerializerBase<TValue>, IBsonArraySerializer where TValue : IEnumerable<TItem>
     {
-        // private fields
         private readonly IDiscriminatorConvention _discriminatorConvention = new ScalarDiscriminatorConvention("_t");
         private readonly Lazy<IBsonSerializer<TItem>> _lazyItemSerializer;
+        private protected readonly IBsonSerializationDomain _serializationDomain;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="EnumerableSerializerBase{TValue, TItem}"/> class.
         /// </summary>
         protected EnumerableSerializerBase()
-            : this(BsonSerializer.SerializerRegistry)
+            : this(BsonSerializationDomain.Default)
         {
         }
 
@@ -243,12 +252,18 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         /// <param name="itemSerializer">The item serializer.</param>
         protected EnumerableSerializerBase(IBsonSerializer<TItem> itemSerializer)
+            : this(BsonSerializationDomain.Default, itemSerializer)
+        {
+        }
+
+        internal EnumerableSerializerBase(IBsonSerializationDomain serializationDomain, IBsonSerializer<TItem> itemSerializer)
         {
             if (itemSerializer == null)
             {
                 throw new ArgumentNullException("itemSerializer");
             }
 
+            _serializationDomain = serializationDomain;
             _lazyItemSerializer = new Lazy<IBsonSerializer<TItem>>(() => itemSerializer);
         }
 
@@ -263,10 +278,16 @@ namespace MongoDB.Bson.Serialization.Serializers
                 throw new ArgumentNullException("serializerRegistry");
             }
 
+            _serializationDomain = (serializerRegistry as IHasSerializationDomain)?.SerializationDomain ?? BsonSerializationDomain.Default;
             _lazyItemSerializer = new Lazy<IBsonSerializer<TItem>>(() => serializerRegistry.GetSerializer<TItem>());
         }
 
-        // public properties
+        internal EnumerableSerializerBase(IBsonSerializationDomain serializationDomain)
+        {
+            _serializationDomain = serializationDomain;
+            _lazyItemSerializer = new Lazy<IBsonSerializer<TItem>>(() => serializationDomain.SerializerRegistry.GetSerializer<TItem>());
+        }
+
         /// <summary>
         /// Gets the item serializer.
         /// </summary>
@@ -278,7 +299,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             get { return _lazyItemSerializer.Value; }
         }
 
-        // public methods
         /// <summary>
         /// Deserializes a value.
         /// </summary>
@@ -312,7 +332,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     return FinalizeResult(accumulator);
 
                 case BsonType.Document:
-                    var serializer = new DiscriminatedWrapperSerializer<TValue>(_discriminatorConvention, this);
+                    var serializer = new DiscriminatedWrapperSerializer<TValue>(_serializationDomain, _discriminatorConvention, this);
                     if (serializer.IsPositionedAtDiscriminatedWrapper(context))
                     {
                         return (TValue)serializer.Deserialize(context);
@@ -384,13 +404,12 @@ namespace MongoDB.Bson.Serialization.Serializers
                 }
                 else
                 {
-                    var serializer = new DiscriminatedWrapperSerializer<TValue>(_discriminatorConvention, this);
+                    var serializer = new DiscriminatedWrapperSerializer<TValue>(_serializationDomain, _discriminatorConvention, this);
                     serializer.Serialize(context, value);
                 }
             }
         }
 
-        // protected methods
         /// <summary>
         /// Adds the item.
         /// </summary>
@@ -419,4 +438,3 @@ namespace MongoDB.Bson.Serialization.Serializers
         protected abstract TValue FinalizeResult(object accumulator);
     }
 }
-

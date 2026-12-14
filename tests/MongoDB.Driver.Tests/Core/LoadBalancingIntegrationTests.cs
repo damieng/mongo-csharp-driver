@@ -1,25 +1,25 @@
-﻿/* Copyright 2021-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Bson.TestHelpers;
-using MongoDB.TestHelpers.XunitExtensions;
 using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Clusters;
 using MongoDB.Driver.Core.Connections;
@@ -28,6 +28,7 @@ using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.Operations;
 using MongoDB.Driver.Core.TestHelpers.XunitExtensions;
 using MongoDB.Driver.TestHelpers;
+using MongoDB.TestHelpers.XunitExtensions;
 using Xunit;
 
 namespace MongoDB.Driver.Core.Tests
@@ -536,7 +537,6 @@ namespace MongoDB.Driver.Core.Tests
             }
         }
 
-        // private methods
         private void AbortTransaction(ICoreSessionHandle session, bool async)
         {
             if (async)
@@ -612,13 +612,14 @@ namespace MongoDB.Driver.Core.Tests
                 new[] { new InsertRequest(new BsonDocument()) },
                 _messageEncoderSettings);
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             if (async)
             {
-                return bulkInsertOperation.ExecuteAsync(OperationContext.NoTimeout, context).GetAwaiter().GetResult();
+                return bulkInsertOperation.ExecuteAsync(operationContext, context).GetAwaiter().GetResult();
             }
             else
             {
-                return bulkInsertOperation.Execute(OperationContext.NoTimeout, context);
+                return bulkInsertOperation.Execute(operationContext, context);
             }
         }
 
@@ -632,28 +633,30 @@ namespace MongoDB.Driver.Core.Tests
                 BatchSize = 1
             };
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             if (async)
             {
-                return findOperation.ExecuteAsync(OperationContext.NoTimeout, context).GetAwaiter().GetResult();
+                return findOperation.ExecuteAsync(operationContext, context).GetAwaiter().GetResult();
             }
             else
             {
-                return findOperation.Execute(OperationContext.NoTimeout, context);
+                return findOperation.Execute(operationContext, context);
             }
         }
 
         private RetryableReadContext CreateRetryableReadContext(IReadBindingHandle readBindingHandle, bool async)
         {
             var retryableContext = new RetryableReadContext(readBindingHandle, retryRequested: false, RetryabilityHelper.OperationRetryBackpressureConstants.DefaultMaxRetries, false);
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             if (async)
             {
-                retryableContext.SelectServerAsync(OperationContext.NoTimeout, null).GetAwaiter().GetResult();
-                retryableContext.AcquireChannelAsync(OperationContext.NoTimeout).GetAwaiter().GetResult();
+                retryableContext.SelectServerAsync(operationContext, null).GetAwaiter().GetResult();
+                retryableContext.AcquireChannelAsync(operationContext).GetAwaiter().GetResult();
             }
             else
             {
-                retryableContext.SelectServer(OperationContext.NoTimeout, null);
-                retryableContext.AcquireChannel(OperationContext.NoTimeout);
+                retryableContext.SelectServer(operationContext, null);
+                retryableContext.AcquireChannel(operationContext);
             }
             return retryableContext;
         }
@@ -671,15 +674,16 @@ namespace MongoDB.Driver.Core.Tests
         private RetryableWriteContext CreateRetryableWriteContext(IReadWriteBindingHandle readWriteBindingHandle, bool async)
         {
             var retryableContext = new RetryableWriteContext(readWriteBindingHandle, retryRequested: false, RetryabilityHelper.OperationRetryBackpressureConstants.DefaultMaxRetries, false);
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             if (async)
             {
-                retryableContext.SelectServerAsync(OperationContext.NoTimeout, null).GetAwaiter().GetResult();
-                retryableContext.AcquireChannelAsync(OperationContext.NoTimeout).GetAwaiter().GetResult();
+                retryableContext.SelectServerAsync(operationContext, null).GetAwaiter().GetResult();
+                retryableContext.AcquireChannelAsync(operationContext).GetAwaiter().GetResult();
             }
             else
             {
-                retryableContext.SelectServer(OperationContext.NoTimeout, null);
-                retryableContext.AcquireChannel(OperationContext.NoTimeout);
+                retryableContext.SelectServer(operationContext, null);
+                retryableContext.AcquireChannel(operationContext);
             }
             return retryableContext;
         }
@@ -733,8 +737,8 @@ namespace MongoDB.Driver.Core.Tests
         private void SkipIfNotLoadBalancingMode()
         {
 #if DEBUG
-            RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.Linux);
-            RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.MacOS);
+            RequirePlatform.Check().SkipWhen(OSPlatform.Linux);
+            RequirePlatform.Check().SkipWhen(OSPlatform.OSX);
             // Make sure that LB is started. "nginx" is a LB we use for windows testing
             RequireEnvironment.Check().ProcessStarted("nginx");
             Environment.SetEnvironmentVariable("MONGODB_URI", "mongodb://localhost:17017?loadBalanced=true");
@@ -747,13 +751,12 @@ namespace MongoDB.Driver.Core.Tests
             RequireEnvironment.Check().EnvironmentVariable("SINGLE_MONGOS_LB_URI"); // these env variables are used only on the scripting side
             RequireEnvironment.Check().EnvironmentVariable("MULTI_MONGOS_LB_URI");
             // EG currently supports LB only for Ubuntu
-            RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.Windows);
-            RequirePlatform.Check().SkipWhen(SupportedOperatingSystem.MacOS);
+            RequirePlatform.Check().SkipWhen(OSPlatform.Windows);
+            RequirePlatform.Check().SkipWhen(OSPlatform.OSX);
             RequireServer.Check().ClusterType(ClusterType.LoadBalanced);
 #endif
         }
 
-        // nested types
         private class DisposableBindingBundle<TBinding, TRetryableContext> : IDisposable where TBinding : IDisposable where TRetryableContext : IDisposable
         {
             private readonly TBinding _bindingHandle;

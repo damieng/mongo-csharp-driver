@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections;
@@ -31,20 +31,17 @@ namespace MongoDB.Bson.Serialization.Serializers
         IBsonDictionarySerializer
         where TDictionary : class, IDictionary
     {
-        // private constants
         private static class Flags
         {
             public const long Key = 1;
             public const long Value = 2;
         }
 
-        // private fields
         private readonly DictionaryRepresentation _dictionaryRepresentation;
         private readonly SerializerHelper _helper;
         private readonly IBsonSerializer _keySerializer;
         private readonly IBsonSerializer _valueSerializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="DictionarySerializerBase{TDictionary}"/> class.
         /// </summary>
@@ -58,7 +55,12 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         /// <param name="dictionaryRepresentation">The dictionary representation.</param>
         public DictionarySerializerBase(DictionaryRepresentation dictionaryRepresentation)
-            : this(dictionaryRepresentation, BsonSerializer.LookupSerializer<object>(), BsonSerializer.LookupSerializer<object>())
+            : this(BsonSerializationDomain.Default, dictionaryRepresentation)
+        {
+        }
+
+        internal DictionarySerializerBase(IBsonSerializationDomain serializationDomain, DictionaryRepresentation dictionaryRepresentation)
+            : this(dictionaryRepresentation, serializationDomain.LookupSerializer<object>(), serializationDomain.LookupSerializer<object>())
         {
         }
 
@@ -81,7 +83,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             );
         }
 
-        // public properties
         /// <summary>
         /// Gets the dictionary representation.
         /// </summary>
@@ -115,7 +116,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             get { return _valueSerializer; }
         }
 
-        // public methods
         /// <inheritdoc/>
         public override bool Equals(object? obj)
         {
@@ -148,7 +148,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             return true;
         }
 
-        // protected methods
         /// <summary>
         /// Deserializes a value.
         /// </summary>
@@ -200,14 +199,12 @@ namespace MongoDB.Bson.Serialization.Serializers
             }
         }
 
-        // protected methods
         /// <summary>
         /// Creates the instance.
         /// </summary>
         /// <returns>The instance.</returns>
         protected abstract TDictionary CreateInstance();
 
-        // private methods
         private TDictionary DeserializeArrayRepresentation(BsonDeserializationContext context)
         {
             var dictionary = CreateInstance();
@@ -359,20 +356,17 @@ namespace MongoDB.Bson.Serialization.Serializers
         IBsonDictionarySerializer
         where TDictionary : class, IEnumerable<KeyValuePair<TKey, TValue>>
     {
-        // private constants
         private static class Flags
         {
             public const long Key = 1;
             public const long Value = 2;
         }
 
-        // private fields
         private readonly DictionaryRepresentation _dictionaryRepresentation;
         private readonly SerializerHelper _helper;
         private protected readonly Lazy<IBsonSerializer<TKey>> _lazyKeySerializer;
         private protected readonly Lazy<IBsonSerializer<TValue>> _lazyValueSerializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="DictionarySerializerBase{TDictionary, TKey, TValue}"/> class.
         /// </summary>
@@ -386,7 +380,12 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         /// <param name="dictionaryRepresentation">The dictionary representation.</param>
         public DictionarySerializerBase(DictionaryRepresentation dictionaryRepresentation)
-            : this(dictionaryRepresentation, BsonSerializer.SerializerRegistry)
+            : this(BsonSerializationDomain.Default, dictionaryRepresentation)
+        {
+        }
+
+        internal DictionarySerializerBase(IBsonSerializationDomain serializationDomain, DictionaryRepresentation dictionaryRepresentation)
+            : this(dictionaryRepresentation, serializationDomain.SerializerRegistry)
         {
         }
 
@@ -445,7 +444,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             );
         }
 
-        // public properties
         /// <summary>
         /// Gets the dictionary representation.
         /// </summary>
@@ -479,7 +477,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             get { return _lazyValueSerializer.Value; }
         }
 
-        // public methods
         /// <inheritdoc/>
         public override bool Equals(object? obj)
         {
@@ -540,7 +537,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             return true;
         }
 
-        // protected methods
         /// <summary>
         /// Deserializes a value.
         /// </summary>
@@ -596,7 +592,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             }
         }
 
-        // protected methods
         /// <summary>
         /// Creates an accumulator.
         /// </summary>
@@ -616,7 +611,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             return (TDictionary)accumulator;
         }
 
-        // private methods
         private TDictionary DeserializeArrayRepresentation(BsonDeserializationContext context)
         {
 
@@ -756,7 +750,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             return (string)keyValue!;
         }
 
-        // explicit interface implementations
         IBsonSerializer IBsonDictionarySerializer.KeySerializer
         {
             get { return KeySerializer; }

@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -19,7 +19,9 @@ using System.Linq;
 using System.Security.Authentication;
 using FluentAssertions;
 using MongoDB.Bson;
-using MongoDB.Driver.Core.Compression;
+using MongoDB.Bson.Serialization;
+using MongoDB.Driver.Compression;
+using MongoDB.Driver.Configuration;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Connections;
 using MongoDB.Driver.Core.Servers;
@@ -41,6 +43,26 @@ namespace MongoDB.Driver.Tests
             subject1.Should().NotBeSameAs(subject2);
             subject1.Equals(subject2).Should().BeTrue();
             subject1.GetHashCode().Should().Be(subject2.GetHashCode());
+        }
+
+        [Fact]
+        public void Equals_should_return_true_if_only_SerializationDomain_differs()
+        {
+            var settings1 = new MongoClientSettings
+            {
+                SerializationDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("A")
+            };
+            var settings2 = new MongoClientSettings
+            {
+                SerializationDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("B")
+            };
+
+            var key1 = settings1.ToClusterKey();
+            var key2 = settings2.ToClusterKey();
+
+            key1.Should().NotBeSameAs(key2);
+            key1.Equals(key2).Should().BeTrue();
+            key1.GetHashCode().Should().Be(key2.GetHashCode());
         }
 
         [Theory]
@@ -76,11 +98,11 @@ namespace MongoDB.Driver.Tests
         [InlineData("ServerSelectionTimeout", true)]
         [InlineData("SocketTimeout", true)]
         [InlineData("Socks5ProxySettings", true)]
+        [InlineData("SrvAllowedHostsSuffix", true)]
         [InlineData("SrvMaxHosts", true)]
         [InlineData("SslSettings", true)]
         [InlineData("TracingOptions", true)]
         [InlineData("UseTls", true)]
-        [InlineData("WaitQueueSize", true)]
         [InlineData("WaitQueueTimeout", true)]
         public void Equals_should_return_false_if_any_field_is_not_equal(string notEqualFieldName, bool expectEqualHashCode)
         {
@@ -148,7 +170,6 @@ namespace MongoDB.Driver.Tests
             subject1.Should().Be(subject2);
         }
 
-        // private methods
         private ClusterKey CreateSubject(string notEqualFieldName = null)
         {
             var allowInsecureTls = true;
@@ -184,6 +205,7 @@ namespace MongoDB.Driver.Tests
             var serverSelectionTimeout = TimeSpan.FromSeconds(6);
             var socketTimeout = TimeSpan.FromSeconds(4);
             var socks5ProxySettings = Socks5ProxySettings.Create("localhost", 1080, "user", "password");
+            string srvAllowedHostsSuffix = null;
             var srvMaxHosts = 0;
             var srvServiceName = "mongodb";
             var sslSettings = new SslSettings
@@ -193,7 +215,6 @@ namespace MongoDB.Driver.Tests
             };
             var tracingOptions = new TracingOptions();
             var useTls = false;
-            var waitQueueSize = 20;
             var waitQueueTimeout = TimeSpan.FromSeconds(5);
 
             if (notEqualFieldName != null)
@@ -234,12 +255,12 @@ namespace MongoDB.Driver.Tests
                     case "ServerSelectionTimeout": serverSelectionTimeout = TimeSpan.FromSeconds(98); break;
                     case "SocketTimeout": socketTimeout = TimeSpan.FromSeconds(99); break;
                     case "Socks5ProxySettings": socks5ProxySettings = Socks5ProxySettings.Create("different", 1080, "user", "password"); break;
+                    case "SrvAllowedHostsSuffix": srvAllowedHostsSuffix = ".mydomain.net"; break;
                     case "SrvMaxHosts": srvMaxHosts = 3; break;
                     case "SrvServiceName": srvServiceName = "customname"; break;
                     case "SslSettings": sslSettings.CheckCertificateRevocation = !sslSettings.CheckCertificateRevocation; break;
                     case "TracingOptions": tracingOptions = new TracingOptions { Disabled = true }; break;
                     case "UseTls": useTls = !useTls; break;
-                    case "WaitQueueSize": waitQueueSize = 99; break;
                     case "WaitQueueTimeout": waitQueueTimeout = TimeSpan.FromSeconds(99); break;
                     default: throw new ArgumentException($"Invalid field name: \"{notEqualFieldName}\".", nameof(notEqualFieldName));
                 }
@@ -276,12 +297,12 @@ namespace MongoDB.Driver.Tests
                 serverSelectionTimeout,
                 socketTimeout,
                 socks5ProxySettings,
+                srvAllowedHostsSuffix,
                 srvMaxHosts,
                 srvServiceName,
                 sslSettings,
                 tracingOptions,
                 useTls,
-                waitQueueSize,
                 waitQueueTimeout);
         }
 
@@ -322,6 +343,7 @@ namespace MongoDB.Driver.Tests
             var serverSelectionTimeout = TimeSpan.FromSeconds(6);
             var socketTimeout = TimeSpan.FromSeconds(4);
             var socks5ProxySettings = Socks5ProxySettings.Create("localhost", 1080, "user", "password");
+            var srvAllowedHostsSuffix = ".mydomain.net";
             var srvMaxHosts = 3;
             var srvServiceName = "customname";
             var sslSettings = new SslSettings
@@ -331,7 +353,6 @@ namespace MongoDB.Driver.Tests
             };
             var tracingOptions = new TracingOptions();
             var useTls = false;
-            var waitQueueSize = 20;
             var waitQueueTimeout = TimeSpan.FromSeconds(5);
 
             return new ClusterKey(
@@ -365,12 +386,12 @@ namespace MongoDB.Driver.Tests
                 serverSelectionTimeout,
                 socketTimeout,
                 socks5ProxySettings,
+                srvAllowedHostsSuffix,
                 srvMaxHosts,
                 srvServiceName,
                 sslSettings,
                 tracingOptions,
                 useTls,
-                waitQueueSize,
                 waitQueueTimeout);
         }
 

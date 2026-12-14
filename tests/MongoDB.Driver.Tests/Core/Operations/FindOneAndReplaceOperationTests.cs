@@ -1,20 +1,19 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
-using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
@@ -31,9 +30,9 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class FindOneAndReplaceOperationTests : OperationTestBase
     {
-        private BsonDocument _filter;
-        private IBsonSerializer<BsonDocument> _findAndModifyValueDeserializer;
-        private BsonDocument _replacement;
+        private readonly BsonDocument _filter;
+        private readonly IBsonSerializer<BsonDocument> _findAndModifyValueDeserializer;
+        private readonly BsonDocument _replacement;
 
         public FindOneAndReplaceOperationTests()
         {
@@ -67,6 +66,33 @@ namespace MongoDB.Driver.Core.Operations
 
             var argumentNullException = exception.Should().BeOfType<ArgumentNullException>().Subject;
             argumentNullException.ParamName.Should().Be("replacement");
+        }
+
+        [Theory]
+        [InlineData("{ $set : { x : 1 } }")]
+        [InlineData("{ $unset : { x : 1 }, $set : { y : 2 } }")]
+        public void Constructor_should_throw_when_replacement_contains_update_operators(string replacementJson)
+        {
+            var replacement = BsonDocument.Parse(replacementJson);
+
+            var exception = Record.Exception(() => new FindOneAndReplaceOperation<BsonDocument>(_collectionNamespace, _filter, replacement, BsonDocumentSerializer.Instance, _messageEncoderSettings));
+
+            var argumentException = exception.Should().BeOfType<ArgumentException>().Subject;
+            argumentException.ParamName.Should().Be("replacement");
+        }
+
+        [Theory]
+        [InlineData("{ }")]
+        [InlineData("{ _id : 10, a : 1 }")]
+        [InlineData("{ a : { $set : 1 } }")] // a "$" is only invalid at the top level
+        [InlineData("{ a : [ { $set : 1 } ] }")]
+        public void Constructor_should_not_throw_when_replacement_does_not_contain_top_level_update_operators(string replacementJson)
+        {
+            var replacement = BsonDocument.Parse(replacementJson);
+
+            var exception = Record.Exception(() => new FindOneAndReplaceOperation<BsonDocument>(_collectionNamespace, _filter, replacement, BsonDocumentSerializer.Instance, _messageEncoderSettings));
+
+            exception.Should().BeNull();
         }
 
         [Fact]
@@ -278,10 +304,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 Let = letDocument
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription, transactionNumber);
+            var result = subject.CreateCommand(operationContext, connectionDescription, transactionNumber);
 
             var expectedResult = new BsonDocument
             {
@@ -304,10 +331,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 BypassDocumentValidation = value
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription, null);
+            var result = subject.CreateCommand(operationContext, connectionDescription, null);
 
             var expectedResult = new BsonDocument
             {
@@ -330,10 +358,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 Collation = collation
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription, null);
+            var result = subject.CreateCommand(operationContext, connectionDescription, null);
 
             var expectedResult = new BsonDocument
             {
@@ -355,9 +384,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 Hint = hint
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription(Feature.HintForFindAndModifyOperations.FirstSupportedWireVersion);
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription, null);
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
+
+            var result = subject.CreateCommand(operationContext, connectionDescription, null);
 
             var expectedResult = new BsonDocument
             {
@@ -379,10 +410,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 IsUpsert = value
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription, null);
+            var result = subject.CreateCommand(operationContext, connectionDescription, null);
 
             var expectedResult = new BsonDocument
             {
@@ -407,10 +439,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 MaxTime = TimeSpan.FromTicks(maxTimeTicks)
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription, null);
+            var result = subject.CreateCommand(operationContext, connectionDescription, null);
 
             var expectedResult = new BsonDocument
             {
@@ -432,11 +465,10 @@ namespace MongoDB.Driver.Core.Operations
             {
                 MaxTime = TimeSpan.FromTicks(10)
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var operationContext = new OperationContext(OperationTestHelper.CreateSession(), timeout: TimeSpan.FromMilliseconds(timeoutMs));
 
-            var operationContext = new OperationContext(TimeSpan.FromMilliseconds(timeoutMs), CancellationToken.None);
-            var result = subject.CreateCommand(operationContext, session, connectionDescription, null);
+            var result = subject.CreateCommand(operationContext, connectionDescription, null);
 
             result.Should().NotContain("maxTimeMS");
         }
@@ -452,10 +484,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 Projection = projection
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription, null);
+            var result = subject.CreateCommand(operationContext, connectionDescription, null);
 
             var expectedResult = new BsonDocument
             {
@@ -477,10 +510,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 ReturnDocument = value
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription, null);
+            var result = subject.CreateCommand(operationContext, connectionDescription, null);
 
             var expectedResult = new BsonDocument
             {
@@ -503,10 +537,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 Sort = sort
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription, null);
+            var result = subject.CreateCommand(operationContext, connectionDescription, null);
 
             var expectedResult = new BsonDocument
             {
@@ -536,11 +571,10 @@ namespace MongoDB.Driver.Core.Operations
             {
                 WriteConcern = writeConcern
             };
-            var operationContext = hasOperationTimeout ? new OperationContext(TimeSpan.FromSeconds(42), CancellationToken.None) : OperationContext.NoTimeout;
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var operationContext = new OperationContext(OperationTestHelper.CreateSession(), timeout: hasOperationTimeout ? TimeSpan.FromSeconds(42) : null);
 
-            var result = subject.CreateCommand(operationContext, session, connectionDescription, null);
+            var result = subject.CreateCommand(operationContext, connectionDescription, null);
 
             var expectedWriteConcern = writeConcern?.ToBsonDocument();
             if (hasOperationTimeout)
@@ -722,7 +756,10 @@ namespace MongoDB.Driver.Core.Operations
 
             using (var failPoint = FailPoint.ConfigureAlwaysOn(FailPointName.MaxTimeAlwaysTimeout))
             {
-                var exception = Record.Exception(() => ExecuteOperation(subject, failPoint.Binding, async));
+                using var session = OperationTestHelper.CreateSession();
+                using var operationContext = new OperationContext(session);
+
+                var exception = Record.Exception(() => ExecuteOperation(operationContext, subject, failPoint.Binding, async));
 
                 exception.Should().BeOfType<MongoExecutionTimeoutException>();
             }

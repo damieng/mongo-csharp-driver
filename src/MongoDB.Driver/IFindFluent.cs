@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Threading;
@@ -49,22 +50,6 @@ namespace MongoDB.Driver
         /// <param name="resultSerializer">The result serializer.</param>
         /// <returns>The fluent find interface.</returns>
         IFindFluent<TDocument, TResult> As<TResult>(IBsonSerializer<TResult> resultSerializer = null);
-
-        /// <summary>
-        /// Counts the number of documents.
-        /// </summary>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>The count.</returns>
-        [Obsolete("Use CountDocuments instead.")]
-        long Count(CancellationToken cancellationToken = default(CancellationToken));
-
-        /// <summary>
-        /// Counts the number of documents.
-        /// </summary>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>A Task whose result is the count.</returns>
-        [Obsolete("Use CountDocumentsAsync instead.")]
-        Task<long> CountAsync(CancellationToken cancellationToken = default(CancellationToken));
 
         /// <summary>
         /// Counts the number of documents.
@@ -121,7 +106,7 @@ namespace MongoDB.Driver
         IFindFluent<TDocument, TProjection> Limit(int? limit);
 
         /// <summary>
-        /// Projects the the result.
+        /// Projects the result.
         /// </summary>
         /// <typeparam name="TNewProjection">The type of the projection.</typeparam>
         /// <param name="projection">The projection.</param>
@@ -129,14 +114,14 @@ namespace MongoDB.Driver
         IFindFluent<TDocument, TNewProjection> Project<TNewProjection>(ProjectionDefinition<TDocument, TNewProjection> projection);
 
         /// <summary>
-        /// Skips the the specified number of documents.
+        /// Skips the specified number of documents.
         /// </summary>
         /// <param name="skip">The skip.</param>
         /// <returns>The fluent find interface.</returns>
         IFindFluent<TDocument, TProjection> Skip(int? skip);
 
         /// <summary>
-        /// Sorts the the documents.
+        /// Sorts the documents.
         /// </summary>
         /// <param name="sort">The sort.</param>
         /// <returns>The fluent find interface.</returns>

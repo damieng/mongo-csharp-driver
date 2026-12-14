@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Net;
@@ -21,6 +21,7 @@ using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Authentication;
 using MongoDB.Driver.Authentication.Plain;
+using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Clusters;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Connections;
@@ -61,9 +62,10 @@ namespace MongoDB.Driver.Tests.Authentication
             connection.EnqueueCommandResponseMessage(response);
             connection.Description = __descriptionCommandWireProtocol;
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => subject.AuthenticateAsync(OperationContext.NoTimeout, connection, __descriptionCommandWireProtocol)) :
-                Record.Exception(() => subject.Authenticate(OperationContext.NoTimeout, connection, __descriptionCommandWireProtocol));
+                await Record.ExceptionAsync(() => subject.AuthenticateAsync(operationContext, connection, __descriptionCommandWireProtocol)) :
+                Record.Exception(() => subject.Authenticate(operationContext, connection, __descriptionCommandWireProtocol));
 
             exception.Should().BeOfType<MongoAuthenticationException>();
         }
@@ -82,13 +84,14 @@ namespace MongoDB.Driver.Tests.Authentication
             connection.EnqueueCommandResponseMessage(saslStartResponse);
             connection.Description = __descriptionCommandWireProtocol;
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             if (async)
             {
-                await subject.AuthenticateAsync(OperationContext.NoTimeout, connection, __descriptionCommandWireProtocol);
+                await subject.AuthenticateAsync(operationContext, connection, __descriptionCommandWireProtocol);
             }
             else
             {
-                subject.Authenticate(OperationContext.NoTimeout, connection, __descriptionCommandWireProtocol);
+                subject.Authenticate(operationContext, connection, __descriptionCommandWireProtocol);
             }
 
             SpinWait.SpinUntil(() => connection.GetSentMessages().Count >= 1, TimeSpan.FromSeconds(5)).Should().BeTrue();
@@ -114,13 +117,14 @@ namespace MongoDB.Driver.Tests.Authentication
             connection.EnqueueCommandResponseMessage(saslStartResponse);
             connection.Description = __descriptionCommandWireProtocol;
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             if (async)
             {
-                await subject.AuthenticateAsync(OperationContext.NoTimeout, connection, __descriptionCommandWireProtocol);
+                await subject.AuthenticateAsync(operationContext, connection, __descriptionCommandWireProtocol);
             }
             else
             {
-                subject.Authenticate(OperationContext.NoTimeout, connection, __descriptionCommandWireProtocol);
+                subject.Authenticate(operationContext, connection, __descriptionCommandWireProtocol);
             }
 
             SpinWait.SpinUntil(() => connection.GetSentMessages().Count >= 1, TimeSpan.FromSeconds(5)).Should().BeTrue();
@@ -139,18 +143,19 @@ namespace MongoDB.Driver.Tests.Authentication
         {
             var subject = CreatePlainSaslAuthenticator(null);
 
-            var connection = new MockConnection(__serverId, new ConnectionSettings(loadBalanced:true), null);
+            var connection = new MockConnection(__serverId, new ConnectionSettings(loadBalanced: true), null);
             var saslStartResponse = MessageHelper.BuildCommandResponse(RawBsonDocumentHelper.FromJson("{ conversationId : 0, payload : BinData(0,\"\"), done : true, ok : 1 }"));
             connection.EnqueueCommandResponseMessage(saslStartResponse);
             connection.Description = null;
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             if (async)
             {
-                await subject.AuthenticateAsync(OperationContext.NoTimeout, connection, __descriptionCommandWireProtocol);
+                await subject.AuthenticateAsync(operationContext, connection, __descriptionCommandWireProtocol);
             }
             else
             {
-                subject.Authenticate(OperationContext.NoTimeout, connection, __descriptionCommandWireProtocol);
+                subject.Authenticate(operationContext, connection, __descriptionCommandWireProtocol);
             }
 
             SpinWait.SpinUntil(() => connection.GetSentMessages().Count >= 1, TimeSpan.FromSeconds(5)).Should().BeTrue();
@@ -162,12 +167,64 @@ namespace MongoDB.Driver.Tests.Authentication
             MessageHelper.ToCommandPayload(sentMessages[0]).Should().Be($"{{ saslStart : 1, mechanism : 'PLAIN', payload : new BinData(0, 'AHVzZXIAcGVuY2ls'), $db : 'source'{expectedEndString} }}");
         }
 
+        [Theory]
+        [InlineData("us\0er", "pencil")]
+        [InlineData("\0user", "pencil")]
+        [InlineData("user", "pen\0cil")]
+        [InlineData("user", "pencil\0")]
+        public void Create_should_throw_when_username_or_password_contains_nul(string username, string password)
+        {
+            var saslContext = new SaslContext
+            {
+                EndPoint = __serverId.EndPoint,
+                ClusterEndPoints = [__serverId.EndPoint],
+                Identity = new MongoExternalIdentity(TestUserSource, username),
+                IdentityEvidence = new PasswordEvidence(password),
+                Mechanism = "PLAIN",
+                MechanismProperties = null,
+            };
+
+            var exception = Record.Exception(() => PlainSaslMechanism.Create(saslContext));
+
+            exception.Should().BeOfType<ArgumentException>().Which.Message.Should().Contain("PLAIN authentication username/password cannot contain NUL characters.");
+        }
+
+        // Prose test "Driver rejects a PLAIN authentication credential with NUL character":
+        // credentials configured in code (not in a connection string) must be rejected driver-side.
+        [Theory]
+        [InlineData("user\0name", "password")]
+        [InlineData("username", "pass\0word")]
+        [InlineData("user\0name", "password")]
+        [InlineData("username", "\0")]
+        [InlineData("\0", "password")]
+        public void MongoCredential_CreatePlainCredential_containing_nul_should_throw(string username, string password)
+        {
+            var exception = Record.Exception(() => new MongoClientSettings
+            {
+                Credential = MongoCredential.CreatePlainCredential("$external", username, password)
+            });
+
+            exception.Should().BeOfType<ArgumentException>().Which.Message.Should().Contain("PLAIN authentication username/password cannot contain NUL characters.");
+        }
+
+        [Theory]
+        [InlineData("user\0name", "password")]
+        [InlineData("username", "pass\0word")]
+        public void MongoCredential_CreatePlainCredential_with_SecureString_password_containing_nul_should_throw(string username, string password)
+        {
+            var securePassword = SecureStringHelper.ToSecureString(password);
+
+            var exception = Record.Exception(() => MongoCredential.CreatePlainCredential("$external", username, securePassword));
+
+            exception.Should().BeOfType<ArgumentException>().Which.Message.Should().Contain("PLAIN authentication username/password cannot contain NUL characters.");
+        }
+
         private static IAuthenticator CreatePlainSaslAuthenticator(ServerApi serverApi)
         {
             var saslContext = new SaslContext
             {
                 EndPoint = __serverId.EndPoint,
-                ClusterEndPoints = [ __serverId.EndPoint ],
+                ClusterEndPoints = [__serverId.EndPoint],
                 Identity = new MongoExternalIdentity(TestUserSource, TestUserName),
                 IdentityEvidence = new PasswordEvidence(TestUserPassword),
                 Mechanism = "PLAIN",

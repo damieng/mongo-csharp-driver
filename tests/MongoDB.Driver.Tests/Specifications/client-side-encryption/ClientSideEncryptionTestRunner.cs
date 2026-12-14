@@ -1,29 +1,31 @@
-﻿/* Copyright 2019-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using MongoDB.Bson;
 using MongoDB.Bson.TestHelpers.JsonDrivenTests;
-using MongoDB.TestHelpers.XunitExtensions;
 using MongoDB.Driver.Core.Events;
 using MongoDB.Driver.TestHelpers;
 using MongoDB.Driver.Tests.Specifications.Runner;
+using MongoDB.TestHelpers.XunitExtensions;
 using Xunit;
 using Xunit.Abstractions;
+using Xunit.Sdk;
 
 namespace MongoDB.Driver.Tests.Specifications.client_side_encryption
 {
@@ -35,7 +37,6 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption
         private static readonly CollectionNamespace __keyVaultCollectionNamespace = CollectionNamespace.FromFullName("keyvault.datakeys");
         #endregion
 
-        // public methods
         public ClientSideEncryptionTestRunner(ITestOutputHelper testOutputHelper)
             : base(testOutputHelper)
         {
@@ -59,6 +60,11 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption
                 RequireEnvironment.Check().EnvironmentVariable("KMS_MOCK_SERVERS_ENABLED");
             }
 
+            if (testCase.Name.Contains("legacy.count.json"))
+            {
+                throw new SkipException(".NET/C# driver does not implement a Count helper.");
+            }
+
             RequirePlatform
                 .Check()
                 .SkipWhen(
@@ -66,7 +72,7 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption
                     // When fixing CSHARP-4606, skip fle2v2-Range tests on Mac because of: "spec wording requires skipping only "fle2-Range-<type>-Correctness" tests on macos,
                     // but we see significant performance downgrade with the rest fle2-Range tests too, so skip them as well"
                     () => testCase.Name.Contains("fle2v2"),
-                    SupportedOperatingSystem.MacOS);
+                    OSPlatform.OSX);
 
             SetupAndRunTest(testCase);
         }
@@ -219,7 +225,6 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption
             base.VerifyCollectionData(expectedDocuments, databaseName, collectionName, ReplaceTypeAssertionWithActual);
         }
 
-        // private methods
         private AutoEncryptionOptions ConfigureAutoEncryptionOptions(BsonDocument autoEncryptOpts)
         {
             var extraOptions = new Dictionary<string, object>();
@@ -337,13 +342,10 @@ namespace MongoDB.Driver.Tests.Specifications.client_side_encryption
         }
     }
 
-    // nested types
     public class TestCaseFactory : JsonDrivenTestCaseFactory
     {
-        // protected properties
         protected override string PathPrefix => "MongoDB.Driver.Tests.Specifications.client_side_encryption.tests.legacy.";
 
-        // protected methods
         protected override IEnumerable<JsonDrivenTestCase> CreateTestCases(BsonDocument document)
         {
             var testCases = base.CreateTestCases(document);

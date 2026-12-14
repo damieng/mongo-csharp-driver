@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -545,23 +546,17 @@ namespace MongoDB.Driver
 
             const string operatorName = "$facet";
             var materializedFacets = facets.ToArray();
-            var stage = new DelegatedPipelineStageDefinition<TInput, TOutput>(
+
+            return new DelegatedPipelineStageDefinition<TInput, TOutput>(
                 operatorName,
                 args =>
                 {
                     ClientSideProjectionHelper.ThrowIfClientSideProjection(args.DocumentSerializer, operatorName);
-                    var facetsDocument = new BsonDocument();
-                    foreach (var facet in materializedFacets)
-                    {
-                        var renderedPipeline = facet.RenderPipeline(args);
-                        facetsDocument.Add(facet.Name, renderedPipeline);
-                    }
-                    var document = new BsonDocument("$facet", facetsDocument);
+                    var facetsDocument = RenderFacets(materializedFacets, args);
+                    var document = new BsonDocument(operatorName, facetsDocument);
                     var outputSerializer = options?.OutputSerializer ?? args.SerializerRegistry.GetSerializer<TOutput>();
                     return new RenderedPipelineStageDefinition<TOutput>(operatorName, document, outputSerializer);
                 });
-
-            return stage;
         }
 
         /// <summary>
@@ -574,11 +569,22 @@ namespace MongoDB.Driver
             IEnumerable<AggregateFacet<TInput>> facets)
         {
             Ensure.IsNotNull(facets, nameof(facets));
-            var outputSerializer = new AggregateFacetResultsSerializer(
-                facets.Select(f => f.Name),
-                facets.Select(f => f.OutputSerializer ?? BsonSerializer.SerializerRegistry.GetSerializer(f.OutputType)));
-            var options = new AggregateFacetOptions<AggregateFacetResults> { OutputSerializer = outputSerializer };
-            return Facet(facets, options);
+
+            const string operatorName = "$facet";
+            var materializedFacets = facets.ToArray();
+
+            return new DelegatedPipelineStageDefinition<TInput, AggregateFacetResults>(
+                operatorName,
+                args =>
+                {
+                    ClientSideProjectionHelper.ThrowIfClientSideProjection(args.DocumentSerializer, operatorName);
+                    var facetsDocument = RenderFacets(materializedFacets, args);
+                    var document = new BsonDocument(operatorName, facetsDocument);
+                    var outputSerializer = new AggregateFacetResultsSerializer(
+                        materializedFacets.Select(f => f.Name),
+                        materializedFacets.Select(f => f.OutputSerializer ?? args.SerializerRegistry.GetSerializer(f.OutputType)));
+                    return new RenderedPipelineStageDefinition<AggregateFacetResults>(operatorName, document, outputSerializer);
+                });
         }
 
         /// <summary>
@@ -609,7 +615,7 @@ namespace MongoDB.Driver
         internal static PipelineStageDefinition<TInput, TOutput> GeoNear<TInput, TPoint, TOutput>(
             TPoint near,
             GeoNearOptions<TInput, TOutput> options = null)
-            // where TPoint is either a GeoJsonPoint or a legacy coordinate array
+        // where TPoint is either a GeoJsonPoint or a legacy coordinate array
         {
             const string operatorName = "$geoNear";
             var stage = new DelegatedPipelineStageDefinition<TInput, TOutput>(
@@ -1293,7 +1299,7 @@ namespace MongoDB.Driver
                         {
                             IHierarchicalDiscriminatorConvention hierarchicalDiscriminatorConvention => DiscriminatorAstFilter.TypeIs(discriminatorField, hierarchicalDiscriminatorConvention, nominalType, actualType),
                             IScalarDiscriminatorConvention scalarDiscriminatorConvention => DiscriminatorAstFilter.TypeIs(discriminatorField, scalarDiscriminatorConvention, nominalType, actualType),
-                            _ => throw new NotSupportedException( "OfType is not supported with the configured discriminator convention.")
+                            _ => throw new NotSupportedException("OfType is not supported with the configured discriminator convention.")
                         };
                     }
                     ofTypeFilter = AstSimplifier.SimplifyAndConvert(ofTypeFilter);
@@ -2409,7 +2415,16 @@ namespace MongoDB.Driver
             return stage;
         }
 
-        // private methods
+        private static BsonDocument RenderFacets<TInput>(AggregateFacet<TInput>[] facets, RenderArgs<TInput> args)
+        {
+            var facetsDocument = new BsonDocument();
+            foreach (var facet in facets)
+            {
+                facetsDocument.Add(facet.Name, facet.RenderPipeline(args));
+            }
+            return facetsDocument;
+        }
+
         private static bool AreGraphLookupFromAndToTypesCompatible<TConnectFrom, TConnectTo>()
         {
             if (typeof(TConnectFrom) == typeof(TConnectTo))
@@ -2579,8 +2594,8 @@ namespace MongoDB.Driver
         }
 
         public override RenderedProjectionDefinition<TOutput> Render(RenderArgs<TInput> args) => args.RenderForFind ?
-            LinqProviderAdapter.TranslateExpressionToFindProjection(_expression, args.DocumentSerializer, args.SerializerRegistry, args.TranslationOptions) :
-            LinqProviderAdapter.TranslateExpressionToProjection(_expression, args.DocumentSerializer, args.SerializerRegistry, args.TranslationOptions);
+            LinqProviderAdapter.TranslateExpressionToFindProjection(_expression, args.DocumentSerializer, args.SerializationDomain, args.TranslationOptions) :
+            LinqProviderAdapter.TranslateExpressionToProjection(_expression, args.DocumentSerializer, args.SerializationDomain, args.TranslationOptions);
     }
 
     internal class SortPipelineStageDefinition<TInput> : PipelineStageDefinition<TInput, TInput>

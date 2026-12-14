@@ -1,17 +1,17 @@
-﻿/* Copyright 2020–present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -19,8 +19,8 @@ using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 using FluentAssertions;
 using MongoDB.Bson;
-using MongoDB.TestHelpers.XunitExtensions;
 using MongoDB.Driver.Encryption;
+using MongoDB.TestHelpers.XunitExtensions;
 using Moq;
 using Xunit;
 
@@ -28,7 +28,7 @@ namespace MongoDB.Driver.Tests.Encryption
 {
     public class AutoEncryptionOptionsTests
     {
-        private static CollectionNamespace __keyVaultNamespace = CollectionNamespace.FromFullName("db.coll");
+        private static readonly CollectionNamespace __keyVaultNamespace = CollectionNamespace.FromFullName("db.coll");
 
         [Fact]
         public void constructor_should_throw_when_keyVaultNamespace_is_null()
@@ -354,10 +354,36 @@ namespace MongoDB.Driver.Tests.Encryption
                 encryptedFieldsMap: encryptedFieldsMap);
 
             var result = subject.ToString();
-            result.Should().Be("{ BypassAutoEncryption : True, BypassQueryAnalysis : False, KmsProviders : { \"provider1\" : { \"string\" : \"test\" }, \"provider2\" : { \"binary\" : { \"_t\" : \"System.Byte[]\", \"_v\" : { \"$binary\" : { \"base64\" : \"ABEiM0RVZneImaq7zN3u/w==\", \"subType\" : \"00\" } } } } }, KeyVaultNamespace : \"db.coll\", ExtraOptions : { \"mongocryptdURI\" : \"testURI\" }, SchemaMap : { \"coll1\" : { \"string\" : \"test\" }, \"coll2\" : { \"binary\" : { \"$binary\" : { \"base64\" : \"ABEiM0RVZneImaq7zN3u/w==\", \"subType\" : \"04\" } } } }, TlsOptions : [{ \"local\" : \"<hidden>\" }], EncryptedFieldsMap : { \"db.test\" : { \"dummy\" : \"doc\" } } }");
+            result.Should().Be("{ BypassAutoEncryption : True, BypassQueryAnalysis : False, KmsProviders : { \"provider1\" : \"<hidden>\", \"provider2\" : \"<hidden>\" }, KeyVaultNamespace : \"db.coll\", ExtraOptions : { \"mongocryptdURI\" : \"testURI\" }, SchemaMap : { \"coll1\" : { \"string\" : \"test\" }, \"coll2\" : { \"binary\" : { \"$binary\" : { \"base64\" : \"ABEiM0RVZneImaq7zN3u/w==\", \"subType\" : \"04\" } } } }, TlsOptions : [{ \"local\" : \"<hidden>\" }], EncryptedFieldsMap : { \"db.test\" : { \"dummy\" : \"doc\" } } }");
         }
 
-        // private methods
+        [Fact]
+        public void ToString_should_not_expose_kms_provider_credentials()
+        {
+            var kmsProviders = new Dictionary<string, IReadOnlyDictionary<string, object>>
+            {
+                { "local", new Dictionary<string, object> { { "key", new byte[96] } } },
+                { "aws", new Dictionary<string, object> { { "accessKeyId", "id" }, { "secretAccessKey", "secret" } } },
+                { "aws:named", new Dictionary<string, object> { { "accessKeyId", "id" }, { "secretAccessKey", "secret" } } }
+            };
+
+            var subject = new AutoEncryptionOptions(__keyVaultNamespace, kmsProviders);
+
+            var result = subject.ToString();
+
+            result.Should().Be("{ BypassAutoEncryption : False, KmsProviders : { \"local\" : \"<hidden>\", \"aws\" : \"<hidden>\", \"aws:named\" : \"<hidden>\" }, KeyVaultNamespace : \"db.coll\", TlsOptions : [] }");
+        }
+
+        [Fact]
+        public void ToString_should_return_expected_result_when_kmsProviders_is_empty()
+        {
+            var subject = new AutoEncryptionOptions(__keyVaultNamespace, new Dictionary<string, IReadOnlyDictionary<string, object>>());
+
+            var result = subject.ToString();
+
+            result.Should().Be("{ BypassAutoEncryption : False, KmsProviders : { }, KeyVaultNamespace : \"db.coll\", TlsOptions : [] }");
+        }
+
         private object CreateInstance(Type type)
         {
             if (type.IsArray)

@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Linq;
@@ -24,11 +24,9 @@ namespace MongoDB.Bson
     /// </summary>
     public class BsonBinaryData : BsonValue, IComparable<BsonBinaryData>, IEquatable<BsonBinaryData>
     {
-        // private fields
         private readonly byte[] _bytes;
         private readonly BsonBinarySubType _subType;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the BsonBinaryData class.
         /// </summary>
@@ -49,6 +47,7 @@ namespace MongoDB.Bson
             {
                 throw new ArgumentNullException(nameof(bytes));
             }
+            ThrowIfInvalidSubType(subType, nameof(subType));
             if (subType == BsonBinarySubType.UuidStandard || subType == BsonBinarySubType.UuidLegacy)
             {
                 if (bytes.Length != 16)
@@ -75,7 +74,19 @@ namespace MongoDB.Bson
             _subType = GuidConverter.GetSubType(guidRepresentation);
         }
 
-        // public properties
+        internal static bool IsValidSubType(long value)
+        {
+            return value >= 0 && value <= 255;
+        }
+
+        internal static void ThrowIfInvalidSubType(BsonBinarySubType subType, string paramName)
+        {
+            if (!IsValidSubType((int)subType))
+            {
+                throw new ArgumentException($"SubType {(int)subType} is not a valid binary subtype. Valid values range from 0 to 255.", paramName);
+            }
+        }
+
         /// <summary>
         /// Gets the BsonType of this BsonValue.
         /// </summary>
@@ -100,7 +111,6 @@ namespace MongoDB.Bson
             get { return _subType; }
         }
 
-        // public operators
         /// <summary>
         /// Converts a byte array to a BsonBinaryData.
         /// </summary>
@@ -134,13 +144,12 @@ namespace MongoDB.Bson
             return lhs.Equals(rhs);
         }
 
-        // public static methods
         /// <summary>
         /// Creates a new BsonBinaryData.
         /// </summary>
         /// <param name="value">An object to be mapped to a BsonBinaryData.</param>
         /// <returns>A BsonBinaryData or null.</returns>
-        public new static BsonBinaryData Create(object value)
+        public static new BsonBinaryData Create(object value)
         {
             if (value == null)
             {
@@ -150,7 +159,6 @@ namespace MongoDB.Bson
             return (BsonBinaryData)BsonTypeMapper.MapToBsonValue(value, BsonType.Binary);
         }
 
-        // public methods
         /// <summary>
         /// Compares this BsonBinaryData to another BsonBinaryData.
         /// </summary>

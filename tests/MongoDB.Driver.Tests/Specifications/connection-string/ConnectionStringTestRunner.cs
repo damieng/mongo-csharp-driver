@@ -1,17 +1,17 @@
-/* Copyright 2015-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -20,11 +20,11 @@ using System.Net;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.TestHelpers.JsonDrivenTests;
-using MongoDB.TestHelpers.XunitExtensions;
-using MongoDB.Driver.Core.Compression;
+using MongoDB.Driver.Compression;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.TestHelpers.Logging;
+using MongoDB.TestHelpers.XunitExtensions;
 using Xunit;
 using Xunit.Abstractions;
 using Xunit.Sdk;
@@ -33,13 +33,11 @@ namespace MongoDB.Driver.Tests.Specifications.connection_string
 {
     public class ConnectionStringTestRunner : LoggableTestClass
     {
-        // public constructors
         public ConnectionStringTestRunner(ITestOutputHelper testOutputHelper)
             : base(testOutputHelper)
         {
         }
 
-        // public methods
         [Theory]
         [ClassData(typeof(TestCaseFactory))]
         public void RunTestDefinition(JsonDrivenTestCase testCase)
@@ -176,9 +174,8 @@ namespace MongoDB.Driver.Tests.Specifications.connection_string
                             connectionString.SrvServiceName.Should().Be(expectedOption.Value.AsString);
                             break;
                         case "ssl":
-#pragma warning disable 618
-                            AssertBoolean(connectionString.Ssl, expectedOption.Value);
-#pragma warning restore 618
+                            // the ssl option is an alias for tls and is surfaced through Tls
+                            AssertBoolean(connectionString.Tls, expectedOption.Value);
                             break;
                         case "timeoutms": //Ignored for now as this is used by CSOT.
                             break;
@@ -219,7 +216,13 @@ namespace MongoDB.Driver.Tests.Specifications.connection_string
 
         private void AssertValid(ConnectionString connectionString, BsonDocument definition)
         {
-            if (!definition["valid"].ToBoolean())
+            // valid attribute is missed for credential-disclosure tests
+            if (!definition.TryGetValue("valid", out var validAttribute))
+            {
+                return;
+            }
+
+            if (!validAttribute.ToBoolean())
             {
                 throw new AssertionException($"The connection string '{definition["uri"]}' should be invalid.");
             }
@@ -253,8 +256,13 @@ namespace MongoDB.Driver.Tests.Specifications.connection_string
 
         private void AssertInvalid(Exception ex, BsonDocument definition)
         {
+            var exceptionString = ex.ToString();
+            exceptionString.Should().NotContainEquivalentOf("SENTINELpassword1234");
+            exceptionString.Should().NotContainEquivalentOf("%53%45%4E%54%49%4E%45%4C%70%61%73%73%77%6F%72%64%31%32%33%34");
+
             // we will assume warnings are allowed to be errors...
-            if (definition["valid"].ToBoolean() && !definition["warning"].ToBoolean())
+            // valid attribute is missed for credential-disclosure tests
+            if (definition.TryGetValue("valid", out var validAttributeValue) && validAttributeValue.ToBoolean() && !definition["warning"].ToBoolean())
             {
                 throw new AssertionException($"The connection string '{definition["uri"]}' should be valid.", ex);
             }

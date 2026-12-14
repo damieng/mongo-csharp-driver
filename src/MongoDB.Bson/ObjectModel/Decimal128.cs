@@ -1,17 +1,17 @@
-﻿/* Copyright 2016-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -27,20 +27,17 @@ namespace MongoDB.Bson
     public struct Decimal128 : IConvertible, IComparable<Decimal128>, IEquatable<Decimal128>
     {
         #region static
-        // private constants
-        private const short __exponentMax = 6111;
-        private const short __exponentMin = -6176;
-        private const short __exponentBias = 6176;
-        private const short __maxSignificandDigits = 34;
+        private const short ExponentMax = 6111;
+        private const short ExponentMin = -6176;
+        private const short ExponentBias = 6176;
+        private const short MaxSignificandDigits = 34;
 
-        // private static fields
         private static readonly UInt128 __maxSignificand = UInt128.Parse("9999999999999999999999999999999999"); // must be initialized before Decimal128.Parse is called
         private static readonly Decimal128 __maxDecimalValue = Decimal128.Parse("79228162514264337593543950335");
         private static readonly Decimal128 __minDecimalValue = Decimal128.Parse("-79228162514264337593543950335");
         private static readonly Decimal128 __maxValue = Decimal128.Parse("9999999999999999999999999999999999E+6111");
         private static readonly Decimal128 __minValue = Decimal128.Parse("-9999999999999999999999999999999999E+6111");
 
-        // public static properties
         /// <summary>
         /// Gets the maximum value.
         /// </summary>
@@ -89,7 +86,6 @@ namespace MongoDB.Bson
         public static Decimal128 Zero =>
             new Decimal128(0, 0);
 
-        // public static operators
         /// <summary>
         /// Implements the operator ==.
         /// </summary>
@@ -259,7 +255,7 @@ namespace MongoDB.Bson
             return new Decimal128(value);
         }
 
-#if NET5_0_OR_GREATER
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Performs an explicit conversion from <see cref="Half"/> to <see cref="Decimal128"/>.
         /// </summary>
@@ -385,7 +381,7 @@ namespace MongoDB.Bson
             return Decimal128.ToSingle(value);
         }
 
-#if NET5_0_OR_GREATER
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Performs an explicit conversion from <see cref="Decimal128"/> to <see cref="Half"/>.
         /// </summary>
@@ -487,7 +483,6 @@ namespace MongoDB.Bson
             return ToUInt16(value);
         }
 
-        // public static methods
         /// <summary>
         /// Compares two specified Decimal128 values and returns an integer that indicates whether the first value
         /// is greater than, less than, or equal to the second value.
@@ -990,7 +985,7 @@ namespace MongoDB.Bson
             }
         }
 
-#if NET5_0_OR_GREATER
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Converts the value of the specified <see cref="Decimal128"/> to the equivalent <see cref="Half"/>.
         /// </summary>
@@ -1189,7 +1184,7 @@ namespace MongoDB.Bson
             significandString = RemoveLeadingZeroes(significandString);
             significandString = ClampOrRound(ref exponent, significandString);
 
-            if (exponent > __exponentMax || exponent < __exponentMin)
+            if (exponent > ExponentMax || exponent < ExponentMin)
             {
                 result = default(Decimal128);
                 return false;
@@ -1206,45 +1201,44 @@ namespace MongoDB.Bson
             return true;
         }
 
-        // private static methods
         private static string ClampOrRound(ref int exponent, string significandString)
         {
-            if (exponent > __exponentMax)
+            if (exponent > ExponentMax)
             {
                 if (significandString == "0")
                 {
                     // since significand is zero simply use the largest possible exponent
-                    exponent = __exponentMax;
+                    exponent = ExponentMax;
                 }
                 else
                 {
                     // use clamping to bring the exponent into range
-                    var numberOfTrailingZeroesToAdd = exponent - __exponentMax;
+                    var numberOfTrailingZeroesToAdd = exponent - ExponentMax;
                     var digitsAvailable = 34 - significandString.Length;
                     if (numberOfTrailingZeroesToAdd <= digitsAvailable)
                     {
-                        exponent = __exponentMax;
+                        exponent = ExponentMax;
                         significandString = significandString + new string('0', numberOfTrailingZeroesToAdd);
                     }
                 }
             }
-            else if (exponent < __exponentMin)
+            else if (exponent < ExponentMin)
             {
                 if (significandString == "0")
                 {
                     // since significand is zero simply use the smallest possible exponent
-                    exponent = __exponentMin;
+                    exponent = ExponentMin;
                 }
                 else
                 {
                     // use exact rounding to bring the exponent into range
-                    var numberOfTrailingZeroesToRemove = __exponentMin - exponent;
+                    var numberOfTrailingZeroesToRemove = ExponentMin - exponent;
                     if (numberOfTrailingZeroesToRemove < significandString.Length)
                     {
                         var trailingDigits = significandString.Substring(significandString.Length - numberOfTrailingZeroesToRemove);
                         if (Regex.IsMatch(trailingDigits, "^0+$"))
                         {
-                            exponent = __exponentMin;
+                            exponent = ExponentMin;
                             significandString = significandString.Substring(0, significandString.Length - numberOfTrailingZeroesToRemove);
                         }
                     }
@@ -1254,7 +1248,7 @@ namespace MongoDB.Bson
             {
                 // use exact rounding to reduce significand to 34 digits
                 var numberOfTrailingZeroesToRemove = significandString.Length - 34;
-                if (exponent + numberOfTrailingZeroesToRemove <= __exponentMax)
+                if (exponent + numberOfTrailingZeroesToRemove <= ExponentMax)
                 {
                     var trailingDigits = significandString.Substring(significandString.Length - numberOfTrailingZeroesToRemove);
                     if (Regex.IsMatch(trailingDigits, "^0+$"))
@@ -1290,7 +1284,7 @@ namespace MongoDB.Bson
 
         private static Decimal128 FromComponents(bool isNegative, short exponent, UInt128 significand)
         {
-            if (exponent < __exponentMin || exponent > __exponentMax)
+            if (exponent < ExponentMin || exponent > ExponentMax)
             {
                 throw new ArgumentOutOfRangeException(nameof(exponent));
             }
@@ -1448,11 +1442,9 @@ namespace MongoDB.Bson
         }
         #endregion
 
-        // private fields
         private readonly ulong _highBits;
         private readonly ulong _lowBits;
 
-        // constructors
         private Decimal128(ulong highBits, ulong lowBits)
         {
             _highBits = highBits;
@@ -1508,7 +1500,7 @@ namespace MongoDB.Bson
             _lowBits = decimal128Value.GetIEEELowBits();
         }
 
-#if NET5_0_OR_GREATER
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Initializes a new instance of the <see cref="Decimal128"/> struct.
         /// </summary>
@@ -1610,7 +1602,6 @@ namespace MongoDB.Bson
             _lowBits = value;
         }
 
-        // public methods
         /// <inheritdoc />
         public int CompareTo(Decimal128 other)
         {
@@ -1724,7 +1715,6 @@ namespace MongoDB.Bson
             }
         }
 
-        // explicit IConvertible implementation
         TypeCode IConvertible.GetTypeCode()
         {
             return TypeCode.Object;
@@ -1829,7 +1819,6 @@ namespace MongoDB.Bson
             return Decimal128.ToUInt64(this);
         }
 
-        // private methods
         private string ToStringWithExponentialNotation(string coefficientString, int adjustedExponent)
         {
             if (coefficientString.Length > 1)
@@ -1919,26 +1908,22 @@ namespace MongoDB.Bson
             return true;
         }
 
-        // nested types
         private class Decimal128Comparer : IComparer<Decimal128>
         {
             #region static
-            // private static fields
             private static readonly Decimal128Comparer __instance = new Decimal128Comparer();
 
-            // public static properties
             public static Decimal128Comparer Instance
             {
                 get { return __instance; }
             }
             #endregion
 
-            // public methods
             public int Compare(Decimal128 x, Decimal128 y)
             {
                 var xType = GetDecimal128Type(x);
                 var yType = GetDecimal128Type(y);
-				// .NET Framework lacks some optimizations for enums that would result in boxing and lookup overhead for the default comparer
+                // .NET Framework lacks some optimizations for enums that would result in boxing and lookup overhead for the default comparer
 #if NET6_0_OR_GREATER
                 var result = Comparer<Decimal128Type>.Default.Compare(xType, yType);
 #else
@@ -1954,7 +1939,6 @@ namespace MongoDB.Bson
                 }
             }
 
-            // private methods
             private Decimal128Type GetDecimal128Type(Decimal128 x)
             {
                 if (Decimal128.IsNaN(x)) { return Decimal128Type.NaN; }
@@ -1967,7 +1951,7 @@ namespace MongoDB.Bson
             {
                 var xClass = GetNumberClass(x);
                 var yClass = GetNumberClass(y);
-				// .NET Framework lacks some optimizations for enums that would result in boxing and lookup overhead for the default comparer
+                // .NET Framework lacks some optimizations for enums that would result in boxing and lookup overhead for the default comparer
 #if NET6_0_OR_GREATER
                 var result = Comparer<NumberClass>.Default.Compare(xClass, yClass);
 #else

@@ -1,17 +1,17 @@
-﻿/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -37,13 +37,13 @@ namespace MongoDB.Driver.Tests
 {
     public class OfTypeMongoCollectionTests
     {
-        private BsonDocument _ofTypeFilter;
-        private BsonDocument _expectedFilter;
-        private BsonDocument _providedFilter;
-        private Mock<IMongoCollection<A>> _mockRootCollection;
-        private Mock<IMongoCollection<B>> _mockDerivedCollection;
-        private IMongoCollection<A> _rootCollection;
-        private IMongoCollection<B> _derivedCollection;
+        private readonly BsonDocument _ofTypeFilter;
+        private readonly BsonDocument _expectedFilter;
+        private readonly BsonDocument _providedFilter;
+        private readonly Mock<IMongoCollection<A>> _mockRootCollection;
+        private readonly Mock<IMongoCollection<B>> _mockDerivedCollection;
+        private readonly IMongoCollection<A> _rootCollection;
+        private readonly IMongoCollection<B> _derivedCollection;
 
         public OfTypeMongoCollectionTests()
         {
@@ -467,42 +467,6 @@ namespace MongoDB.Driver.Tests
 
         [Theory]
         [ParameterAttributeData]
-        public async Task Count_should_include_the_filter(
-            [Values(false, true)] bool async)
-        {
-            var subject = CreateSubject();
-            var options = new CountOptions();
-
-            if (async)
-            {
-#pragma warning disable 618
-                await subject.CountAsync(_providedFilter, options, CancellationToken.None);
-
-                _mockDerivedCollection.Verify(
-                    c => c.CountAsync(
-                        It.Is<FilterDefinition<B>>(f => RenderFilter(f).Equals(_expectedFilter)),
-                        options,
-                        CancellationToken.None),
-                    Times.Once);
-#pragma warning restore
-            }
-            else
-            {
-#pragma warning disable 618
-                subject.Count(_providedFilter, options, CancellationToken.None);
-
-                _mockDerivedCollection.Verify(
-                    c => c.Count(
-                        It.Is<FilterDefinition<B>>(f => RenderFilter(f).Equals(_expectedFilter)),
-                        options,
-                        CancellationToken.None),
-                    Times.Once);
-#pragma warning restore
-            }
-        }
-
-        [Theory]
-        [ParameterAttributeData]
         public async Task CountDocuments_should_include_the_filter(
             [Values(false, true)] bool usingSession,
             [Values(false, true)] bool async)
@@ -871,7 +835,6 @@ namespace MongoDB.Driver.Tests
             _mockDerivedCollection.Verify(c => c.OfType<C>(), Times.Never);
         }
 
-        // private methods
         private IClientSessionHandle CreateSession(bool usingSession)
         {
             if (usingSession)
@@ -969,7 +932,7 @@ namespace MongoDB.Driver.Tests
             public int PropC;
         }
 
-        public class UpdateTestCases  : IValueGenerator
+        public class UpdateTestCases : IValueGenerator
         {
             public object[] GenerateValues() => new object[]
                 {
@@ -1020,7 +983,7 @@ namespace MongoDB.Driver.Tests
 
         [Theory]
         [ParameterAttributeData]
-        public void Count_should_only_count_derived_types(
+        public void CountDocuments_should_only_count_derived_types(
             [Values(false, true)] bool async)
         {
             var subject = CreateSubject();
@@ -1028,17 +991,13 @@ namespace MongoDB.Driver.Tests
             long result1, result2;
             if (async)
             {
-#pragma warning disable 618
-                result1 = subject.CountAsync("{}").GetAwaiter().GetResult();
-                result2 = subject.OfType<C>().CountAsync("{}").GetAwaiter().GetResult();
-#pragma warning restore
+                result1 = subject.CountDocumentsAsync("{}").GetAwaiter().GetResult();
+                result2 = subject.OfType<C>().CountDocumentsAsync("{}").GetAwaiter().GetResult();
             }
             else
             {
-#pragma warning disable 618
-                result1 = subject.Count("{}");
-                result2 = subject.OfType<C>().Count("{}");
-#pragma warning restore
+                result1 = subject.CountDocuments("{}");
+                result2 = subject.OfType<C>().CountDocuments("{}");
             }
 
             result1.Should().Be(6);
@@ -1047,7 +1006,7 @@ namespace MongoDB.Driver.Tests
 
         [Theory]
         [ParameterAttributeData]
-        public void Count_should_only_count_derived_types_with_a_filter(
+        public void CountDocuments_should_only_count_derived_types_with_a_filter(
             [Values(false, true)] bool async)
         {
             var subject = CreateSubject();
@@ -1055,15 +1014,11 @@ namespace MongoDB.Driver.Tests
             long result;
             if (async)
             {
-#pragma warning disable 618
-                result = subject.CountAsync(x => x.PropB > 2).GetAwaiter().GetResult();
-#pragma warning restore
+                result = subject.CountDocumentsAsync(x => x.PropB > 2).GetAwaiter().GetResult();
             }
             else
             {
-#pragma warning disable 618
-                result = subject.Count(x => x.PropB > 2);
-#pragma warning restore
+                result = subject.CountDocuments(x => x.PropB > 2);
             }
 
             result.Should().Be(4);
@@ -1184,7 +1139,7 @@ namespace MongoDB.Driver.Tests
                         { "$unset", nameof(B.PropB) }
                     });
 
-            var updateOptions = new UpdateOptions { IsUpsert = upsert };
+            var updateOptions = new UpdateOptions<B> { IsUpsert = upsert };
             var result = async
                 ? subject.UpdateOneAsync(filter, pipeline, updateOptions).GetAwaiter().GetResult()
                 : subject.UpdateOne(filter, pipeline, updateOptions);

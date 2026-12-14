@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -30,7 +31,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
     internal static class PartialEvaluator
     {
         #region static
-        private static Type[] __customLinqExtensionMethodClasses = new[]
+        private static readonly Type[] __customLinqExtensionMethodClasses = new[]
         {
             typeof(DateTimeExtensions),
             typeof(LinqExtensions),
@@ -49,23 +50,18 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
         }
         #endregion
 
-        // nested types
         private class SubtreeEvaluator : ExpressionVisitor
         {
-            // private static fields
             private static readonly Expression __falseConstantExpression = Expression.Constant(false, typeof(bool));
             private static readonly Expression __trueConstantExpression = Expression.Constant(true, typeof(bool));
 
-            // private fields
             private readonly HashSet<Expression> _candidates;
 
-            // constructors
             internal SubtreeEvaluator(HashSet<Expression> candidates)
             {
                 _candidates = candidates;
             }
 
-            // public methods
             public override Expression Visit(Expression expression)
             {
                 if (expression == null)
@@ -194,7 +190,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
                 return node.Update(operand);
             }
 
-            // private methods
             private bool BothAreConstant<T>(Expression expression1, Expression expression2, out T constantValue1, out T constantValue2)
             {
                 if (expression1 is ConstantExpression constantExpression1 &&
@@ -254,14 +249,11 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
             }
             #endregion
 
-            // private fields
             private readonly HashSet<Expression> _candidates = new HashSet<Expression>();
             private bool _cannotBeEvaluated;
 
-            // public properties
             public HashSet<Expression> Candidates => _candidates;
 
-            // public methods
             public override Expression Visit(Expression expression)
             {
                 if (expression != null)
@@ -333,7 +325,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
                 }
 
                 return result;
-             }
+            }
 
             private bool IsCustomLinqExtensionMethod(MethodInfo method)
             {

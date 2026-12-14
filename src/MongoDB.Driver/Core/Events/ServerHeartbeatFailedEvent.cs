@@ -1,18 +1,19 @@
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 #nullable disable
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
 
 using System;
 using MongoDB.Driver.Core.Clusters;
@@ -31,22 +32,6 @@ namespace MongoDB.Driver.Core.Events
         private readonly TimeSpan _duration;
         private readonly Exception _exception;
         private readonly DateTime _timestamp;
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="ServerHeartbeatFailedEvent"/> struct.
-        /// </summary>
-        /// <param name="connectionId">The connection identifier.</param>
-        /// <param name="exception">The exception.</param>
-        /// <param name="awaited">The awaited flag.</param>
-        [Obsolete("Use the other contstructor instead")]
-        public ServerHeartbeatFailedEvent(ConnectionId connectionId, Exception exception, bool awaited)
-        {
-            _awaited = awaited;
-            _connectionId = connectionId;
-            _duration = TimeSpan.MinValue;
-            _exception = exception;
-            _timestamp = DateTime.UtcNow;
-        }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ServerHeartbeatFailedEvent"/> struct.
@@ -117,7 +102,6 @@ namespace MongoDB.Driver.Core.Events
             get { return _timestamp; }
         }
 
-        // explicit interface implementations
         EventType IEvent.Type => EventType.ServerHeartbeatFailed;
     }
 }

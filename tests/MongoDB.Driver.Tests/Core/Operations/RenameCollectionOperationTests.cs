@@ -1,20 +1,19 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
-using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
@@ -27,10 +26,8 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class RenameCollectionOperationTests : OperationTestBase
     {
-        // fields
-        private CollectionNamespace _newCollectionNamespace;
+        private readonly CollectionNamespace _newCollectionNamespace;
 
-        // constructors
         public RenameCollectionOperationTests()
         {
             _databaseNamespace = CoreTestConfiguration.GetDatabaseNamespaceForTestClass(typeof(RenameCollectionOperationTests));
@@ -38,7 +35,6 @@ namespace MongoDB.Driver.Core.Operations
             _newCollectionNamespace = new CollectionNamespace(_databaseNamespace, "new");
         }
 
-        // test methods
         [Fact]
         public void CollectionNamespace_get_should_return_expected_result()
         {
@@ -90,7 +86,8 @@ namespace MongoDB.Driver.Core.Operations
             var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription, null);
+            using var operationContext = new OperationContext(session);
+            var result = subject.CreateCommand(operationContext, connectionDescription, null);
 
             result.Should().Be(expectedResult);
         }
@@ -114,7 +111,8 @@ namespace MongoDB.Driver.Core.Operations
             var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription, null);
+            using var operationContext = new OperationContext(session);
+            var result = subject.CreateCommand(operationContext, connectionDescription, null);
 
             result.Should().Be(expectedResult);
         }
@@ -138,11 +136,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 WriteConcern = writeConcern
             };
-            var operationContext = hasOperationTimeout ? new OperationContext(TimeSpan.FromSeconds(42), CancellationToken.None) : OperationContext.NoTimeout;
             var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
 
-            var result = subject.CreateCommand(operationContext, session, connectionDescription, null);
+            using var operationContext = new OperationContext(session, hasOperationTimeout ? TimeSpan.FromSeconds(42) : null);
+            var result = subject.CreateCommand(operationContext, connectionDescription, null);
 
             var expectedWriteConcern = writeConcern?.ToBsonDocument();
             if (hasOperationTimeout)
@@ -246,8 +244,10 @@ namespace MongoDB.Driver.Core.Operations
             bool async)
         {
             var subject = new RenameCollectionOperation(_collectionNamespace, _newCollectionNamespace, _messageEncoderSettings);
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            Action action = () => ExecuteOperation(subject, null, async);
+            Action action = () => ExecuteOperation(operationContext, subject, null, async);
 
             action.ShouldThrow<ArgumentNullException>().And.ParamName.Should().Be("binding");
         }
@@ -319,7 +319,6 @@ namespace MongoDB.Driver.Core.Operations
             result.Should().BeSameAs(value);
         }
 
-        // helper methods
         private void EnsureCollectionDoesNotExist(CollectionNamespace collectionNamespace, bool async)
         {
             var operation = new DropCollectionOperation(collectionNamespace, _messageEncoderSettings);

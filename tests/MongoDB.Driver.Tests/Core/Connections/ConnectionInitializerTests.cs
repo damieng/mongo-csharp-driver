@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Net;
@@ -22,14 +22,16 @@ using MongoDB.Bson;
 using MongoDB.Bson.TestHelpers;
 using MongoDB.Driver.Authentication;
 using MongoDB.Driver.Authentication.ScramSha;
-using MongoDB.TestHelpers.XunitExtensions;
+using MongoDB.Driver.Compression;
+using MongoDB.Driver.Configuration;
+using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Clusters;
-using MongoDB.Driver.Core.Compression;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Helpers;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.Servers;
 using MongoDB.Driver.Core.TestHelpers;
+using MongoDB.TestHelpers.XunitExtensions;
 using Moq;
 using Xunit;
 
@@ -62,9 +64,10 @@ namespace MongoDB.Driver.Core.Connections
         {
             var connectionInitializerContext = new ConnectionInitializerContext(__emptyConnectionDescription, null);
             var subject = CreateSubject();
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => subject.AuthenticateAsync(OperationContext.NoTimeout, null, connectionInitializerContext)) :
-                Record.Exception(() => subject.Authenticate(OperationContext.NoTimeout, null, connectionInitializerContext));
+                await Record.ExceptionAsync(() => subject.AuthenticateAsync(operationContext, null, connectionInitializerContext)) :
+                Record.Exception(() => subject.Authenticate(operationContext, null, connectionInitializerContext));
 
             exception.Should().BeOfType<ArgumentNullException>()
                 .Subject.ParamName.Should().Be("connection");
@@ -76,9 +79,10 @@ namespace MongoDB.Driver.Core.Connections
             [Values(false, true)] bool async)
         {
             var subject = CreateSubject();
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => subject.AuthenticateAsync(OperationContext.NoTimeout, Mock.Of<IConnection>(), null)) :
-                Record.Exception(() => subject.Authenticate(OperationContext.NoTimeout, Mock.Of<IConnection>(), null));
+                await Record.ExceptionAsync(() => subject.AuthenticateAsync(operationContext, Mock.Of<IConnection>(), null)) :
+                Record.Exception(() => subject.Authenticate(operationContext, Mock.Of<IConnection>(), null));
 
             exception.Should().BeOfType<ArgumentNullException>()
                 .Subject.ParamName.Should().Be("connectionInitializerContext");
@@ -142,16 +146,17 @@ namespace MongoDB.Driver.Core.Connections
             [Values(false, true)] bool async)
         {
             var subject = CreateSubject();
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => subject.SendHelloAsync(OperationContext.NoTimeout, null)) :
-                Record.Exception(() => subject.SendHello(OperationContext.NoTimeout, null));
+                await Record.ExceptionAsync(() => subject.SendHelloAsync(operationContext, null)) :
+                Record.Exception(() => subject.SendHello(operationContext, null));
             exception.Should().BeOfType<ArgumentNullException>();
         }
 
         [Theory]
         [ParameterAttributeData]
         public async Task InitializeConnection_should_acquire_connectionId_from_hello_response(
-            [Values(1, int.MaxValue, (long)int.MaxValue + 1, long.MaxValue, 1d, (double)int.MaxValue+1, (double)int.MaxValue*4)] object serverConnectionId,
+            [Values(1, int.MaxValue, (long)int.MaxValue + 1, long.MaxValue, 1d, (double)int.MaxValue + 1, (double)int.MaxValue * 4)] object serverConnectionId,
             [Values(false, true)] bool async)
         {
             var formattedServerConnectionId = $"{serverConnectionId}" + (serverConnectionId is double ? ".0" : "");
@@ -171,7 +176,7 @@ namespace MongoDB.Driver.Core.Connections
         [Theory]
         [ParameterAttributeData]
         public async Task InitializeConnection_should_acquire_connectionId_from_hello_response_without_serverApi(
-            [Values(1, int.MaxValue, (long)int.MaxValue + 1, long.MaxValue, 1d, (double)int.MaxValue+1, (double)int.MaxValue*4)] object serverConnectionId,
+            [Values(1, int.MaxValue, (long)int.MaxValue + 1, long.MaxValue, 1d, (double)int.MaxValue + 1, (double)int.MaxValue * 4)] object serverConnectionId,
             [Values(false, true)] bool async)
         {
             var formattedServerConnectionId = $"{serverConnectionId}" + (serverConnectionId is double ? ".0" : "");
@@ -278,7 +283,7 @@ namespace MongoDB.Driver.Core.Connections
         [ParameterAttributeData]
         public async Task InitializeConnection_without_serverApi_but_with_loadBalancing_should_send_hello([Values(false, true)] bool async)
         {
-            var connection = new MockConnection(__serverId, new ConnectionSettings(loadBalanced:true), null);
+            var connection = new MockConnection(__serverId, new ConnectionSettings(loadBalanced: true), null);
             var helloReply = RawBsonDocumentHelper.FromJson($"{{ ok : 1, connectionId : 1, maxWireVersion : {WireVersion.Server44}, serviceId : '{ObjectId.GenerateNewId()}' }}");
             connection.EnqueueCommandResponseMessage(MessageHelper.BuildCommandResponse(helloReply));
 
@@ -336,7 +341,6 @@ namespace MongoDB.Driver.Core.Connections
             }
         }
 
-        // private methods
         private IAuthenticator CreateAuthenticator(string authenticatorType, MongoIdentity identity, MongoIdentityEvidence evidence)
         {
             var saslContext = CreateSaslContext(authenticatorType, identity, evidence);
@@ -373,18 +377,19 @@ namespace MongoDB.Driver.Core.Connections
         private async Task<ConnectionDescription> InitializeConnection(ConnectionInitializer connectionInitializer, MockConnection connection, bool async)
         {
             ConnectionInitializerContext connectionInitializerContext;
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             if (async)
             {
-                connectionInitializerContext = await connectionInitializer.SendHelloAsync(OperationContext.NoTimeout, connection);
+                connectionInitializerContext = await connectionInitializer.SendHelloAsync(operationContext, connection);
                 connection.Description = connectionInitializerContext.Description;
-                connectionInitializerContext = await connectionInitializer.AuthenticateAsync(OperationContext.NoTimeout, connection, connectionInitializerContext);
+                connectionInitializerContext = await connectionInitializer.AuthenticateAsync(operationContext, connection, connectionInitializerContext);
                 return connectionInitializerContext.Description;
             }
             else
             {
-                connectionInitializerContext = connectionInitializer.SendHello(OperationContext.NoTimeout, connection);
+                connectionInitializerContext = connectionInitializer.SendHello(operationContext, connection);
                 connection.Description = connectionInitializerContext.Description;
-                connectionInitializerContext = connectionInitializer.Authenticate(OperationContext.NoTimeout, connection, connectionInitializerContext);
+                connectionInitializerContext = connectionInitializer.Authenticate(operationContext, connection, connectionInitializerContext);
                 return connectionInitializerContext.Description;
             }
         }
@@ -395,7 +400,10 @@ namespace MongoDB.Driver.Core.Connections
         public static BsonDocument CreateInitialHelloCommand(
             this ConnectionInitializer initializer,
             IAuthenticator authenticator,
-            bool loadBalanced) =>
-                (BsonDocument)Reflector.Invoke(initializer, nameof(CreateInitialHelloCommand), OperationContext.NoTimeout, authenticator, loadBalanced);
+            bool loadBalanced)
+        {
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+            return (BsonDocument)Reflector.Invoke(initializer, nameof(CreateInitialHelloCommand), operationContext, authenticator, loadBalanced);
+        }
     }
 }

@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using MongoDB.Bson;
@@ -24,10 +25,8 @@ namespace MongoDB.Driver
     /// </summary>
     public class CreateIndexOptions
     {
-        // fields
         private bool? _background;
         private int? _bits;
-        private double? _bucketSize;
         private Collation _collation;
         private string _defaultLanguage;
         private TimeSpan? _expireAfter;
@@ -44,7 +43,6 @@ namespace MongoDB.Driver
         private int? _version;
         private BsonDocument _weights;
 
-        // properties
         /// <summary>
         /// Gets or sets a value indicating whether to create the index in the background.
         /// </summary>
@@ -61,16 +59,6 @@ namespace MongoDB.Driver
         {
             get { return _bits; }
             set { _bits = value; }
-        }
-
-        /// <summary>
-        /// Gets or sets the size of a geohash bucket.
-        /// </summary>
-        [Obsolete("GeoHaystack indexes were deprecated in server version 4.4.")]
-        public double? BucketSize
-        {
-            get { return _bucketSize; }
-            set { _bucketSize = value; }
         }
 
         /// <summary>
@@ -216,7 +204,6 @@ namespace MongoDB.Driver
     public class CreateIndexOptions<TDocument> : CreateIndexOptions
     {
         #region static
-        // internal static methods
         internal static CreateIndexOptions<TDocument> CoercedFrom(CreateIndexOptions options)
         {
             if (options == null)
@@ -230,9 +217,6 @@ namespace MongoDB.Driver
                 {
                     Background = options.Background,
                     Bits = options.Bits,
-#pragma warning disable 618
-                    BucketSize = options.BucketSize,
-#pragma warning restore 618
                     Collation = options.Collation,
                     DefaultLanguage = options.DefaultLanguage,
                     ExpireAfter = options.ExpireAfter,
@@ -255,11 +239,9 @@ namespace MongoDB.Driver
         }
         #endregion
 
-        // private fields
         private FilterDefinition<TDocument> _partialFilterExpression;
         private ProjectionDefinition<TDocument> _wildcardProjection;
 
-        // public properties
         /// <summary>
         /// Gets or sets the partial filter expression.
         /// </summary>

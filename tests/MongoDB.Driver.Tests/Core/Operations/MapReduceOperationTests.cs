@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Reflection;
@@ -30,12 +30,10 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class MapReduceOperationTests : OperationTestBase
     {
-        // fields
         private readonly BsonJavaScript _mapFunction;
         private readonly BsonJavaScript _reduceFunction;
         private readonly IBsonSerializer<BsonDocument> _resultSerializer;
 
-        // constructors
         public MapReduceOperationTests()
         {
             _mapFunction = "function() { emit(this.x, this.v); }";
@@ -43,7 +41,6 @@ namespace MongoDB.Driver.Core.Operations
             _resultSerializer = BsonDocumentSerializer.Instance;
         }
 
-        // test methods
         [Fact]
         public void constructor_should_initialize_instance()
         {
@@ -60,15 +57,11 @@ namespace MongoDB.Driver.Core.Operations
             subject.Collation.Should().BeNull();
             subject.Filter.Should().BeNull();
             subject.FinalizeFunction.Should().BeNull();
-#pragma warning disable 618
-            subject.JavaScriptMode.Should().NotHaveValue();
-#pragma warning restore 618
             subject.Limit.Should().NotHaveValue();
             subject.MaxTime.Should().NotHaveValue();
             subject.ReadConcern.Should().BeSameAs(ReadConcern.Default);
             subject.Scope.Should().BeNull();
             subject.Sort.Should().BeNull();
-            subject.Verbose.Should().NotHaveValue();
         }
 
         [Fact]
@@ -248,32 +241,6 @@ namespace MongoDB.Driver.Core.Operations
                 BsonDocument.Parse("{ _id : 2, value : -4 }"));
         }
 
-        // TODO: figure out why test fails when JavaScriptMode = true (server bug?)
-
-        //[Theory]
-        //[ParameterAttributeData]
-        //public void Execute_should_return_expected_results_when_JavaScriptMode_is_set(
-        //    [Values(null, false, true)]
-        //    bool? javaScriptMode,
-        //    [Values(false, true)]
-        //    bool async)
-        //{
-        //    RequireServer.Check();
-        //    EnsureTestData();
-        //    var subject = new MapReduceOperation<BsonDocument>(_collectionNamespace, _mapFunction, _reduceFunction, _resultSerializer, _messageEncoderSettings)
-        //    {
-        //        JavaScriptMode = javaScriptMode
-        //    };
-
-        //    var cursor = ExecuteOperation(subject, async);
-        //    var results = ReadCursorToEnd(cursor, async);
-
-        //    // the results are the same either way, but at least we're smoke testing JavaScriptMode
-        //    results.Should().Equal(
-        //        BsonDocument.Parse("{ _id : 1, value : 3 }"),
-        //        BsonDocument.Parse("{ _id : 2, value : 4 }"));
-        //}
-
         [Theory]
         [ParameterAttributeData]
         public void Execute_should_return_expected_results_when_Limit_is_set(
@@ -451,8 +418,10 @@ namespace MongoDB.Driver.Core.Operations
 #pragma warning disable CS0618 // Type or member is obsolete
             var subject = new MapReduceOperation<BsonDocument>(_collectionNamespace, _mapFunction, _reduceFunction, _resultSerializer, _messageEncoderSettings);
 #pragma warning restore CS0618 // Type or member is obsolete
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var exception = Record.Exception(() => ExecuteOperation(subject, (IReadBinding)null, async));
+            var exception = Record.Exception(() => ExecuteOperation(operationContext, subject, (IReadBinding)null, async));
 
             var argumentNullException = exception.Should().BeOfType<ArgumentNullException>().Subject;
             argumentNullException.ParamName.Should().Be("binding");
@@ -468,10 +437,12 @@ namespace MongoDB.Driver.Core.Operations
             var subject = new MapReduceOperation<BsonDocument>(_collectionNamespace, _mapFunction, _reduceFunction, _resultSerializer, _messageEncoderSettings);
 #pragma warning restore CS0618 // Type or member is obsolete
             subject.MaxTime = TimeSpan.FromSeconds(9001);
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
             using (var failPoint = FailPoint.ConfigureAlwaysOn(FailPointName.MaxTimeAlwaysTimeout))
             {
-                var exception = Record.Exception(() => ExecuteOperation(subject, failPoint.Binding, async));
+                var exception = Record.Exception(() => ExecuteOperation(operationContext, subject, failPoint.Binding, async));
 
                 exception.Should().BeOfType<MongoExecutionTimeoutException>();
             }
@@ -504,10 +475,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 ReadConcern = readConcern
             };
-            var session = OperationTestHelper.CreateSession();
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription);
+            var result = subject.CreateCommand(operationContext, connectionDescription);
 
             var expectedResult = new BsonDocument
             {
@@ -533,10 +505,11 @@ namespace MongoDB.Driver.Core.Operations
             {
                 ReadConcern = readConcern
             };
-            var session = OperationTestHelper.CreateSession(isCausallyConsistent: true, operationTime: new BsonTimestamp(100));
             var connectionDescription = OperationTestHelper.CreateConnectionDescription(supportsSessions: true);
+            using var session = OperationTestHelper.CreateSession(isCausallyConsistent: true, operationTime: new BsonTimestamp(100));
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription);
+            var result = subject.CreateCommand(operationContext, connectionDescription);
 
             var expectedReadConcernDocument = readConcern.ToBsonDocument();
             expectedReadConcernDocument["afterClusterTime"] = new BsonTimestamp(100);
@@ -552,7 +525,6 @@ namespace MongoDB.Driver.Core.Operations
             result.Should().Be(expectedResult);
         }
 
-        // helper methods
         private void EnsureTestData()
         {
             DropCollection();
@@ -562,20 +534,16 @@ namespace MongoDB.Driver.Core.Operations
                 new BsonDocument { { "_id", 3 }, { "x", 2 }, { "v", 4 }, { "y", "a" } });
         }
 
-        // nested types
         private class Reflector
         {
-            // fields
 #pragma warning disable CS0618 // Type or member is obsolete
             private readonly MapReduceOperation<BsonDocument> _instance;
 
-            // constructor
             public Reflector(MapReduceOperation<BsonDocument> instance)
             {
                 _instance = instance;
             }
 
-            // methods
             public BsonDocument CreateOutputOptions()
             {
                 var method = typeof(MapReduceOperation<BsonDocument>).GetMethod("CreateOutputOptions", BindingFlags.NonPublic | BindingFlags.Instance);

@@ -1,11 +1,10 @@
-/*
- * Copyright 2019–present MongoDB, Inc.
+/* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *   http://www.apache.org/licenses/LICENSE-2.0
+ * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,15 +13,15 @@
  * limitations under the License.
  */
 
-using MongoDB.Bson;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using Xunit;
 using System.Text;
 using FluentAssertions;
+using MongoDB.Bson;
+using Xunit;
 using Xunit.Abstractions;
 
 namespace MongoDB.Driver.Encryption.Tests
@@ -112,6 +111,36 @@ namespace MongoDB.Driver.Encryption.Tests
                 (state, _, operationSent) = ProcessState(context);
                 state.Should().Be(CryptContext.StateCode.MONGOCRYPT_CTX_READY);
                 operationSent.Should().Equal((ReadJsonTestFile("encrypted-command.json")));
+            }
+        }
+
+        [Theory]
+        [InlineData("données")]
+        [InlineData("база")]
+        [InlineData("田中")]
+        public void EncryptQueryWithSchemaForNonAsciiDatabaseName(string databaseName)
+        {
+            var listCollectionsReply = ReadJsonTestFile("collection-info.json");
+            var jsonSchema = listCollectionsReply["options"]["validator"]["$jsonSchema"];
+            var schema = new BsonDocument($"{databaseName}.test", jsonSchema);
+
+            var options = new CryptOptions(
+                new[] { CreateKmsCredentials("aws") },
+                BsonUtil.ToBytes(schema));
+
+            using (var cryptClient = CryptClientFactory.Create(options))
+            using (var context =
+                cryptClient.StartEncryptionContext(
+                    db: databaseName,
+                    command: BsonUtil.ToBytes(ReadJsonTestFile("cmd.json"))))
+            {
+                // The schema map entry is found locally, so libmongocrypt asks for markings instead of collection info.
+                var (state, _, operationSent) = ProcessState(context);
+                state.Should().Be(CryptContext.StateCode.MONGOCRYPT_CTX_NEED_MONGO_MARKINGS);
+                operationSent["jsonSchema"].Should().Be(jsonSchema);
+
+                var (_, encryptedCommand) = ProcessContextToCompletion(context);
+                encryptedCommand.Should().Equal(ReadJsonTestFile("encrypted-command.json"));
             }
         }
 
@@ -418,7 +447,9 @@ namespace MongoDB.Driver.Encryption.Tests
         [Theory]
         [InlineData("aws")]
         [InlineData("azure")]
-#if NETCOREAPP3_0
+        // GCP requires RSA signing, which SigningRSAESPKCSCallback does not support on .NET Framework
+        // (it throws PlatformNotSupportedException there).
+#if !NET472
         [InlineData("gcp")]
 #endif
         [InlineData("kmip")]
@@ -436,7 +467,6 @@ namespace MongoDB.Driver.Encryption.Tests
             }
         }
 
-        // private methods
         private static KmsCredentials CreateKmsCredentials(string kmsName)
         {
             BsonDocument kmsCredentialsDocument;
@@ -677,10 +707,10 @@ namespace MongoDB.Driver.Encryption.Tests
 
         private static CryptContext StartExplicitEncryptionContextWithKeyId(CryptClient client, byte[] keyId, string encryptionAlgorithm, byte[] message)
         {
-            return client.StartExplicitEncryptionContext(keyId, keyAltName: null, queryType: null, contentionFactor: null, encryptionAlgorithm, message, rangeOptions: null, textOptions: null);
+            return client.StartExplicitEncryptionContext(keyId, keyAltName: null, queryType: null, contentionFactor: null, encryptionAlgorithm, message, rangeOptions: null, stringOptions: null);
         }
 
-        static IEnumerable<string> FindTestDirectories()
+        private static IEnumerable<string> FindTestDirectories()
         {
             string[] searchPaths = new[] { Path.Combine("..", "test", "example"), Path.Combine("..", "test", "data") };
             var assemblyLocation = Path.GetDirectoryName(typeof(BasicTests).GetTypeInfo().Assembly.Location);
@@ -702,7 +732,7 @@ namespace MongoDB.Driver.Encryption.Tests
             return testDirs;
         }
 
-        static string ReadHttpTestFile(string file)
+        private static string ReadHttpTestFile(string file)
         {
             // The HTTP tests assume \r\n
             // And git strips \r on Unix machines by default so fix up the files
@@ -719,7 +749,7 @@ namespace MongoDB.Driver.Encryption.Tests
             return builder.ToString();
         }
 
-        static BsonDocument ReadJsonTestFile(string file)
+        private static BsonDocument ReadJsonTestFile(string file)
         {
             var text = ReadTestFile(file);
 
@@ -736,7 +766,7 @@ namespace MongoDB.Driver.Encryption.Tests
             return BsonUtil.FromJSON(text);
         }
 
-        static string ReadTestFile(string fileName)
+        private static string ReadTestFile(string fileName)
         {
             return FindTestDirectories()
                 .Select(directory => Path.Combine(directory, fileName))

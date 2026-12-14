@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using MongoDB.Bson.IO;
@@ -23,13 +23,11 @@ namespace MongoDB.Bson.Serialization
     /// </summary>
     public class BsonDeserializationContext
     {
-        // private fields
         private readonly bool _allowDuplicateElementNames;
         private readonly IBsonSerializer _dynamicArraySerializer;
         private readonly IBsonSerializer _dynamicDocumentSerializer;
         private readonly IBsonReader _reader;
 
-        // constructors
         private BsonDeserializationContext(
             IBsonReader reader,
             bool allowDuplicateElementNames,
@@ -42,7 +40,6 @@ namespace MongoDB.Bson.Serialization
             _dynamicDocumentSerializer = dynamicDocumentSerializer;
         }
 
-        // public properties
         /// <summary>
         /// Gets a value indicating whether to allow duplicate element names.
         /// </summary>
@@ -87,7 +84,6 @@ namespace MongoDB.Bson.Serialization
             get { return _reader; }
         }
 
-        // public static methods
         /// <summary>
         /// Creates a root context.
         /// </summary>
@@ -100,7 +96,7 @@ namespace MongoDB.Bson.Serialization
             IBsonReader reader,
             Action<Builder> configurator = null!)
         {
-            var builder = new Builder(null!, reader);
+            var builder = new Builder(reader, BsonSerializationDomain.Default);
             if (configurator != null)
             {
                 configurator(builder);
@@ -108,7 +104,19 @@ namespace MongoDB.Bson.Serialization
             return builder.Build();
         }
 
-        // public methods
+        internal static BsonDeserializationContext CreateRoot(
+            IBsonReader reader,
+            IBsonSerializationDomain serializationDomain,
+            Action<Builder>? configurator = null)
+        {
+            var builder = new Builder(reader, serializationDomain);
+            if (configurator != null)
+            {
+                configurator(builder);
+            }
+            return builder.Build();
+        }
+
         /// <summary>
         /// Creates a new context with some values changed.
         /// </summary>
@@ -127,41 +135,45 @@ namespace MongoDB.Bson.Serialization
             return builder.Build();
         }
 
-        // nested classes
         /// <summary>
         /// Represents a builder for a BsonDeserializationContext.
         /// </summary>
         public class Builder
         {
-            // private fields
             private bool _allowDuplicateElementNames;
             private IBsonSerializer _dynamicArraySerializer;
             private IBsonSerializer _dynamicDocumentSerializer;
-            private IBsonReader _reader;
+            private readonly IBsonReader _reader;
 
-            // constructors
+            internal Builder(IBsonReader reader, IBsonSerializationDomain serializationDomain)
+            {
+                if (reader == null)
+                {
+                    throw new ArgumentNullException(nameof(reader));
+                }
+                if (serializationDomain == null)
+                {
+                    throw new ArgumentNullException(nameof(serializationDomain));
+                }
+
+                _reader = reader;
+                _dynamicArraySerializer = serializationDomain.BsonDefaults.DynamicArraySerializer;
+                _dynamicDocumentSerializer = serializationDomain.BsonDefaults.DynamicDocumentSerializer;
+            }
+
             internal Builder(BsonDeserializationContext other, IBsonReader reader)
             {
                 if (reader == null)
                 {
-                    throw new ArgumentNullException("reader");
+                    throw new ArgumentNullException(nameof(reader));
                 }
 
                 _reader = reader;
-                if (other != null)
-                {
-                    _allowDuplicateElementNames = other.AllowDuplicateElementNames;
-                    _dynamicArraySerializer = other.DynamicArraySerializer;
-                    _dynamicDocumentSerializer = other.DynamicDocumentSerializer;
-                }
-                else
-                {
-                    _dynamicArraySerializer = BsonDefaults.DynamicArraySerializer;
-                    _dynamicDocumentSerializer = BsonDefaults.DynamicDocumentSerializer;
-                }
+                _allowDuplicateElementNames = other.AllowDuplicateElementNames;
+                _dynamicArraySerializer = other.DynamicArraySerializer;
+                _dynamicDocumentSerializer = other.DynamicDocumentSerializer;
             }
 
-            // properties
             /// <summary>
             /// Gets or sets a value indicating whether to allow duplicate element names.
             /// </summary>
@@ -209,7 +221,6 @@ namespace MongoDB.Bson.Serialization
                 get { return _reader; }
             }
 
-            // public methods
             /// <summary>
             /// Builds the BsonDeserializationContext instance.
             /// </summary>

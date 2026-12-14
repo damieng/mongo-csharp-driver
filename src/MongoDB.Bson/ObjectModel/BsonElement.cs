@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 
@@ -22,11 +22,9 @@ namespace MongoDB.Bson
     /// </summary>
     public struct BsonElement : IComparable<BsonElement>, IEquatable<BsonElement>
     {
-        // private fields
         private readonly string _name;
         private readonly BsonValue _value;
 
-        // constructors
         // NOTE: for every public BsonElement constructor there is a matching constructor, Add and Set method in BsonDocument
 
         /// <summary>
@@ -49,7 +47,6 @@ namespace MongoDB.Bson
             _value = value;
         }
 
-        // public properties
         /// <summary>
         /// Gets the name of the element.
         /// </summary>
@@ -66,7 +63,6 @@ namespace MongoDB.Bson
             get { return _value; }
         }
 
-        // public operators
         /// <summary>
         /// Compares two BsonElements.
         /// </summary>
@@ -89,7 +85,6 @@ namespace MongoDB.Bson
             return !(lhs == rhs);
         }
 
-        // private static methods
         private static void ValidateElementName(string name)
         {
             if (name.IndexOf('\0') >= 0)
@@ -98,7 +93,6 @@ namespace MongoDB.Bson
             }
         }
 
-        // public methods
         /// <summary>
         /// Creates a shallow clone of the element (see also DeepClone).
         /// </summary>

@@ -1,18 +1,19 @@
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 #nullable disable
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
 
 using System;
 using System.Collections.Generic;
@@ -28,14 +29,12 @@ namespace MongoDB.Driver
     /// <typeparam name="TDocument">The type of the document.</typeparam>
     public sealed class DeferredAsyncCursor<TDocument> : IAsyncCursor<TDocument>
     {
-        // fields
         private readonly Func<CancellationToken, IAsyncCursor<TDocument>> _execute;
         private readonly Func<CancellationToken, Task<IAsyncCursor<TDocument>>> _executeAsync;
         private IAsyncCursor<TDocument> _cursor;
         private readonly Action _disposeAction;
         private bool _disposed;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="DeferredAsyncCursor{TDocument}" /> class.
         /// </summary>
@@ -52,7 +51,6 @@ namespace MongoDB.Driver
             _executeAsync = Ensure.IsNotNull(executeAsync, nameof(executeAsync));
         }
 
-        // properties
         /// <inheritdoc/>
         public IEnumerable<TDocument> Current
         {
@@ -68,7 +66,6 @@ namespace MongoDB.Driver
             }
         }
 
-        // methods
         /// <inheritdoc/>
         public bool MoveNext(CancellationToken cancellationToken)
         {
@@ -98,12 +95,39 @@ namespace MongoDB.Driver
         /// <inheritdoc/>
         public void Dispose()
         {
-            if (_cursor != null)
+            if (!_disposed)
             {
-                _disposeAction();
-                _cursor.Dispose();
-                _cursor = null;
                 _disposed = true;
+                try
+                {
+                    _disposeAction();
+                }
+                finally
+                {
+                    _cursor?.Dispose();
+                    _cursor = null;
+                }
+            }
+        }
+
+        /// <inheritdoc/>
+        public async ValueTask DisposeAsync()
+        {
+            if (!_disposed)
+            {
+                _disposed = true;
+                try
+                {
+                    _disposeAction();
+                }
+                finally
+                {
+                    if (_cursor != null)
+                    {
+                        await _cursor.DisposeAsync().ConfigureAwait(false);
+                        _cursor = null;
+                    }
+                }
             }
         }
 

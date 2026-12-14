@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 using MongoDB.Bson;
 
@@ -102,7 +103,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Ast.Expressions
             return false;
         }
 
-       public static bool IsZero(this AstExpression expression)
-            => expression.IsConstant(out var constant) && constant == 0; // works for all numeric BSON types
+        public static bool IsZero(this AstExpression expression)
+             => expression.IsConstant(out var constant) && constant == 0; // works for all numeric BSON types
     }
 }

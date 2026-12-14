@@ -1,18 +1,19 @@
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 #nullable disable
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
 
 using System;
 using MongoDB.Driver.Core.Misc;
@@ -26,13 +27,11 @@ namespace MongoDB.Driver.Core.Connections
     /// </summary>
     public sealed class ConnectionId : IEquatable<ConnectionId>
     {
-        // fields
         private readonly ServerId _serverId;
         private readonly long _localValue;
         private readonly long? _serverValue;
         private readonly int _hashCode;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ConnectionId"/> class.
         /// </summary>
@@ -63,7 +62,6 @@ namespace MongoDB.Driver.Core.Connections
             _serverValue = Ensure.IsGreaterThanOrEqualToZero(serverValue, nameof(serverValue));
         }
 
-        // properties
         /// <summary>
         /// Gets the server identifier.
         /// </summary>
@@ -73,18 +71,6 @@ namespace MongoDB.Driver.Core.Connections
         public ServerId ServerId
         {
             get { return _serverId; }
-        }
-
-        /// <summary>
-        /// Gets the local value.
-        /// </summary>
-        /// <value>
-        /// The local value.
-        /// </value>
-        [Obsolete("Use LongLocalValue instead.")]
-        public int LocalValue
-        {
-            get { return (int)_localValue; }
         }
 
         /// <summary>
@@ -104,24 +90,11 @@ namespace MongoDB.Driver.Core.Connections
         /// <value>
         /// The server value.
         /// </value>
-        [Obsolete("Use LongServerValue instead.")]
-        public int? ServerValue
-        {
-            get { return (int?)_serverValue; }
-        }
-
-        /// <summary>
-        /// Gets the server value.
-        /// </summary>
-        /// <value>
-        /// The server value.
-        /// </value>
         public long? LongServerValue
         {
             get { return _serverValue; }
         }
 
-        // methods
         /// <inheritdoc/>
         public bool Equals(ConnectionId other)
         {

@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using MongoDB.Driver.Core.Misc;
@@ -163,7 +164,12 @@ namespace MongoDB.Driver
         /// <summary>
         /// Server version 9.0.
         /// </summary>
-        Server90
+        Server90,
+
+        /// <summary>
+        /// Server version 9.1.
+        /// </summary>
+        Server91
 
         // note: keep Server.cs and WireVersion.cs in sync as well as the extension methods below
     }
@@ -202,6 +208,7 @@ namespace MongoDB.Driver
                 WireVersion.Server82 => ServerVersion.Server82,
                 WireVersion.Server83 => ServerVersion.Server83,
                 WireVersion.Server90 => ServerVersion.Server90,
+                WireVersion.Server91 => ServerVersion.Server91,
                 _ => throw new ArgumentException($"Invalid wire version: {wireVersion}.", nameof(wireVersion))
             };
         }
@@ -239,6 +246,7 @@ namespace MongoDB.Driver
                 ServerVersion.Server82 => WireVersion.Server82,
                 ServerVersion.Server83 => WireVersion.Server83,
                 ServerVersion.Server90 => WireVersion.Server90,
+                ServerVersion.Server91 => WireVersion.Server91,
                 _ => throw new ArgumentException($"Invalid server version: {serverVersion}.", nameof(serverVersion))
             };
         }

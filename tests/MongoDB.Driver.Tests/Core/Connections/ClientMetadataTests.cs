@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using FluentAssertions;
@@ -53,16 +53,16 @@ public class ClientMetadataTests
     }
 
     [Fact]
-    public void Append_should_skip_empty_version_subfield()
+    public void Append_should_keep_empty_version_entry_aligned_with_name()
     {
         var subject = new ClientMetadata(applicationName: null, libraryInfo: null);
 
         subject.Append(new LibraryInfo("lib1", version: null));
         subject.Append(new LibraryInfo("lib2", "2.0"));
 
-        var driverVersion = subject.GetClientDocument()["driver"]["version"].AsString;
-        driverVersion.Should().EndWith("|2.0");
-        driverVersion.Split('|').Should().HaveCount(2); // base version + the single non-empty appended version
+        var driver = subject.GetClientDocument()["driver"];
+        driver["name"].AsString.Should().EndWith("|lib1|lib2");
+        driver["version"].AsString.Should().EndWith("||2.0");
     }
 
     [Fact]

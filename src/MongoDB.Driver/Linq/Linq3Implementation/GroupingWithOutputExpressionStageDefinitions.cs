@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -43,9 +44,8 @@ namespace MongoDB.Driver.Linq.Linq3Implementation
         public override RenderedPipelineStageDefinition<TOutput> Render(RenderArgs<TInput> args)
         {
             var inputSerializer = args.DocumentSerializer;
-            var serializerRegistry = args.SerializerRegistry;
-            var groupingStage = RenderGroupingStage(inputSerializer, serializerRegistry, args.TranslationOptions, out var groupingSerializer);
-            var projectStage = RenderProjectStage(groupingSerializer, serializerRegistry, args.TranslationOptions,  out var outputSerializer);
+            var groupingStage = RenderGroupingStage(args.SerializationDomain, inputSerializer, args.TranslationOptions, out var groupingSerializer);
+            var projectStage = RenderProjectStage(args.SerializationDomain, groupingSerializer, args.TranslationOptions, out var outputSerializer);
             var optimizedStages = OptimizeGroupingStages(groupingStage, projectStage, inputSerializer, outputSerializer, args.TranslationOptions);
             var renderedStages = optimizedStages.Select(x => x.Render().AsBsonDocument);
 
@@ -53,20 +53,20 @@ namespace MongoDB.Driver.Linq.Linq3Implementation
         }
 
         protected abstract AstStage RenderGroupingStage(
+            IBsonSerializationDomain serializationDomain,
             IBsonSerializer<TInput> inputSerializer,
-            IBsonSerializerRegistry serializerRegistry,
             ExpressionTranslationOptions translationOptions,
             out IBsonSerializer<TGrouping> groupingOutputSerializer);
 
         private AstStage RenderProjectStage(
+            IBsonSerializationDomain serializationDomain,
             IBsonSerializer<TGrouping> inputSerializer,
-            IBsonSerializerRegistry serializerRegistry,
             ExpressionTranslationOptions translationOptions,
             out IBsonSerializer<TOutput> outputSerializer)
         {
             var partiallyEvaluatedOutput = (Expression<Func<TGrouping, TOutput>>)LinqExpressionPreprocessor.Preprocess(_output);
             var parameter = partiallyEvaluatedOutput.Parameters.Single();
-            var context = TranslationContext.Create(partiallyEvaluatedOutput, initialNode: parameter, initialSerializer: inputSerializer, translationOptions: translationOptions);
+            var context = TranslationContext.Create(serializationDomain, partiallyEvaluatedOutput, initialNode: parameter, initialSerializer: inputSerializer, translationOptions: translationOptions);
             var outputTranslation = ExpressionToAggregationExpressionTranslator.TranslateLambdaBody(context, partiallyEvaluatedOutput, inputSerializer, asRoot: true);
             var (projectStage, projectSerializer) = ProjectionHelper.CreateProjectStage(outputTranslation);
             outputSerializer = (IBsonSerializer<TOutput>)projectSerializer;
@@ -101,15 +101,14 @@ namespace MongoDB.Driver.Linq.Linq3Implementation
 
         public override string OperatorName => "$bucket";
 
-        protected override AstStage RenderGroupingStage(
+        protected override AstStage RenderGroupingStage(IBsonSerializationDomain serializationDomain,
             IBsonSerializer<TInput> inputSerializer,
-            IBsonSerializerRegistry serializerRegistry,
             ExpressionTranslationOptions translationOptions,
             out IBsonSerializer<IGrouping<TValue, TInput>> groupingOutputSerializer)
         {
             var partiallyEvaluatedGroupBy = (Expression<Func<TInput, TValue>>)LinqExpressionPreprocessor.Preprocess(_groupBy);
             var parameter = partiallyEvaluatedGroupBy.Parameters.Single();
-            var context = TranslationContext.Create(partiallyEvaluatedGroupBy, initialNode: parameter, initialSerializer: inputSerializer, translationOptions: translationOptions);
+            var context = TranslationContext.Create(serializationDomain, partiallyEvaluatedGroupBy, initialNode: parameter, initialSerializer: inputSerializer, translationOptions: translationOptions);
             var groupByTranslation = ExpressionToAggregationExpressionTranslator.TranslateLambdaBody(context, partiallyEvaluatedGroupBy, inputSerializer, asRoot: true);
 
             var valueSerializer = (IBsonSerializer<TValue>)groupByTranslation.Serializer;
@@ -147,14 +146,14 @@ namespace MongoDB.Driver.Linq.Linq3Implementation
         public override string OperatorName => "$bucketAuto";
 
         protected override AstStage RenderGroupingStage(
+            IBsonSerializationDomain serializationDomain,
             IBsonSerializer<TInput> inputSerializer,
-            IBsonSerializerRegistry serializerRegistry,
             ExpressionTranslationOptions translationOptions,
             out IBsonSerializer<IGrouping<AggregateBucketAutoResultId<TValue>, TInput>> groupingOutputSerializer)
         {
             var partiallyEvaluatedGroupBy = (Expression<Func<TInput, TValue>>)LinqExpressionPreprocessor.Preprocess(_groupBy);
             var parameter = partiallyEvaluatedGroupBy.Parameters.Single();
-            var context = TranslationContext.Create(partiallyEvaluatedGroupBy, initialNode: parameter, initialSerializer: inputSerializer, translationOptions: translationOptions);
+            var context = TranslationContext.Create(serializationDomain, partiallyEvaluatedGroupBy, initialNode: parameter, initialSerializer: inputSerializer, translationOptions: translationOptions);
             var groupByTranslation = ExpressionToAggregationExpressionTranslator.TranslateLambdaBody(context, partiallyEvaluatedGroupBy, inputSerializer, asRoot: true);
 
             var valueSerializer = (IBsonSerializer<TValue>)groupByTranslation.Serializer;
@@ -186,14 +185,14 @@ namespace MongoDB.Driver.Linq.Linq3Implementation
         public override string OperatorName => "$group";
 
         protected override AstStage RenderGroupingStage(
+            IBsonSerializationDomain serializationDomain,
             IBsonSerializer<TInput> inputSerializer,
-            IBsonSerializerRegistry serializerRegistry,
             ExpressionTranslationOptions translationOptions,
             out IBsonSerializer<IGrouping<TValue, TInput>> groupingOutputSerializer)
         {
             var partiallyEvaluatedGroupBy = (Expression<Func<TInput, TValue>>)LinqExpressionPreprocessor.Preprocess(_groupBy);
             var parameter = partiallyEvaluatedGroupBy.Parameters.Single();
-            var context = TranslationContext.Create(partiallyEvaluatedGroupBy, initialNode: parameter, initialSerializer: inputSerializer, translationOptions: translationOptions);
+            var context = TranslationContext.Create(serializationDomain, partiallyEvaluatedGroupBy, initialNode: parameter, initialSerializer: inputSerializer, translationOptions: translationOptions);
             var groupByTranslation = ExpressionToAggregationExpressionTranslator.TranslateLambdaBody(context, partiallyEvaluatedGroupBy, inputSerializer, asRoot: true);
             var pushElements = AstExpression.AccumulatorField("_elements", AstUnaryAccumulatorOperator.Push, AstExpression.RootVar);
             var groupBySerializer = (IBsonSerializer<TValue>)groupByTranslation.Serializer;

@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -59,10 +60,10 @@ namespace MongoDB.Driver.Core.Operations
 
         public override string OperationName => "bulkWrite";
 
-        protected override BsonDocument CreateCommand(OperationContext operationContext, ICoreSessionHandle session, ConnectionDescription connectionDescription, long? transactionNumber)
+        protected override BsonDocument CreateCommand(OperationContext operationContext, ConnectionDescription connectionDescription, long? transactionNumber)
         {
-            var readConcern = ReadConcernHelper.GetReadConcernForWriteCommand(session, connectionDescription);
-            var writeConcern = WriteConcernHelper.GetEffectiveWriteConcern(operationContext, session, WriteConcern);
+            var readConcern = ReadConcernHelper.GetReadConcernForWriteCommand(operationContext.Session, connectionDescription);
+            var writeConcern = WriteConcernHelper.GetEffectiveWriteConcern(operationContext, WriteConcern);
             return new BsonDocument
             {
                 { "bulkWrite", 1 },
@@ -124,7 +125,7 @@ namespace MongoDB.Driver.Core.Operations
                 if (serverResponse != null)
                 {
                     PopulateBulkWriteResponse(serverResponse, bulkWriteResults);
-                    using var individualResults = GetIndividualResultsCursor(context, serverResponse);
+                    using var individualResults = GetIndividualResultsCursor(operationContext, context, serverResponse);
                     if (individualResults != null && bulkWriteResults.TopLevelException == null)
                     {
                         try
@@ -182,7 +183,7 @@ namespace MongoDB.Driver.Core.Operations
                 if (serverResponse != null)
                 {
                     PopulateBulkWriteResponse(serverResponse, bulkWriteResults);
-                    using var individualResults = GetIndividualResultsCursor(context, serverResponse);
+                    using var individualResults = GetIndividualResultsCursor(operationContext, context, serverResponse);
                     if (individualResults != null && bulkWriteResults.TopLevelException == null)
                     {
                         try
@@ -273,7 +274,7 @@ namespace MongoDB.Driver.Core.Operations
             return result;
         }
 
-        private IAsyncCursor<BsonDocument> GetIndividualResultsCursor(RetryableWriteContext context, BsonDocument bulkWriteResponse)
+        private IAsyncCursor<BsonDocument> GetIndividualResultsCursor(OperationContext operationContext, RetryableWriteContext context, BsonDocument bulkWriteResponse)
         {
             if (!bulkWriteResponse.TryGetElement("cursor", out var cursorElement))
             {
@@ -283,6 +284,7 @@ namespace MongoDB.Driver.Core.Operations
             var cursorDocument = cursorElement.Value.AsBsonDocument;
             return new AsyncCursor<BsonDocument>(
                 context.ChannelSource,
+                operationContext.Session.Fork(),
                 CollectionNamespace.FromFullName(cursorDocument["ns"].AsString),
                 null,
                 cursorDocument["firstBatch"].AsBsonArray.Cast<BsonDocument>().ToList(),

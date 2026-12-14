@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -248,7 +248,7 @@ public class PolymorphicFindWithCastFilterTests : Linq3IntegrationTest
 
         public AAnimal()
         {
-            this.StorageGrouping = "Animals";
+            StorageGrouping = "Animals";
         }
     }
 
@@ -259,7 +259,7 @@ public class PolymorphicFindWithCastFilterTests : Linq3IntegrationTest
 
         public Cat()
         {
-            this.StorageGrouping = "Animals";
+            StorageGrouping = "Animals";
         }
     }
 
@@ -270,7 +270,7 @@ public class PolymorphicFindWithCastFilterTests : Linq3IntegrationTest
 
         public Horse()
         {
-            this.StorageGrouping = "Animals";
+            StorageGrouping = "Animals";
         }
     }
 
@@ -281,7 +281,7 @@ public class PolymorphicFindWithCastFilterTests : Linq3IntegrationTest
 
         public Pig()
         {
-            this.StorageGrouping = "Animals";
+            StorageGrouping = "Animals";
         }
     }
 
@@ -310,8 +310,8 @@ public static class PolymorphicFindWithCastFilterTestsExpressionCombiner
 
     public class ParameterUpdateVisitor : System.Linq.Expressions.ExpressionVisitor
     {
-        private ParameterExpression _oldParameter;
-        private ParameterExpression _newParameter;
+        private readonly ParameterExpression _oldParameter;
+        private readonly ParameterExpression _newParameter;
 
         public ParameterUpdateVisitor(ParameterExpression oldParameter, ParameterExpression newParameter)
         {

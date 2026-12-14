@@ -1,22 +1,22 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using MongoDB.Bson;
-using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Connections;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.WireProtocol.Messages.Encoders;
@@ -29,12 +29,10 @@ namespace MongoDB.Driver.Core.Operations
     [Obsolete("Use Aggregation pipeline instead.")]
     internal abstract class MapReduceOperationBase
     {
-        // fields
         private Collation _collation;
         private readonly CollectionNamespace _collectionNamespace;
         private BsonDocument _filter;
         private BsonJavaScript _finalizeFunction;
-        private bool? _javaScriptMode;
         private long? _limit;
         private readonly BsonJavaScript _mapFunction;
         private TimeSpan? _maxTime;
@@ -42,9 +40,7 @@ namespace MongoDB.Driver.Core.Operations
         private readonly BsonJavaScript _reduceFunction;
         private BsonDocument _scope;
         private BsonDocument _sort;
-        private bool? _verbose;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="MapReduceOperationBase"/> class.
         /// </summary>
@@ -60,7 +56,6 @@ namespace MongoDB.Driver.Core.Operations
             _messageEncoderSettings = Ensure.IsNotNull(messageEncoderSettings, nameof(messageEncoderSettings));
         }
 
-        // properties
         /// <summary>
         /// Gets or sets the collation.
         /// </summary>
@@ -106,23 +101,6 @@ namespace MongoDB.Driver.Core.Operations
         {
             get { return _finalizeFunction; }
             set { _finalizeFunction = value; }
-        }
-
-        /// <summary>
-        /// Gets or sets a value indicating whether objects emitted by the map function remain as JavaScript objects.
-        /// </summary>
-        /// <value>
-        /// <remarks>
-        /// Setting this value to true can result in faster execution, but requires more memory on the server, and if
-        /// there are too many emitted objects the map-reduce operation may fail.
-        /// </remarks>
-        ///   <c>true</c> if objects emitted by the map function remain as JavaScript objects; otherwise, <c>false</c>.
-        /// </value>
-        [Obsolete("JavaScriptMode is ignored by server versions 4.4.0 and newer.")]
-        public bool? JavaScriptMode
-        {
-            get { return _javaScriptMode; }
-            set { _javaScriptMode = value; }
         }
 
         /// <summary>
@@ -209,20 +187,7 @@ namespace MongoDB.Driver.Core.Operations
             set { _sort = value; }
         }
 
-        /// <summary>
-        /// Gets or sets a value indicating whether to include extra information, such as timing, in the result.
-        /// </summary>
-        /// <value>
-        ///   <c>true</c> if extra information, such as timing, should be included in the result; otherwise, <c>false</c>.
-        /// </value>
-        public bool? Verbose
-        {
-            get { return _verbose; }
-            set { _verbose = value; }
-        }
-
-        // methods
-        protected internal virtual BsonDocument CreateCommand(OperationContext operationContext, ICoreSessionHandle session, ConnectionDescription connectionDescription, long? transactionNumber = null)
+        protected internal virtual BsonDocument CreateCommand(OperationContext operationContext, ConnectionDescription connectionDescription, long? transactionNumber = null)
         {
             return new BsonDocument
             {
@@ -235,8 +200,6 @@ namespace MongoDB.Driver.Core.Operations
                 { "limit", () => _limit.Value, _limit.HasValue },
                 { "finalize", _finalizeFunction, _finalizeFunction != null },
                 { "scope", _scope, _scope != null },
-                { "jsMode", () => _javaScriptMode.Value, _javaScriptMode.HasValue },
-                { "verbose", () => _verbose.Value, _verbose.HasValue },
                 { "maxTimeMS", () => MaxTimeHelper.ToMaxTimeMS(_maxTime.Value), _maxTime.HasValue && !operationContext.IsRootContextTimeoutConfigured() },
                 { "collation", () => _collation.ToBsonDocument(), _collation != null }
             };

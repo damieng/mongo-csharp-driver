@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 using System;
 using MongoDB.Bson.IO;
@@ -64,10 +65,10 @@ namespace MongoDB.Driver.Linq
             IBsonSerializer<TResult> resultSerializer)
         {
             _localSerializer = Ensure.IsNotNull(localSerializer, nameof(localSerializer));
-             Ensure.IsNotNull(resultSerializer, nameof(resultSerializer));
+            Ensure.IsNotNull(resultSerializer, nameof(resultSerializer));
 
-             var arraySerializerType = typeof(ArraySerializer<>).MakeGenericType(resultSerializer.ValueType);
-             _resultsSerializer = (IBsonSerializer<TResult[]>)Activator.CreateInstance(arraySerializerType, resultSerializer);
+            var arraySerializerType = typeof(ArraySerializer<>).MakeGenericType(resultSerializer.ValueType);
+            _resultsSerializer = (IBsonSerializer<TResult[]>)Activator.CreateInstance(arraySerializerType, resultSerializer);
         }
 
         public override LookupResult<TLocal, TResult> Deserialize(BsonDeserializationContext context, BsonDeserializationArgs args)

@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -167,31 +168,6 @@ namespace MongoDB.Driver
         /// <summary>
         /// Creates an index.
         /// </summary>
-        /// <param name="keys">The keys.</param>
-        /// <param name="options">The create index request options.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>
-        /// The name of the index that was created.
-        /// </returns>
-        [Obsolete("Use CreateOne with a CreateIndexModel instead.")]
-        string CreateOne(IndexKeysDefinition<TDocument> keys, CreateIndexOptions options = null, CancellationToken cancellationToken = default(CancellationToken));
-
-        /// <summary>
-        /// Creates an index.
-        /// </summary>
-        /// <param name="session">The session.</param>
-        /// <param name="keys">The keys.</param>
-        /// <param name="options">The create index request options.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>
-        /// The name of the index that was created.
-        /// </returns>
-        [Obsolete("Use CreateOne with a CreateIndexModel instead.")]
-        string CreateOne(IClientSessionHandle session, IndexKeysDefinition<TDocument> keys, CreateIndexOptions options = null, CancellationToken cancellationToken = default(CancellationToken));
-
-        /// <summary>
-        /// Creates an index.
-        /// </summary>
         /// <param name="session">The session.</param>
         /// <param name="model">The model defining the index.</param>
         /// <param name="options">The create index operation options.</param>
@@ -219,31 +195,6 @@ namespace MongoDB.Driver
             CreateIndexModel<TDocument> model,
             CreateOneIndexOptions options = null,
             CancellationToken cancellationToken = default(CancellationToken));
-
-        /// <summary>
-        /// Creates an index.
-        /// </summary>
-        /// <param name="keys">The keys.</param>
-        /// <param name="options">The create index request options.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>
-        /// A task whose result is the name of the index that was created.
-        /// </returns>
-        [Obsolete("Use CreateOneAsync with a CreateIndexModel instead.")]
-        Task<string> CreateOneAsync(IndexKeysDefinition<TDocument> keys, CreateIndexOptions options = null, CancellationToken cancellationToken = default(CancellationToken));
-
-        /// <summary>
-        /// Creates an index.
-        /// </summary>
-        /// <param name="session">The session.</param>
-        /// <param name="keys">The keys.</param>
-        /// <param name="options">The create index request options.</param>
-        /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>
-        /// A task whose result is the name of the index that was created.
-        /// </returns>
-        [Obsolete("Use CreateOneAsyc with a CreateIndexModel instead.")]
-        Task<string> CreateOneAsync(IClientSessionHandle session, IndexKeysDefinition<TDocument> keys, CreateIndexOptions options = null, CancellationToken cancellationToken = default(CancellationToken));
 
         /// <summary>
         /// Creates an index.

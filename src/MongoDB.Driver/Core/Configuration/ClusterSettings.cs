@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -30,27 +31,24 @@ namespace MongoDB.Driver.Core.Configuration
     public class ClusterSettings
     {
         #region static
-        // static fields
         private static readonly IReadOnlyList<EndPoint> __defaultEndPoints = new EndPoint[] { new DnsEndPoint("localhost", 27017) };
         #endregion
 
-        // fields
         private readonly CryptClientSettings _cryptClientSettings;
         private readonly bool _directConnection;
         private readonly IReadOnlyList<EndPoint> _endPoints;
         private readonly bool _loadBalanced;
         private readonly TimeSpan _localThreshold;
-        private readonly int _maxServerSelectionWaitQueueSize;
         private readonly string _replicaSetName;
         private readonly ConnectionStringScheme _scheme;
         private readonly ServerApi _serverApi;
         private readonly TimeSpan _serverSelectionTimeout;
+        private readonly string _srvAllowedHostsSuffix;
         private readonly int _srvMaxHosts;
         private readonly string _srvServiceName;
         private readonly IServerSelector _preServerSelector;
         private readonly IServerSelector _postServerSelector;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ClusterSettings"/> class.
         /// </summary>
@@ -59,7 +57,6 @@ namespace MongoDB.Driver.Core.Configuration
         /// <param name="endPoints">The end points.</param>
         /// <param name="loadBalanced">The load balanced.</param>
         /// <param name="localThreshold">The local threshold.</param>
-        /// <param name="maxServerSelectionWaitQueueSize">Maximum size of the server selection wait queue.</param>
         /// <param name="replicaSetName">Name of the replica set.</param>
         /// <param name="serverApi">The server API.</param>
         /// <param name="serverSelectionTimeout">The server selection timeout.</param>
@@ -68,13 +65,13 @@ namespace MongoDB.Driver.Core.Configuration
         /// <param name="scheme">The connection string scheme.</param>
         /// <param name="srvMaxHosts">Limits the number of SRV records used to populate the seedlist during initial discovery, as well as the number of additional hosts that may be added during SRV polling.</param>
         /// <param name="srvServiceName"> The SRV service name which modifies the srv URI to look like: <code>_{srvServiceName}._tcp.{hostname}.{domainname}</code> Defaults to "mongodb".</param>
+        /// <param name="srvAllowedHostsSuffix">The hostname suffix that hosts returned by an SRV lookup are validated against, replacing the domain name that would otherwise be inferred from the SRV hostname. WARNING: Modifying the default SRV domain name validation can create vulnerabilities.</param>
         public ClusterSettings(
             Optional<CryptClientSettings> cryptClientSettings = default,
             Optional<bool> directConnection = default,
             Optional<IEnumerable<EndPoint>> endPoints = default(Optional<IEnumerable<EndPoint>>),
             Optional<bool> loadBalanced = default,
             Optional<TimeSpan> localThreshold = default,
-            Optional<int> maxServerSelectionWaitQueueSize = default(Optional<int>),
             Optional<string> replicaSetName = default(Optional<string>),
             Optional<ServerApi> serverApi = default(Optional<ServerApi>),
             Optional<TimeSpan> serverSelectionTimeout = default(Optional<TimeSpan>),
@@ -82,14 +79,14 @@ namespace MongoDB.Driver.Core.Configuration
             Optional<IServerSelector> postServerSelector = default(Optional<IServerSelector>),
             Optional<ConnectionStringScheme> scheme = default(Optional<ConnectionStringScheme>),
             Optional<int> srvMaxHosts = default,
-            Optional<string> srvServiceName = default(Optional<string>))
+            Optional<string> srvServiceName = default(Optional<string>),
+            Optional<string> srvAllowedHostsSuffix = default(Optional<string>))
         {
             _cryptClientSettings = cryptClientSettings.WithDefault(null);
             _directConnection = directConnection.WithDefault(false);
             _endPoints = Ensure.IsNotNull(endPoints.WithDefault(__defaultEndPoints), nameof(endPoints)).ToList();
             _loadBalanced = loadBalanced.WithDefault(false);
             _localThreshold = Ensure.IsInfiniteOrGreaterThanOrEqualToZero(localThreshold.WithDefault(TimeSpan.FromMilliseconds(15)), nameof(localThreshold));
-            _maxServerSelectionWaitQueueSize = Ensure.IsGreaterThanOrEqualToZero(maxServerSelectionWaitQueueSize.WithDefault(500), nameof(maxServerSelectionWaitQueueSize));
             _replicaSetName = replicaSetName.WithDefault(null);
             _serverApi = serverApi.WithDefault(null);
             _serverSelectionTimeout = Ensure.IsGreaterThanOrEqualToZero(serverSelectionTimeout.WithDefault(TimeSpan.FromSeconds(30)), nameof(serverSelectionTimeout));
@@ -98,9 +95,9 @@ namespace MongoDB.Driver.Core.Configuration
             _scheme = scheme.WithDefault(ConnectionStringScheme.MongoDB);
             _srvMaxHosts = Ensure.IsGreaterThanOrEqualToZero(srvMaxHosts.WithDefault(0), nameof(srvMaxHosts));
             _srvServiceName = srvServiceName.WithDefault(MongoInternalDefaults.MongoClientSettings.SrvServiceName);
+            _srvAllowedHostsSuffix = srvAllowedHostsSuffix.WithDefault(null);
         }
 
-        // properties
         /// <summary>
         /// Gets the crypt client settings.
         /// </summary>
@@ -151,17 +148,6 @@ namespace MongoDB.Driver.Core.Configuration
         }
 
         /// <summary>
-        /// Gets the maximum size of the server selection wait queue.
-        /// </summary>
-        /// <value>
-        /// The maximum size of the server selection wait queue.
-        /// </value>
-        public int MaxServerSelectionWaitQueueSize
-        {
-            get { return _maxServerSelectionWaitQueueSize; }
-        }
-
-        /// <summary>
         /// Gets the name of the replica set.
         /// </summary>
         /// <value>
@@ -206,6 +192,18 @@ namespace MongoDB.Driver.Core.Configuration
         }
 
         /// <summary>
+        /// Gets the hostname suffix that hosts returned by an SRV lookup are validated against.
+        /// When set, it replaces the domain name that would otherwise be inferred from the SRV
+        /// hostname.
+        /// <para>
+        /// WARNING: Modifying the default SRV domain name validation can create vulnerabilities.
+        /// Prefer the narrowest suffix that covers the deployment: the broader it is, the more
+        /// hosts a forged SRV response could direct the driver to.
+        /// </para>
+        /// </summary>
+        public string SrvAllowedHostsSuffix => _srvAllowedHostsSuffix;
+
+        /// <summary>
         /// Limits the number of SRV records used to populate the seedlist
         /// during initial discovery, as well as the number of additional hosts
         /// that may be added during SRV polling.
@@ -241,7 +239,6 @@ namespace MongoDB.Driver.Core.Configuration
             get { return _postServerSelector; }
         }
 
-        // methods
         /// <summary>
         /// Returns a new ClusterSettings instance with some settings changed.
         /// </summary>
@@ -250,7 +247,6 @@ namespace MongoDB.Driver.Core.Configuration
         /// <param name="endPoints">The end points.</param>
         /// <param name="loadBalanced">The load balanced.</param>
         /// <param name="localThreshold">The local threshold.</param>
-        /// <param name="maxServerSelectionWaitQueueSize">Maximum size of the server selection wait queue.</param>
         /// <param name="replicaSetName">Name of the replica set.</param>
         /// <param name="serverApi">The server API.</param>
         /// <param name="serverSelectionTimeout">The server selection timeout.</param>
@@ -259,6 +255,7 @@ namespace MongoDB.Driver.Core.Configuration
         /// <param name="scheme">The connection string scheme.</param>
         /// <param name="srvMaxHosts">Limits the number of SRV records used to populate the seedlist during initial discovery, as well as the number of additional hosts that may be added during SRV polling.</param>
         /// <param name="srvServiceName"> The SRV service name which modifies the srv URI to look like: <code>_{srvServiceName}._tcp.{hostname}.{domainname}</code> Defaults to "mongodb".</param>
+        /// <param name="srvAllowedHostsSuffix">The hostname suffix that hosts returned by an SRV lookup are validated against, replacing the domain name that would otherwise be inferred from the SRV hostname. WARNING: Modifying the default SRV domain name validation can create vulnerabilities.</param>
         /// <returns>A new ClusterSettings instance.</returns>
         public ClusterSettings With(
             Optional<CryptClientSettings> cryptClientSettings = default,
@@ -266,7 +263,6 @@ namespace MongoDB.Driver.Core.Configuration
             Optional<IEnumerable<EndPoint>> endPoints = default(Optional<IEnumerable<EndPoint>>),
             Optional<bool> loadBalanced = default,
             Optional<TimeSpan> localThreshold = default(Optional<TimeSpan>),
-            Optional<int> maxServerSelectionWaitQueueSize = default(Optional<int>),
             Optional<string> replicaSetName = default(Optional<string>),
             Optional<ServerApi> serverApi = default(Optional<ServerApi>),
             Optional<TimeSpan> serverSelectionTimeout = default(Optional<TimeSpan>),
@@ -274,7 +270,8 @@ namespace MongoDB.Driver.Core.Configuration
             Optional<IServerSelector> postServerSelector = default(Optional<IServerSelector>),
             Optional<ConnectionStringScheme> scheme = default(Optional<ConnectionStringScheme>),
             Optional<int> srvMaxHosts = default,
-            Optional<string> srvServiceName = default(Optional<string>))
+            Optional<string> srvServiceName = default(Optional<string>),
+            Optional<string> srvAllowedHostsSuffix = default(Optional<string>))
         {
             return new ClusterSettings(
                 cryptClientSettings: cryptClientSettings.WithDefault(_cryptClientSettings),
@@ -282,7 +279,6 @@ namespace MongoDB.Driver.Core.Configuration
                 endPoints: Optional.Enumerable(endPoints.WithDefault(_endPoints)),
                 loadBalanced: Optional.Create(loadBalanced.WithDefault(_loadBalanced)),
                 localThreshold: localThreshold.WithDefault(_localThreshold),
-                maxServerSelectionWaitQueueSize: maxServerSelectionWaitQueueSize.WithDefault(_maxServerSelectionWaitQueueSize),
                 replicaSetName: replicaSetName.WithDefault(_replicaSetName),
                 serverApi: serverApi.WithDefault(_serverApi),
                 serverSelectionTimeout: serverSelectionTimeout.WithDefault(_serverSelectionTimeout),
@@ -290,10 +286,10 @@ namespace MongoDB.Driver.Core.Configuration
                 postServerSelector: Optional.Create(postServerSelector.WithDefault(_postServerSelector)),
                 scheme: scheme.WithDefault(_scheme),
                 srvMaxHosts: srvMaxHosts.WithDefault(_srvMaxHosts),
-                srvServiceName: srvServiceName.WithDefault(_srvServiceName));
+                srvServiceName: srvServiceName.WithDefault(_srvServiceName),
+                srvAllowedHostsSuffix: srvAllowedHostsSuffix.WithDefault(_srvAllowedHostsSuffix));
         }
 
-        // internal methods
         internal ClusterType GetInitialClusterType()
         {
             if (_loadBalanced)

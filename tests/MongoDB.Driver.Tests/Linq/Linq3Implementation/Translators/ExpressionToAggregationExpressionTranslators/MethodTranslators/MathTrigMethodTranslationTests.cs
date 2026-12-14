@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Linq;
@@ -29,15 +29,15 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     {
         [Theory]
         [InlineData("$acos", 1.0, 0.0)]
-#if NETCOREAPP3_1_OR_GREATER
+#if NET6_0_OR_GREATER
         [InlineData("$acosh", 1.0, 0.0)]
 #endif
         [InlineData("$asin", 0.0, 0.0)]
-#if NETCOREAPP3_1_OR_GREATER
+#if NET6_0_OR_GREATER
         [InlineData("$asinh", 0.0, 0.0)]
 #endif
         [InlineData("$atan", 0.0, 0.0)]
-#if NETCOREAPP3_1_OR_GREATER
+#if NET6_0_OR_GREATER
         [InlineData("$atanh", 0.0, 0.0)]
 #endif
         [InlineData("$cos", 0.0, 1.0)]
@@ -55,15 +55,15 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
             Expression<Func<C, double>> projection = trigOperator switch
             {
                 "$acos" => x => Math.Acos(x.X),
-#if NETCOREAPP3_1_OR_GREATER
+#if NET6_0_OR_GREATER
                 "$acosh" => x => Math.Acosh(x.X),
 #endif
                 "$asin" => x => Math.Asin(x.X),
-#if NETCOREAPP3_1_OR_GREATER
+#if NET6_0_OR_GREATER
                 "$asinh" => x => Math.Asinh(x.X),
 #endif
                 "$atan" => x => Math.Atan(x.X),
-#if NETCOREAPP3_1_OR_GREATER
+#if NET6_0_OR_GREATER
                 "$atanh" => x => Math.Atanh(x.X),
 #endif
                 "$cos" => x => Math.Cos(x.X),

@@ -1,21 +1,20 @@
-﻿/* Copyright 2021-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Linq;
-using System.Net;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
@@ -27,6 +26,7 @@ using MongoDB.Driver.Core.Events;
 using MongoDB.Driver.Core.Operations;
 using MongoDB.Driver.Core.TestHelpers;
 using MongoDB.Driver.Core.TestHelpers.XunitExtensions;
+using MongoDB.Driver.Support;
 using MongoDB.TestHelpers.XunitExtensions;
 using Xunit;
 
@@ -64,7 +64,7 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
                 settings.Servers = new[] { serverAddress };
                 settings.DirectConnection = true;
 
-                failPointSelector = new EndPointServerSelector(new DnsEndPoint(serverAddress.Host, serverAddress.Port));
+                failPointSelector = new EndPointServerSelector(serverAddress.ToEndPoint());
             }
 
             settings.MaxConnectionPoolSize = 1;
@@ -106,7 +106,7 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
                 eventsWaitTimeout);
 
             eventCapturer.Events.OfType<CommandStartedEvent>().Count().Should().Be(3);
-            eventCapturer.Events.OfType<CommandFailedEvent >().Count().Should().Be(1);
+            eventCapturer.Events.OfType<CommandFailedEvent>().Count().Should().Be(1);
             eventCapturer.Events.OfType<CommandSucceededEvent>().Count().Should().Be(2);
             eventCapturer.Events.OfType<ConnectionPoolClearedEvent>().Count().Should().Be(1);
             eventCapturer.Events.OfType<ConnectionPoolCheckedOutConnectionEvent>().Count().Should().Be(3);
@@ -458,7 +458,6 @@ namespace MongoDB.Driver.Tests.Specifications.retryable_reads
             }
         }
 
-        // private methods
         private IMongoClient CreateClient(MongoClientSettings mongoClientSettings, EventCapturer eventCapturer, TimeSpan heartbeatInterval, string applicationName = null)
         {
             var clonedClientSettings = mongoClientSettings ?? DriverTestConfiguration.Client.Settings.Clone();

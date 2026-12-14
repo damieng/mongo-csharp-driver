@@ -1,17 +1,17 @@
-﻿/* Copyright 2015-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Linq;
@@ -30,7 +30,6 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class AsyncCursorEnumeratorTests
     {
-        // public methods
         [Fact]
         public void constructor_should_throw_when_cursor_is_null()
         {
@@ -118,13 +117,13 @@ namespace MongoDB.Driver.Core.Operations
             if (async)
             {
                 await subject.DisposeAsync();
+                mockCursor.Verify(c => c.DisposeAsync(), Times.Once);
             }
             else
             {
                 subject.Dispose();
+                mockCursor.Verify(c => c.Dispose(), Times.Once);
             }
-
-            mockCursor.Verify(c => c.Dispose(), Times.Once);
         }
 
         [Theory]
@@ -232,7 +231,6 @@ namespace MongoDB.Driver.Core.Operations
             action.ShouldThrow<NotSupportedException>();
         }
 
-        // private methods
         private AsyncCursorEnumerator<BsonDocument> CreateSubject(int count)
         {
             var firstBatch = Enumerable.Range(0, count)
@@ -241,6 +239,7 @@ namespace MongoDB.Driver.Core.Operations
 
             var cursor = new AsyncCursor<BsonDocument>(
                 channelSource: new Mock<IChannelSource>().Object,
+                session: new Mock<ICoreSessionHandle>().Object,
                 collectionNamespace: new CollectionNamespace("foo", "bar"),
                 comment: null,
                 firstBatch: firstBatch,

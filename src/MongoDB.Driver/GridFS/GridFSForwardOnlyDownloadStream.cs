@@ -1,24 +1,24 @@
-﻿#nullable disable
-/* Copyright 2016-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using MongoDB.Bson;
@@ -27,13 +27,11 @@ using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.Operations;
-using MongoDB.Shared;
 
 namespace MongoDB.Driver.GridFS
 {
     internal class GridFSForwardOnlyDownloadStream<TFileId> : GridFSDownloadStreamBase<TFileId>
     {
-        // private fields
         private List<BsonDocument> _batch;
         private long _batchPosition;
         private IAsyncCursor<BsonDocument> _cursor;
@@ -47,7 +45,6 @@ namespace MongoDB.Driver.GridFS
         private int _maxAdaptiveRetries = Core.Operations.RetryabilityHelper.OperationRetryBackpressureConstants.DefaultMaxRetries;
         private bool _enableOverloadRetargeting;
 
-        // constructors
         public GridFSForwardOnlyDownloadStream(
             GridFSBucket<TFileId> bucket,
             IReadBinding binding,
@@ -62,12 +59,11 @@ namespace MongoDB.Driver.GridFS
                 _lastChunkSize = fileInfo.ChunkSizeBytes;
             }
 
-            var idSerializer = bucket.Options.SerializerRegistry.GetSerializer<TFileId>();
+            var idSerializer = bucket.Database.Client.Settings.SerializationDomain.SerializerRegistry.GetSerializer<TFileId>();
             var idSerializationInfo = new BsonSerializationInfo("_id", idSerializer, typeof(TFileId));
             _idAsBsonValue = idSerializationInfo.SerializeValue(fileInfo.Id);
         }
 
-        // public properties
         public override bool CanSeek
         {
             get { return false; }
@@ -103,7 +99,6 @@ namespace MongoDB.Driver.GridFS
             set => _enableOverloadRetargeting = value;
         }
 
-        // methods
         public override int Read(byte[] buffer, int offset, int count)
         {
             Ensure.IsNotNull(buffer, nameof(buffer));
@@ -157,7 +152,6 @@ namespace MongoDB.Driver.GridFS
             throw new NotSupportedException();
         }
 
-        // protected methods
         protected override void Dispose(bool disposing)
         {
             CloseIfNotAlreadyClosedFromDispose(disposing);
@@ -187,14 +181,11 @@ namespace MongoDB.Driver.GridFS
             base.ThrowIfDisposed();
         }
 
-        // private methods
         private FindOperation<BsonDocument> CreateFirstBatchOperation()
         {
             var chunksCollectionNamespace = Bucket.GetChunksCollectionNamespace();
             var messageEncoderSettings = Bucket.GetMessageEncoderSettings();
-#pragma warning disable 618
-            var filter = new BsonDocument("files_id", _idAsBsonValue);
-#pragma warning restore
+            var filter = GridFSIdFilter.Create("files_id", _idAsBsonValue);
             var sort = new BsonDocument("n", 1);
 
             return new FindOperation<BsonDocument>(
@@ -214,7 +205,8 @@ namespace MongoDB.Driver.GridFS
         {
             var operation = CreateFirstBatchOperation();
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             _cursor = operation.Execute(operationContext, Binding);
             GetNextBatch(cancellationToken);
         }
@@ -223,7 +215,8 @@ namespace MongoDB.Driver.GridFS
         {
             var operation = CreateFirstBatchOperation();
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             _cursor = await operation.ExecuteAsync(operationContext, Binding).ConfigureAwait(false);
             await GetNextBatchAsync(cancellationToken).ConfigureAwait(false);
         }

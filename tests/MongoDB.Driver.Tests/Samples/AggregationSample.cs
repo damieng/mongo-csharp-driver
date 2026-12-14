@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System.Linq;
 using System.Threading.Tasks;
@@ -28,7 +28,7 @@ namespace MongoDB.Driver.Tests.Samples
     {
         private static IMongoCollection<ZipEntry> __collection;
         private static bool __oneTimeSetupHasRun = false;
-        private static object __oneTimeSetupLock = new object();
+        private static readonly object __oneTimeSetupLock = new object();
 
         public AggregationSample()
         {
@@ -104,9 +104,9 @@ namespace MongoDB.Driver.Tests.Samples
             var collection = database.GetCollection<ZipEntry>(__collection.CollectionNamespace.CollectionName);
 
             var queryable = from z in collection.AsQueryable()
-                           group z by z.State into g
-                           where g.Sum(x => x.Population) > 20000
-                           select new { State = g.Key, TotalPopulation = g.Sum(x => x.Population) };
+                            group z by z.State into g
+                            where g.Sum(x => x.Population) > 20000
+                            select new { State = g.Key, TotalPopulation = g.Sum(x => x.Population) };
 
             var stages = Linq3TestHelpers.Translate(collection, queryable);
             var expectedStages =

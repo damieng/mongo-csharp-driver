@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections;
@@ -25,18 +25,15 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// </summary>
     public sealed class BitArraySerializer : SealedClassSerializerBase<BitArray>, IRepresentationConfigurable<BitArraySerializer>
     {
-        // private constants
         private static class Flags
         {
             public const long Length = 1;
             public const long Bytes = 2;
         }
 
-        // private fields
         private readonly SerializerHelper _helper;
         private readonly BsonType _representation;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="BitArraySerializer"/> class.
         /// </summary>
@@ -71,7 +68,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             );
         }
 
-        // public properties
         /// <summary>
         /// Gets the representation.
         /// </summary>
@@ -83,7 +79,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             get { return _representation; }
         }
 
-        // public methods
         /// <inheritdoc/>
         public override bool Equals(object? obj)
         {
@@ -98,7 +93,6 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <inheritdoc/>
         public override int GetHashCode() => 0;
 
-        // protected methods
 #pragma warning disable 618 // about obsolete BsonBinarySubType.OldBinary
         /// <summary>
         /// Deserializes a value.
@@ -215,7 +209,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             }
         }
 
-        // private methods
         private byte[] GetBytes(BitArray bitArray)
         {
             // TODO: is there a more efficient way to do this?
@@ -234,7 +227,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             return bytes;
         }
 
-        // explicit interface implementations
         IBsonSerializer IRepresentationConfigurable.WithRepresentation(BsonType representation)
         {
             return WithRepresentation(representation);

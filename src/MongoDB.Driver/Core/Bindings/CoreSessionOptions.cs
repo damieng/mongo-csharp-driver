@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2018-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Misc;
@@ -25,7 +26,6 @@ namespace MongoDB.Driver.Core.Bindings
     /// </summary>
     public class CoreSessionOptions
     {
-        // private fields
         private readonly TransactionOptions _defaultTransactionOptions;
         private readonly bool _enableOverloadRetargeting;
         private readonly bool _isCausallyConsistent;
@@ -34,7 +34,6 @@ namespace MongoDB.Driver.Core.Bindings
         private readonly int _maxAdaptiveRetries;
         private readonly BsonTimestamp _snapshotTime;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="CoreSessionOptions" /> class.
         /// </summary>
@@ -88,7 +87,6 @@ namespace MongoDB.Driver.Core.Bindings
             _enableOverloadRetargeting = enableOverloadRetargeting;
         }
 
-        // public properties
         /// <summary>
         /// Gets the default transaction options.
         /// </summary>
@@ -129,7 +127,6 @@ namespace MongoDB.Driver.Core.Bindings
         /// </value>
         public BsonTimestamp SnapshotTime => _snapshotTime;
 
-        // internal properties
         internal bool EnableOverloadRetargeting => _enableOverloadRetargeting;
 
         internal int MaxAdaptiveRetries => _maxAdaptiveRetries;

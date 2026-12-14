@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 using System.Linq.Expressions;
 using MongoDB.Bson.Serialization;
@@ -32,7 +33,7 @@ internal partial class SerializerFinderVisitor
             }
             else
             {
-                var registeredSerializer = BsonSerializer.LookupSerializer(node.Type); // TODO: don't use static registry
+                var registeredSerializer = _serializationDomain.LookupSerializer(node.Type);
                 AddNodeSerializer(node, registeredSerializer);
             }
         }

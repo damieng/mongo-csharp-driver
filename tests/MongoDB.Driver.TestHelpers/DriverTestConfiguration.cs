@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -26,6 +26,7 @@ using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Connections;
 using MongoDB.Driver.Core.Servers;
 using MongoDB.Driver.Encryption;
+using MongoDB.Driver.TestHelpers;
 
 namespace MongoDB.Driver.Tests
 {
@@ -34,14 +35,12 @@ namespace MongoDB.Driver.Tests
     /// </summary>
     public static class DriverTestConfiguration
     {
-        // private static fields
-        private static Lazy<IMongoClient> __client;
-        private static Lazy<IMongoClient> __clientWithMultipleShardRouters;
-        private static CollectionNamespace __collectionNamespace;
-        private static DatabaseNamespace __databaseNamespace;
-        private static Lazy<IReadOnlyList<IMongoClient>> __directClientsToShardRouters;
+        private static readonly Lazy<IMongoClient> __client;
+        private static readonly Lazy<IMongoClient> __clientWithMultipleShardRouters;
+        private static readonly CollectionNamespace __collectionNamespace;
+        private static readonly DatabaseNamespace __databaseNamespace;
+        private static readonly Lazy<IReadOnlyList<IMongoClient>> __directClientsToShardRouters;
 
-        // static constructor
         static DriverTestConfiguration()
         {
             __client = new Lazy<IMongoClient>(() => CreateMongoClient(), isThreadSafe: true);
@@ -56,7 +55,6 @@ namespace MongoDB.Driver.Tests
             MongoClientSettings.Extensions.AddAutoEncryption();
         }
 
-        // public static properties
         /// <summary>
         /// Gets the test client.
         /// </summary>
@@ -103,20 +101,20 @@ namespace MongoDB.Driver.Tests
             get { return __databaseNamespace; }
         }
 
-        // public static methods
         public static IEnumerable<IMongoClient> CreateDirectClientsToServersInClientSettings(MongoClientSettings settings)
         {
             foreach (var server in settings.Servers)
             {
                 var singleServerSettings = settings.Clone();
                 singleServerSettings.Server = server;
+                ConfigureServerCertificateValidation(singleServerSettings);
                 yield return new MongoClient(singleServerSettings);
             }
         }
 
         public static IEnumerable<IMongoClient> CreateDirectClientsToHostsInConnectionString(ConnectionString connectionString)
         {
-            return CreateDirectClientsToServersInClientSettings(MongoClientSettings.FromConnectionString(connectionString.ToString()));
+            return CreateDirectClientsToServersInClientSettings(MongoClientSettings.FromConnectionString(connectionString.ToUnredactedString()));
         }
 
         public static IMongoClient CreateMongoClient(LoggingSettings loggingSettings) =>
@@ -138,8 +136,8 @@ namespace MongoDB.Driver.Tests
             }
 
             var connectionString = useMultipleShardRouters
-                ? CoreTestConfiguration.ConnectionStringWithMultipleShardRouters.ToString()
-                : CoreTestConfiguration.ConnectionString.ToString();
+                ? CoreTestConfiguration.UnredactedConnectionStringWithMultipleShardRouters
+                : CoreTestConfiguration.UnredactedConnectionString;
             var clientSettings = MongoClientSettings.FromUrl(new MongoUrl(connectionString));
             clientSettings.ServerApi = CoreTestConfiguration.ServerApi;
             clientSettings.TranslationOptions = GetTranslationOptions();
@@ -152,6 +150,8 @@ namespace MongoDB.Driver.Tests
             {
                 OidcCallbackAdapterCachingFactory.Instance.Reset();
             }
+
+            ConfigureServerCertificateValidation(clientSettings);
 
             var client = new MongoClient(clientSettings);
             if (waitForAllServersToBeConnected)
@@ -173,13 +173,14 @@ namespace MongoDB.Driver.Tests
         {
             EnsureUniqueCluster(settings);
             settings.ClusterSource = DisposingClusterSource.Instance;
+            ConfigureServerCertificateValidation(settings);
 
             return new MongoClient(settings);
         }
 
         public static MongoClientSettings GetClientSettings()
         {
-            var connectionString = CoreTestConfiguration.ConnectionString.ToString();
+            var connectionString = CoreTestConfiguration.UnredactedConnectionString;
             var clientSettings = MongoClientSettings.FromUrl(new MongoUrl(connectionString));
 
             var serverSelectionTimeoutString = Environment.GetEnvironmentVariable("MONGO_SERVER_SELECTION_TIMEOUT_MS");
@@ -199,6 +200,7 @@ namespace MongoDB.Driver.Tests
             clientSettings.ServerApi = CoreTestConfiguration.ServerApi;
             clientSettings.TranslationOptions = GetTranslationOptions();
             clientSettings.ClusterSource = DisposingClusterSource.Instance;
+            ConfigureServerCertificateValidation(clientSettings);
 
             return clientSettings;
         }
@@ -206,9 +208,10 @@ namespace MongoDB.Driver.Tests
         public static ConnectionDescription GetConnectionDescription()
         {
             var cluster = Client.GetClusterInternal();
-            using (var binding = new ReadWriteBindingHandle(new WritableServerBinding(cluster, NoCoreSession.NewHandle())))
-            using (var channelSource = binding.GetWriteChannelSource(OperationContext.NoTimeout))
-            using (var channel = channelSource.GetChannel(OperationContext.NoTimeout))
+            using (var binding = new ReadWriteBindingHandle(new WritableServerBinding(cluster)))
+            using (var operationContext = new OperationContext(NoCoreSession.NewHandle()))
+            using (var channelSource = binding.GetWriteChannelSource(operationContext))
+            using (var channel = channelSource.GetChannel(operationContext))
             {
                 return channel.ConnectionDescription;
             }
@@ -305,6 +308,25 @@ namespace MongoDB.Driver.Tests
             {
                 throw new InvalidOperationException($"Unable to connect to all members of the cluster: {cluster.Description}.");
             }
+        }
+
+        // Trusts the evergreen test CA without installing it into the OS trust store.
+        // A callback that a test has already set explicitly is preserved, and AllowInsecureTls keeps its own behavior.
+        private static void ConfigureServerCertificateValidation(MongoClientSettings settings)
+        {
+            if (!TestServerCertificateValidator.IsConfigured)
+            {
+                return;
+            }
+
+            if (settings.UseTls && !settings.AllowInsecureTls)
+            {
+                settings.SslSettings ??= new SslSettings();
+                settings.SslSettings.ServerCertificateValidationCallback ??= TestServerCertificateValidator.Validate;
+            }
+
+            // KMS connections of auto encryption are independent of the cluster TLS settings.
+            TestServerCertificateValidator.ConfigureKmsTls(settings.AutoEncryptionOptions);
         }
 
         private static void EnsureUniqueCluster(MongoClientSettings settings)

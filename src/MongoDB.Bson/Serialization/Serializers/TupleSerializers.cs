@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -106,15 +106,13 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// <typeparam name="T1">The type of item 1.</typeparam>
     public sealed class TupleSerializer<T1> : SealedClassSerializerBase<Tuple<T1>>, IBsonTupleSerializer
     {
-        // private fields
         private readonly Lazy<IBsonSerializer<T1>> _lazyItem1Serializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="TupleSerializer{T1}"/> class.
         /// </summary>
         public TupleSerializer()
-            : this(BsonSerializer.SerializerRegistry)
+            : this(BsonSerializationDomain.Default.SerializerRegistry)
         {
         }
 
@@ -141,13 +139,11 @@ namespace MongoDB.Bson.Serialization.Serializers
             _lazyItem1Serializer = new Lazy<IBsonSerializer<T1>>(() => serializerRegistry.GetSerializer<T1>());
         }
 
-        // public properties
         /// <summary>
         /// Gets the Item1 serializer.
         /// </summary>
         public IBsonSerializer<T1> Item1Serializer => _lazyItem1Serializer.Value;
 
-        // public methods
         /// <inheritdoc/>
         public override bool Equals(object? obj)
         {
@@ -162,7 +158,6 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <inheritdoc/>
         public override int GetHashCode() => 0;
 
-        // protected methods
         /// <inheritdoc/>
         protected override Tuple<T1> DeserializeValue(BsonDeserializationContext context, BsonDeserializationArgs args)
         {
@@ -199,16 +194,14 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// <typeparam name="T2">The type of item 2.</typeparam>
     public sealed class TupleSerializer<T1, T2> : SealedClassSerializerBase<Tuple<T1, T2>>, IBsonTupleSerializer
     {
-        // private fields
         private readonly Lazy<IBsonSerializer<T1>> _lazyItem1Serializer;
         private readonly Lazy<IBsonSerializer<T2>> _lazyItem2Serializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="TupleSerializer{T1, T2}"/> class.
         /// </summary>
         public TupleSerializer()
-            : this(BsonSerializer.SerializerRegistry)
+            : this(BsonSerializationDomain.Default.SerializerRegistry)
         {
         }
 
@@ -240,7 +233,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             _lazyItem2Serializer = new Lazy<IBsonSerializer<T2>>(() => serializerRegistry.GetSerializer<T2>());
         }
 
-        // public properties
         /// <summary>
         /// Gets the Item1 serializer.
         /// </summary>
@@ -251,7 +243,6 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         public IBsonSerializer<T2> Item2Serializer => _lazyItem2Serializer.Value;
 
-        // public methods
         /// <inheritdoc/>
         public override bool Equals(object? obj)
         {
@@ -267,7 +258,6 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <inheritdoc/>
         public override int GetHashCode() => 0;
 
-        // protected methods
         /// <inheritdoc/>
         protected override Tuple<T1, T2> DeserializeValue(BsonDeserializationContext context, BsonDeserializationArgs args)
         {
@@ -308,17 +298,15 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// <typeparam name="T3">The type of item 3.</typeparam>
     public sealed class TupleSerializer<T1, T2, T3> : SealedClassSerializerBase<Tuple<T1, T2, T3>>, IBsonTupleSerializer
     {
-        // private fields
         private readonly Lazy<IBsonSerializer<T1>> _lazyItem1Serializer;
         private readonly Lazy<IBsonSerializer<T2>> _lazyItem2Serializer;
         private readonly Lazy<IBsonSerializer<T3>> _lazyItem3Serializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="TupleSerializer{T1, T2, T3}"/> class.
         /// </summary>
         public TupleSerializer()
-            : this(BsonSerializer.SerializerRegistry)
+            : this(BsonSerializationDomain.Default.SerializerRegistry)
         {
         }
 
@@ -355,7 +343,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             _lazyItem3Serializer = new Lazy<IBsonSerializer<T3>>(() => serializerRegistry.GetSerializer<T3>());
         }
 
-        // public properties
         /// <summary>
         /// Gets the Item1 serializer.
         /// </summary>
@@ -371,7 +358,6 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         public IBsonSerializer<T3> Item3Serializer => _lazyItem3Serializer.Value;
 
-        // public methods
         /// <inheritdoc/>
         protected override Tuple<T1, T2, T3> DeserializeValue(BsonDeserializationContext context, BsonDeserializationArgs args)
         {
@@ -432,18 +418,16 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// <typeparam name="T4">The type of item 4.</typeparam>
     public sealed class TupleSerializer<T1, T2, T3, T4> : SealedClassSerializerBase<Tuple<T1, T2, T3, T4>>, IBsonTupleSerializer
     {
-        // private fields
         private readonly Lazy<IBsonSerializer<T1>> _lazyItem1Serializer;
         private readonly Lazy<IBsonSerializer<T2>> _lazyItem2Serializer;
         private readonly Lazy<IBsonSerializer<T3>> _lazyItem3Serializer;
         private readonly Lazy<IBsonSerializer<T4>> _lazyItem4Serializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="TupleSerializer{T1, T2, T3, T4}"/> class.
         /// </summary>
         public TupleSerializer()
-            : this(BsonSerializer.SerializerRegistry)
+            : this(BsonSerializationDomain.Default.SerializerRegistry)
         {
         }
 
@@ -485,7 +469,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             _lazyItem4Serializer = new Lazy<IBsonSerializer<T4>>(() => serializerRegistry.GetSerializer<T4>());
         }
 
-        // public properties
         /// <summary>
         /// Gets the Item1 serializer.
         /// </summary>
@@ -506,7 +489,6 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         public IBsonSerializer<T4> Item4Serializer => _lazyItem4Serializer.Value;
 
-        // public methods
         /// <inheritdoc/>
         public override bool Equals(object? obj)
         {
@@ -524,7 +506,6 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <inheritdoc/>
         public override int GetHashCode() => 0;
 
-        // protected methods
         /// <inheritdoc/>
         protected override Tuple<T1, T2, T3, T4> DeserializeValue(BsonDeserializationContext context, BsonDeserializationArgs args)
         {
@@ -573,19 +554,17 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// <typeparam name="T5">The type of item 5.</typeparam>
     public sealed class TupleSerializer<T1, T2, T3, T4, T5> : SealedClassSerializerBase<Tuple<T1, T2, T3, T4, T5>>, IBsonTupleSerializer
     {
-        // private fields
         private readonly Lazy<IBsonSerializer<T1>> _lazyItem1Serializer;
         private readonly Lazy<IBsonSerializer<T2>> _lazyItem2Serializer;
         private readonly Lazy<IBsonSerializer<T3>> _lazyItem3Serializer;
         private readonly Lazy<IBsonSerializer<T4>> _lazyItem4Serializer;
         private readonly Lazy<IBsonSerializer<T5>> _lazyItem5Serializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="TupleSerializer{T1, T2, T3, T4, T5}"/> class.
         /// </summary>
         public TupleSerializer()
-            : this(BsonSerializer.SerializerRegistry)
+            : this(BsonSerializationDomain.Default.SerializerRegistry)
         {
         }
 
@@ -632,7 +611,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             _lazyItem5Serializer = new Lazy<IBsonSerializer<T5>>(() => serializerRegistry.GetSerializer<T5>());
         }
 
-        // public properties
         /// <summary>
         /// Gets the Item1 serializer.
         /// </summary>
@@ -658,7 +636,6 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         public IBsonSerializer<T5> Item5Serializer => _lazyItem5Serializer.Value;
 
-        // public methods
         /// <inheritdoc/>
         public override bool Equals(object? obj)
         {
@@ -677,7 +654,6 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <inheritdoc/>
         public override int GetHashCode() => 0;
 
-        // protected methods
         /// <inheritdoc/>
         protected override Tuple<T1, T2, T3, T4, T5> DeserializeValue(BsonDeserializationContext context, BsonDeserializationArgs args)
         {
@@ -730,7 +706,6 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// <typeparam name="T6">The type of item 6.</typeparam>
     public sealed class TupleSerializer<T1, T2, T3, T4, T5, T6> : SealedClassSerializerBase<Tuple<T1, T2, T3, T4, T5, T6>>, IBsonTupleSerializer
     {
-        // private fields
         private readonly Lazy<IBsonSerializer<T1>> _lazyItem1Serializer;
         private readonly Lazy<IBsonSerializer<T2>> _lazyItem2Serializer;
         private readonly Lazy<IBsonSerializer<T3>> _lazyItem3Serializer;
@@ -738,12 +713,11 @@ namespace MongoDB.Bson.Serialization.Serializers
         private readonly Lazy<IBsonSerializer<T5>> _lazyItem5Serializer;
         private readonly Lazy<IBsonSerializer<T6>> _lazyItem6Serializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="TupleSerializer{T1, T2, T3, T4, T5, T6}"/> class.
         /// </summary>
         public TupleSerializer()
-            : this(BsonSerializer.SerializerRegistry)
+            : this(BsonSerializationDomain.Default.SerializerRegistry)
         {
         }
 
@@ -795,7 +769,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             _lazyItem6Serializer = new Lazy<IBsonSerializer<T6>>(() => serializerRegistry.GetSerializer<T6>());
         }
 
-        // public properties
         /// <summary>
         /// Gets the Item1 serializer.
         /// </summary>
@@ -826,7 +799,6 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         public IBsonSerializer<T6> Item6Serializer => _lazyItem6Serializer.Value;
 
-        // public methods
         /// <inheritdoc/>
         public override bool Equals(object? obj)
         {
@@ -846,7 +818,6 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <inheritdoc/>
         public override int GetHashCode() => 0;
 
-        // protected methods
         /// <inheritdoc/>
         protected override Tuple<T1, T2, T3, T4, T5, T6> DeserializeValue(BsonDeserializationContext context, BsonDeserializationArgs args)
         {
@@ -903,7 +874,6 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// <typeparam name="T7">The type of item 7.</typeparam>
     public sealed class TupleSerializer<T1, T2, T3, T4, T5, T6, T7> : SealedClassSerializerBase<Tuple<T1, T2, T3, T4, T5, T6, T7>>, IBsonTupleSerializer
     {
-        // private fields
         private readonly Lazy<IBsonSerializer<T1>> _lazyItem1Serializer;
         private readonly Lazy<IBsonSerializer<T2>> _lazyItem2Serializer;
         private readonly Lazy<IBsonSerializer<T3>> _lazyItem3Serializer;
@@ -912,12 +882,11 @@ namespace MongoDB.Bson.Serialization.Serializers
         private readonly Lazy<IBsonSerializer<T6>> _lazyItem6Serializer;
         private readonly Lazy<IBsonSerializer<T7>> _lazyItem7Serializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="TupleSerializer{T1, T2, T3, T4, T5, T6, T7}"/> class.
         /// </summary>
         public TupleSerializer()
-            : this(BsonSerializer.SerializerRegistry)
+            : this(BsonSerializationDomain.Default.SerializerRegistry)
         {
         }
 
@@ -974,7 +943,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             _lazyItem7Serializer = new Lazy<IBsonSerializer<T7>>(() => serializerRegistry.GetSerializer<T7>());
         }
 
-        // public properties
         /// <summary>
         /// Gets the Item1 serializer.
         /// </summary>
@@ -1010,7 +978,6 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         public IBsonSerializer<T7> Item7Serializer => _lazyItem7Serializer.Value;
 
-        // public methods
         /// <inheritdoc/>
         public override bool Equals(object? obj)
         {
@@ -1031,7 +998,6 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <inheritdoc/>
         public override int GetHashCode() => 0;
 
-        // protected methods
         /// <inheritdoc/>
         protected override Tuple<T1, T2, T3, T4, T5, T6, T7> DeserializeValue(BsonDeserializationContext context, BsonDeserializationArgs args)
         {
@@ -1093,7 +1059,6 @@ namespace MongoDB.Bson.Serialization.Serializers
     public sealed class TupleSerializer<T1, T2, T3, T4, T5, T6, T7, TRest> : SealedClassSerializerBase<Tuple<T1, T2, T3, T4, T5, T6, T7, TRest>>, IBsonTupleSerializer
         where TRest : notnull
     {
-        // private fields
         private readonly Lazy<IBsonSerializer<T1>> _lazyItem1Serializer;
         private readonly Lazy<IBsonSerializer<T2>> _lazyItem2Serializer;
         private readonly Lazy<IBsonSerializer<T3>> _lazyItem3Serializer;
@@ -1103,12 +1068,11 @@ namespace MongoDB.Bson.Serialization.Serializers
         private readonly Lazy<IBsonSerializer<T7>> _lazyItem7Serializer;
         private readonly Lazy<IBsonSerializer<TRest>> _lazyRestSerializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="TupleSerializer{T1, T2, T3, T4, T5, T6, T7, TRest}"/> class.
         /// </summary>
         public TupleSerializer()
-            : this(BsonSerializer.SerializerRegistry)
+            : this(BsonSerializationDomain.Default.SerializerRegistry)
         {
         }
 
@@ -1170,7 +1134,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             _lazyRestSerializer = new Lazy<IBsonSerializer<TRest>>(() => serializerRegistry.GetSerializer<TRest>());
         }
 
-        // public properties
         /// <summary>
         /// Gets the Item1 serializer.
         /// </summary>
@@ -1211,7 +1174,6 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         public IBsonSerializer<TRest> RestSerializer => _lazyRestSerializer.Value;
 
-        // public methods
         /// <inheritdoc/>
         public override bool Equals(object? obj)
         {
@@ -1233,7 +1195,6 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <inheritdoc/>
         public override int GetHashCode() => 0;
 
-        // protected methods
         /// <inheritdoc/>
         protected override Tuple<T1, T2, T3, T4, T5, T6, T7, TRest> DeserializeValue(BsonDeserializationContext context, BsonDeserializationArgs args)
         {

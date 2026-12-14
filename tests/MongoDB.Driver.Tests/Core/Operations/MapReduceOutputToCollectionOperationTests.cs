@@ -1,38 +1,36 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Reflection;
 using FluentAssertions;
 using MongoDB.Bson;
-using MongoDB.TestHelpers.XunitExtensions;
 using MongoDB.Driver.Core.Clusters;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.TestHelpers.XunitExtensions;
+using MongoDB.TestHelpers.XunitExtensions;
 using Xunit;
 
 namespace MongoDB.Driver.Core.Operations
 {
     public class MapReduceOutputToCollectionOperationTests : OperationTestBase
     {
-        // fields
         private readonly BsonJavaScript _mapFunction;
-        private CollectionNamespace _outputCollectionNamespace;
+        private readonly CollectionNamespace _outputCollectionNamespace;
         private readonly BsonJavaScript _reduceFunction;
 
-        // constructors
         public MapReduceOutputToCollectionOperationTests()
         {
             _mapFunction = "function() { emit(this.x, this.v); }";
@@ -40,7 +38,6 @@ namespace MongoDB.Driver.Core.Operations
             _reduceFunction = "function(key, values) { var sum = 0; for (var i = 0; i < values.length; i++) { sum += values[i]; }; return sum; }";
         }
 
-        // test methods
         [Fact]
         public void constructor_should_initialize_instance()
         {
@@ -58,18 +55,13 @@ namespace MongoDB.Driver.Core.Operations
             subject.Collation.Should().BeNull();
             subject.Filter.Should().BeNull();
             subject.FinalizeFunction.Should().BeNull();
-#pragma warning disable 618
-            subject.JavaScriptMode.Should().NotHaveValue();
-#pragma warning restore 618
             subject.Limit.Should().NotHaveValue();
             subject.MaxTime.Should().NotHaveValue();
 #pragma warning disable 618
-            subject.NonAtomicOutput.Should().NotHaveValue();
             subject.OutputMode.Should().Be(MapReduceOutputMode.Replace);
 #pragma warning restore 618
             subject.Scope.Should().BeNull();
             subject.Sort.Should().BeNull();
-            subject.Verbose.Should().NotHaveValue();
         }
 
         [Fact]
@@ -118,24 +110,6 @@ namespace MongoDB.Driver.Core.Operations
 
         [Theory]
         [ParameterAttributeData]
-        public void NonAtomicOutput_get_and_set_should_work(
-            [Values(null, false, true)]
-            bool? value)
-        {
-#pragma warning disable CS0618 // Type or member is obsolete
-            var subject = new MapReduceOutputToCollectionOperation(_collectionNamespace, _outputCollectionNamespace, _mapFunction, _reduceFunction, _messageEncoderSettings);
-#pragma warning restore CS0618 // Type or member is obsolete
-
-#pragma warning disable 618
-            subject.NonAtomicOutput = value;
-            var result = subject.NonAtomicOutput;
-#pragma warning restore 618
-
-            result.Should().Be(value);
-        }
-
-        [Theory]
-        [ParameterAttributeData]
         public void OutputCollectionNamespace_get_and_set_should_work(
             [Values("a", "b")]
             string collectionName)
@@ -163,22 +137,6 @@ namespace MongoDB.Driver.Core.Operations
             subject.OutputMode = value;
             var result = subject.OutputMode;
 #pragma warning restore CS0618 // Type or member is obsolete
-
-            result.Should().Be(value);
-        }
-
-        [Theory]
-        [ParameterAttributeData]
-        public void ShardedOutput_get_and_set_should_work(
-            [Values(null, false, true)]
-            bool? value)
-        {
-#pragma warning disable 618
-            var subject = new MapReduceOutputToCollectionOperation(_collectionNamespace, _outputCollectionNamespace, _mapFunction, _reduceFunction, _messageEncoderSettings);
-
-            subject.ShardedOutput = value;
-            var result = subject.ShardedOutput;
-#pragma warning restore 618
 
             result.Should().Be(value);
         }
@@ -213,9 +171,10 @@ namespace MongoDB.Driver.Core.Operations
                 BypassDocumentValidation = bypassDocumentValidation
             };
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
-            var session = OperationTestHelper.CreateSession();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription);
+            var result = subject.CreateCommand(operationContext, connectionDescription);
 
             var expectedResult = new BsonDocument
             {
@@ -242,9 +201,10 @@ namespace MongoDB.Driver.Core.Operations
                 WriteConcern = writeConcern
             };
             var connectionDescription = OperationTestHelper.CreateConnectionDescription();
-            var session = OperationTestHelper.CreateSession();
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var result = subject.CreateCommand(OperationContext.NoTimeout, session, connectionDescription);
+            var result = subject.CreateCommand(operationContext, connectionDescription);
 
             var expectedResult = new BsonDocument
             {
@@ -272,58 +232,6 @@ namespace MongoDB.Driver.Core.Operations
                 { "replace", _outputCollectionNamespace.CollectionName },
                 { "db", _outputCollectionNamespace.DatabaseNamespace.DatabaseName }
             };
-            result.Should().Be(expectedResult);
-        }
-
-        [Theory]
-        [ParameterAttributeData]
-        public void CreateOutputOptions_should_return_expected_result_when_ShardedOutput_is_set(
-            [Values(null, false, true)]
-            bool? shardedOutput)
-        {
-#pragma warning disable CS0618 // Type or member is obsolete
-            var subject = new MapReduceOutputToCollectionOperation(_collectionNamespace, _outputCollectionNamespace, _mapFunction, _reduceFunction, _messageEncoderSettings)
-#pragma warning restore CS0618 // Type or member is obsolete
-            {
-#pragma warning disable 618
-                ShardedOutput = shardedOutput
-#pragma warning restore 618
-            };
-            var subjectReflector = new Reflector(subject);
-
-            var result = subjectReflector.CreateOutputOptions();
-
-            var expectedResult = new BsonDocument
-            {
-                { "replace", _outputCollectionNamespace.CollectionName },
-                { "db", _outputCollectionNamespace.DatabaseNamespace.DatabaseName },
-                { "sharded", () => shardedOutput.Value, shardedOutput.HasValue }
-            };
-            result.Should().Be(expectedResult);
-        }
-
-        [Theory]
-        [ParameterAttributeData]
-        public void CreateOutputOptions_should_return_expected_result_when_NonAtomicOutput_is_provided(
-            [Values(null, false, true)]
-            bool? nonAtomicOutput)
-        {
-#pragma warning disable 618
-            var subject = new MapReduceOutputToCollectionOperation(_collectionNamespace, _outputCollectionNamespace, _mapFunction, _reduceFunction, _messageEncoderSettings)
-            {
-                NonAtomicOutput = nonAtomicOutput
-#pragma warning restore 618
-            };
-            var subjectReflector = new Reflector(subject);
-            var expectedResult = new BsonDocument
-            {
-                { "replace", _outputCollectionNamespace.CollectionName },
-                { "db", _outputCollectionNamespace.DatabaseNamespace.DatabaseName },
-                { "nonAtomic", () => nonAtomicOutput.Value, nonAtomicOutput.HasValue }
-            };
-
-            var result = subjectReflector.CreateOutputOptions();
-
             result.Should().Be(expectedResult);
         }
 
@@ -438,31 +346,6 @@ namespace MongoDB.Driver.Core.Operations
                 BsonDocument.Parse("{ _id : 1, value : -3 }"),
                 BsonDocument.Parse("{ _id : 2, value : -4 }"));
         }
-
-        // TODO: figure out why test fails when JavaScriptMode = true (server bug?)
-
-        //[Theory]
-        //[ParameterAttributeData]
-        //public void Execute_should_return_expected_results_when_JavaScriptMode_is_set(
-        //    [Values(null, false, true)]
-        //    bool? javaScriptMode,
-        //    [Values(false, true)]
-        //    bool async)
-        //{
-        //    RequireServer.Check().ClusterTypes(ClusterType.Standalone, ClusterType.ReplicaSet);
-        //    EnsureTestData();
-        //    var subject = new MapReduceOutputToCollectionOperation(_collectionNamespace, _outputCollectionNamespace, _mapFunction, _reduceFunction, _messageEncoderSettings)
-        //    {
-        //        JavaScriptMode = javaScriptMode
-        //    };
-
-        //    ExecuteOperation(subject, async);
-
-        //    // the results are the same either way, but at least we're smoke testing JavaScriptMode
-        //    ReadAllFromCollection(_outputCollectionNamespace).Should().Equal(
-        //        BsonDocument.Parse("{ _id : 1, value : 3 }"),
-        //        BsonDocument.Parse("{ _id : 2, value : 4 }"));
-        //}
 
         [Theory]
         [ParameterAttributeData]
@@ -590,8 +473,10 @@ namespace MongoDB.Driver.Core.Operations
 #pragma warning disable CS0618 // Type or member is obsolete
             var subject = new MapReduceOutputToCollectionOperation(_collectionNamespace, _outputCollectionNamespace, _mapFunction, _reduceFunction, _messageEncoderSettings);
 #pragma warning restore CS0618 // Type or member is obsolete
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            var exception = Record.Exception(() => ExecuteOperation(subject, null, async));
+            var exception = Record.Exception(() => ExecuteOperation(operationContext, subject, null, async));
 
             var argumentNullException = exception.Should().BeOfType<ArgumentNullException>().Subject;
             argumentNullException.ParamName.Should().Be("binding");
@@ -630,7 +515,6 @@ namespace MongoDB.Driver.Core.Operations
             VerifySessionIdWasSentWhenSupported(subject, "mapReduce", async);
         }
 
-        // helper methods
         private void EnsureTestData()
         {
             DropCollection();
@@ -640,20 +524,16 @@ namespace MongoDB.Driver.Core.Operations
                 new BsonDocument { { "_id", 3 }, { "x", 2 }, { "v", 4 }, { "y", "a" } });
         }
 
-        // nested types
         private class Reflector
         {
-            // fields
 #pragma warning disable CS0618 // Type or member is obsolete
             private readonly MapReduceOutputToCollectionOperation _instance;
 
-            // constructor
             public Reflector(MapReduceOutputToCollectionOperation instance)
             {
                 _instance = instance;
             }
 
-            // methods
             public BsonDocument CreateOutputOptions()
             {
                 var method = typeof(MapReduceOutputToCollectionOperation).GetMethod("CreateOutputOptions", BindingFlags.NonPublic | BindingFlags.Instance);

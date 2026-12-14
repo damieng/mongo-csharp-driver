@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Reflection;
@@ -26,7 +26,7 @@ namespace MongoDB.Bson.Serialization
         /// <inheritdoc/>
         public virtual IBsonSerializer GetSerializer(Type type)
         {
-            return GetSerializer(type, BsonSerializer.SerializerRegistry);
+            return GetSerializer(type, BsonSerializationDomain.Default.SerializerRegistry);
         }
 
         /// <inheritdoc/>
@@ -40,7 +40,7 @@ namespace MongoDB.Bson.Serialization
         /// <returns>A serializer.</returns>
         protected virtual IBsonSerializer CreateGenericSerializer(Type serializerTypeDefinition, params Type[] typeArguments)
         {
-            return CreateGenericSerializer(serializerTypeDefinition, typeArguments, BsonSerializer.SerializerRegistry);
+            return CreateGenericSerializer(serializerTypeDefinition, typeArguments, BsonSerializationDomain.Default.SerializerRegistry);
         }
 
         /// <summary>
@@ -65,7 +65,7 @@ namespace MongoDB.Bson.Serialization
         /// <returns>A serializer.</returns>
         protected virtual IBsonSerializer CreateSerializer(Type serializerType)
         {
-            return CreateSerializer(serializerType, BsonSerializer.SerializerRegistry);
+            return CreateSerializer(serializerType, BsonSerializationDomain.Default.SerializerRegistry);
         }
 
         /// <summary>
@@ -79,6 +79,18 @@ namespace MongoDB.Bson.Serialization
         protected virtual IBsonSerializer CreateSerializer(Type serializerType, IBsonSerializerRegistry serializerRegistry)
         {
             var serializerTypeInfo = serializerType.GetTypeInfo();
+
+            var domain = (serializerRegistry as IHasSerializationDomain)?.SerializationDomain ?? BsonSerializationDomain.Default;
+            var serializerCtorWithDomain = serializerTypeInfo.GetConstructor(
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance,
+                binder: null,
+                types: new[] { typeof(IBsonSerializationDomain) },
+                modifiers: null);
+            if (serializerCtorWithDomain != null)
+            {
+                return (IBsonSerializer)serializerCtorWithDomain.Invoke(new object[] { domain });
+            }
+
             var constructorInfo = serializerTypeInfo.GetConstructor(new[] { typeof(IBsonSerializerRegistry) });
             if (constructorInfo != null)
             {

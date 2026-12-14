@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Buffers;
@@ -46,11 +46,10 @@ namespace MongoDB.Bson.Tests.Serialization
             __classMap2.Freeze();
         }
 
-        // public methods
         [Theory]
         [ParameterAttributeData]
         public void Deserialize_should_not_throw_when_all_required_elements_present(
-            [Values(0, 1, 8, 23, 63, 111, 127, 128, 129, 555, 1024, 2500)]int membersCount)
+            [Values(0, 1, 8, 23, 63, 111, 127, 128, 129, 555, 1024, 2500)] int membersCount)
         {
             var subject = BuildTypeAndGetSerializer("Prop", membersCount);
             var properties = Enumerable
@@ -209,7 +208,7 @@ namespace MongoDB.Bson.Tests.Serialization
         public void FastMemberMapHelper_GetMembersBitArray_with_span_should_use_the_provided_span()
         {
             var backingArray = new uint[] { 1, 2, 3 };
-            using var bitArray =  BsonClassMapSerializer<MyModel>.FastMemberMapHelper.GetMembersBitArray(backingArray);
+            using var bitArray = BsonClassMapSerializer<MyModel>.FastMemberMapHelper.GetMembersBitArray(backingArray);
 
             bitArray.Span.ToArray().ShouldBeEquivalentTo(new uint[] { 0, 0, 0 });
             bitArray.ArrayPool.Should().Be(null);
@@ -326,7 +325,6 @@ namespace MongoDB.Bson.Tests.Serialization
             return classMapSerializer;
         }
 
-        // nested classes
         private class MyModel
         {
             public string Id { get; set; }

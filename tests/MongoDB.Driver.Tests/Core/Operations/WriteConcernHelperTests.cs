@@ -1,20 +1,19 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
-using System.Threading;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Bindings;
@@ -54,19 +53,18 @@ namespace MongoDB.Driver.Core.Operations
             string expectedResult)
         {
             var session = CreateSession(isInTransaction: isInTransaction);
-            var operationContext = hasOperationTimeout ? new OperationContext(TimeSpan.FromMilliseconds(42), CancellationToken.None) : OperationContext.NoTimeout;
+            using var operationContext = new OperationContext(session, hasOperationTimeout ? TimeSpan.FromMilliseconds(42) : null);
             var writeConcern = writeConcernJson == null ? null : WriteConcern.FromBsonDocument(BsonDocument.Parse(writeConcernJson));
 
-            var result = WriteConcernHelper.GetEffectiveWriteConcern(operationContext, session, writeConcern);
+            var result = WriteConcernHelper.GetEffectiveWriteConcern(operationContext, writeConcern);
 
             result.Should().Be(expectedResult);
         }
 
-        // private methods
-        private ICoreSession CreateSession(
+        private ICoreSessionHandle CreateSession(
             bool isInTransaction)
         {
-            var mockSession = new Mock<ICoreSession>();
+            var mockSession = new Mock<ICoreSessionHandle>();
             mockSession.SetupGet(m => m.IsInTransaction).Returns(isInTransaction);
             return mockSession.Object;
         }

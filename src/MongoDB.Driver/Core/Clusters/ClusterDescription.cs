@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -38,7 +39,6 @@ namespace MongoDB.Driver.Core.Clusters
                 type: ClusterType.Unknown,
                 servers: Enumerable.Empty<ServerDescription>());
 
-        // private static methods
         private static TimeSpan? CalculateLogicalSessionTimeout(ClusterDescription cluster, IEnumerable<ServerDescription> servers)
         {
             TimeSpan? logicalSessionTimeout = null;
@@ -73,7 +73,6 @@ namespace MongoDB.Driver.Core.Clusters
         }
         #endregion
 
-        // fields
         private readonly ClusterId _clusterId;
         private readonly bool _directConnection;
         private readonly Exception _dnsMonitorException;
@@ -81,7 +80,6 @@ namespace MongoDB.Driver.Core.Clusters
         private readonly IReadOnlyList<ServerDescription> _servers;
         private readonly ClusterType _type;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ClusterDescription" /> class.
         /// </summary>
@@ -105,7 +103,6 @@ namespace MongoDB.Driver.Core.Clusters
             _logicalSessionTimeout = CalculateLogicalSessionTimeout(this, _servers);
         }
 
-        // properties
         /// <summary>
         /// Gets the cluster identifier.
         /// </summary>
@@ -179,7 +176,6 @@ namespace MongoDB.Driver.Core.Clusters
             get { return _type; }
         }
 
-        // methods
         /// <inheritdoc/>
         public bool Equals(ClusterDescription other)
         {

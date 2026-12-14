@@ -1,17 +1,17 @@
-﻿/* Copyright 2017-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using FluentAssertions;
@@ -98,7 +98,6 @@ namespace MongoDB.Driver.Core.Clusters
             e.ParamName.Should().Be("newClusterTime");
         }
 
-        // private methods
         private BsonDocument CreateClusterTime(long timestamp)
         {
             return new BsonDocument
@@ -116,32 +115,6 @@ namespace MongoDB.Driver.Core.Clusters
         private ClusterClock CreateSubject()
         {
             return new ClusterClock();
-        }
-    }
-
-    public class NoClusterClockTests
-    {
-        [Fact]
-        public void constructor_should_initialize_instance()
-        {
-            var result = new NoClusterClock();
-
-            result.ClusterTime.Should().BeNull();
-        }
-
-        [Fact]
-        public void AdvanceClusterTime_should_do_nothing()
-        {
-            var subject = new NoClusterClock();
-            var newClusterTime = new BsonDocument
-            {
-                { "xyz", 1 },
-                { "clusterTime", new BsonTimestamp(1L) }
-            };
-
-            subject.AdvanceClusterTime(newClusterTime);
-
-            subject.ClusterTime.Should().BeNull();
         }
     }
 }

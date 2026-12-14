@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2016-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -34,7 +35,6 @@ namespace MongoDB.Driver
     public abstract class AggregateExpressionDefinition<TSource, TResult>
     {
         #region static
-        // public implicit conversions
         /// <summary>
         /// Performs an implicit conversion from <see cref="BsonValue"/> to <see cref="AggregateExpressionDefinition{TSource, TResult}"/>.
         /// </summary>
@@ -85,10 +85,8 @@ namespace MongoDB.Driver
     /// <seealso cref="MongoDB.Driver.AggregateExpressionDefinition{TSource, TResult}" />
     public sealed class BsonValueAggregateExpressionDefinition<TSource, TResult> : AggregateExpressionDefinition<TSource, TResult>
     {
-        // private fields
         private readonly BsonValue _expression;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="BsonValueAggregateExpressionDefinition{TSource, TResult}"/> class.
         /// </summary>
@@ -98,7 +96,6 @@ namespace MongoDB.Driver
             _expression = Ensure.IsNotNull(expression, nameof(expression));
         }
 
-        // public methods
         /// <inheritdoc/>
         public override BsonValue Render(RenderArgs<TSource> args)
         {
@@ -114,11 +111,9 @@ namespace MongoDB.Driver
     /// <seealso cref="MongoDB.Driver.AggregateExpressionDefinition{TSource, TResult}" />
     public sealed class ExpressionAggregateExpressionDefinition<TSource, TResult> : AggregateExpressionDefinition<TSource, TResult>
     {
-        // private fields
         private readonly TranslationContextData _contextData;
         private readonly Expression<Func<TSource, TResult>> _expression;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ExpressionAggregateExpressionDefinition{TSource, TResult}" /> class.
         /// </summary>
@@ -136,12 +131,11 @@ namespace MongoDB.Driver
             _contextData = contextData; // can be null
         }
 
-        // public methods
         /// <inheritdoc/>
         public override BsonValue Render(RenderArgs<TSource> args)
         {
             var contextData = _contextData?.With("SerializerRegistry", args.SerializerRegistry);
-            return LinqProviderAdapter.TranslateExpressionToAggregateExpression(_expression, args.DocumentSerializer, args.SerializerRegistry, args.TranslationOptions, contextData);
+            return LinqProviderAdapter.TranslateExpressionToAggregateExpression(_expression, args.DocumentSerializer, args.SerializationDomain, args.TranslationOptions, contextData);
         }
     }
 
@@ -152,11 +146,9 @@ namespace MongoDB.Driver
     /// <seealso cref="MongoDB.Driver.AggregateExpressionDefinition{TSource, TResult}" />
     public sealed class DocumentsAggregateExpressionDefinition<TDocument> : AggregateExpressionDefinition<NoPipelineInput, IEnumerable<TDocument>>
     {
-        // private fields
         private readonly IReadOnlyList<TDocument> _documents;
         private readonly IBsonSerializer<TDocument> _documentSerializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ExpressionAggregateExpressionDefinition{TSource, TResult}" /> class.
         /// </summary>
@@ -170,7 +162,6 @@ namespace MongoDB.Driver
             _documentSerializer = documentSerializer; // can be null
         }
 
-        // public methods
         /// <inheritdoc/>
         public override BsonValue Render(RenderArgs<NoPipelineInput> args)
         {

@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.IO;
@@ -24,6 +24,8 @@ using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Bson.TestHelpers;
 using MongoDB.Driver.Authentication;
+using MongoDB.Driver.Configuration;
+using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Clusters;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Events;
@@ -42,17 +44,17 @@ namespace MongoDB.Driver.Core.Connections
 {
     public class BinaryConnectionTests : LoggableTestClass
     {
-        private ConnectionInitializerContext _connectionInitializerContext;
-        private ConnectionInitializerContext _connectionInitializerContextAfterAuthentication;
-        private Mock<IConnectionInitializer> _mockConnectionInitializer;
-        private ConnectionDescription _connectionDescription;
-        private DnsEndPoint _endPoint;
-        private EventCapturer _capturedEvents;
-        private MessageEncoderSettings _messageEncoderSettings = new MessageEncoderSettings();
-        private Mock<IStreamFactory> _mockStreamFactory;
+        private readonly ConnectionInitializerContext _connectionInitializerContext;
+        private readonly ConnectionInitializerContext _connectionInitializerContextAfterAuthentication;
+        private readonly Mock<IConnectionInitializer> _mockConnectionInitializer;
+        private readonly ConnectionDescription _connectionDescription;
+        private readonly DnsEndPoint _endPoint;
+        private readonly EventCapturer _capturedEvents;
+        private readonly MessageEncoderSettings _messageEncoderSettings = new MessageEncoderSettings();
+        private readonly Mock<IStreamFactory> _mockStreamFactory;
         private readonly ServerId _serverId;
 
-        private BinaryConnection _subject;
+        private readonly BinaryConnection _subject;
 
         public BinaryConnectionTests(Xunit.Abstractions.ITestOutputHelper output) : base(output)
         {
@@ -134,9 +136,10 @@ namespace MongoDB.Driver.Core.Connections
                 .Setup(i => i.AuthenticateAsync(It.IsAny<OperationContext>(), It.IsAny<IConnection>(), It.IsAny<ConnectionInitializerContext>()))
                 .ThrowsAsync(socketException);
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => _subject.OpenAsync(OperationContext.NoTimeout)) :
-                Record.Exception(() => _subject.Open(OperationContext.NoTimeout));
+                await Record.ExceptionAsync(() => _subject.OpenAsync(operationContext)) :
+                Record.Exception(() => _subject.Open(operationContext));
 
             _subject.Description.Should().Be(connectionDescription);
             var ex = exception.Should().BeOfType<MongoConnectionException>().Subject;
@@ -189,13 +192,14 @@ namespace MongoDB.Driver.Core.Connections
                 socketReadTimeout: Timeout.InfiniteTimeSpan,
                 socketWriteTimeout: Timeout.InfiniteTimeSpan);
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             if (async)
             {
-                await subject.OpenAsync(OperationContext.NoTimeout);
+                await subject.OpenAsync(operationContext);
             }
             else
             {
-                subject.Open(OperationContext.NoTimeout);
+                subject.Open(operationContext);
             }
 
             authenticatorFactoryMock.Verify(f => f.Create(), Times.Once());
@@ -218,9 +222,10 @@ namespace MongoDB.Driver.Core.Connections
         {
             _subject.Dispose();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => _subject.OpenAsync(OperationContext.NoTimeout)) :
-                Record.Exception(() => _subject.Open(OperationContext.NoTimeout));
+                await Record.ExceptionAsync(() => _subject.OpenAsync(operationContext)) :
+                Record.Exception(() => _subject.Open(operationContext));
 
             exception.Should().BeOfType<ObjectDisposedException>();
         }
@@ -236,9 +241,10 @@ namespace MongoDB.Driver.Core.Connections
             _mockConnectionInitializer.Setup(i => i.SendHello(It.IsAny<OperationContext>(), It.IsAny<IConnection>()))
                 .Throws<SocketException>();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => _subject.OpenAsync(OperationContext.NoTimeout)) :
-                Record.Exception(() => _subject.Open(OperationContext.NoTimeout));
+                await Record.ExceptionAsync(() => _subject.OpenAsync(operationContext)) :
+                Record.Exception(() => _subject.Open(operationContext));
 
             exception.Should().BeOfType<MongoConnectionException>().Subject
                 .ConnectionId.Should().Be(_subject.ConnectionId);
@@ -255,13 +261,14 @@ namespace MongoDB.Driver.Core.Connections
             [Values(false, true)]
             bool async)
         {
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             if (async)
             {
-                await _subject.OpenAsync(OperationContext.NoTimeout);
+                await _subject.OpenAsync(operationContext);
             }
             else
             {
-                _subject.Open(OperationContext.NoTimeout);
+                _subject.Open(operationContext);
             }
 
             _subject.Description.Should().NotBeNull();
@@ -294,14 +301,15 @@ namespace MongoDB.Driver.Core.Connections
                     return completionSource.Task;
                 });
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var openTask1 = async1 ?
-                _subject.OpenAsync(OperationContext.NoTimeout) :
-                Task.Run(() => _subject.Open(OperationContext.NoTimeout));
+                _subject.OpenAsync(operationContext) :
+                Task.Run(() => _subject.Open(operationContext));
             SpinWait.SpinUntil(() => task1IsBlocked, TimeSpan.FromSeconds(5)).Should().BeTrue();
 
             var openTask2 = async2 ?
-                _subject.OpenAsync(OperationContext.NoTimeout) :
-                Task.Run(() => _subject.Open(OperationContext.NoTimeout));
+                _subject.OpenAsync(operationContext) :
+                Task.Run(() => _subject.Open(operationContext));
 
             openTask1.IsCompleted.Should().BeFalse();
             openTask2.IsCompleted.Should().BeFalse();
@@ -324,26 +332,27 @@ namespace MongoDB.Driver.Core.Connections
         {
             _subject._connectionInitializerContext().Should().BeNull();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             if (async)
             {
-                await _subject.OpenAsync(OperationContext.NoTimeout);
+                await _subject.OpenAsync(operationContext);
             }
             else
             {
-                _subject.Open(OperationContext.NoTimeout);
+                _subject.Open(operationContext);
             }
 
             _subject._connectionInitializerContext().Should().Be(_connectionInitializerContextAfterAuthentication);
 
             if (async)
             {
-                await _subject.ReauthenticateAsync(OperationContext.NoTimeout);
+                await _subject.ReauthenticateAsync(operationContext);
                 _mockConnectionInitializer.Verify(c => c.AuthenticateAsync(It.IsAny<OperationContext>(), It.IsAny<IConnection>(), _connectionInitializerContext), Times.Once);
                 _mockConnectionInitializer.Verify(c => c.AuthenticateAsync(It.IsAny<OperationContext>(), It.IsAny<IConnection>(), _connectionInitializerContextAfterAuthentication), Times.Once);
             }
             else
             {
-                _subject.Reauthenticate(OperationContext.NoTimeout);
+                _subject.Reauthenticate(operationContext);
                 _mockConnectionInitializer.Verify(c => c.Authenticate(It.IsAny<OperationContext>(), It.IsAny<IConnection>(), _connectionInitializerContext), Times.Once);
                 _mockConnectionInitializer.Verify(c => c.Authenticate(It.IsAny<OperationContext>(), It.IsAny<IConnection>(), _connectionInitializerContextAfterAuthentication), Times.Once);
             }
@@ -369,11 +378,12 @@ namespace MongoDB.Driver.Core.Connections
 
                 _mockStreamFactory.Setup(f => f.CreateStreamAsync(_endPoint, It.IsAny<CancellationToken>())).ReturnsAsync(stream);
                 _mockStreamFactory.Setup(f => f.CreateStream(_endPoint, It.IsAny<CancellationToken>())).Returns(stream);
-                await _subject.OpenAsync(OperationContext.NoTimeout);
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+                await _subject.OpenAsync(operationContext);
 
                 var exception = async ?
-                    await Record.ExceptionAsync(() => _subject.ReceiveMessageAsync(OperationContext.NoTimeout, 10, _messageEncoderSettings)) :
-                    Record.Exception(() => _subject.ReceiveMessage(OperationContext.NoTimeout, 10, _messageEncoderSettings));
+                    await Record.ExceptionAsync(() => _subject.ReceiveMessageAsync(operationContext, 10, _messageEncoderSettings)) :
+                    Record.Exception(() => _subject.ReceiveMessage(operationContext, 10, _messageEncoderSettings));
 
                 exception.Should().BeOfType<MongoConnectionException>();
                 var e = exception.InnerException.Should().BeOfType<FormatException>().Subject;
@@ -389,9 +399,10 @@ namespace MongoDB.Driver.Core.Connections
         {
             _subject.Dispose();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => _subject.ReceiveMessageAsync(OperationContext.NoTimeout, 10, _messageEncoderSettings)) :
-                Record.Exception(() => _subject.ReceiveMessage(OperationContext.NoTimeout, 10, _messageEncoderSettings));
+                await Record.ExceptionAsync(() => _subject.ReceiveMessageAsync(operationContext, 10, _messageEncoderSettings)) :
+                Record.Exception(() => _subject.ReceiveMessage(operationContext, 10, _messageEncoderSettings));
 
             exception.Should().BeOfType<ObjectDisposedException>();
         }
@@ -402,9 +413,10 @@ namespace MongoDB.Driver.Core.Connections
             [Values(false, true)]
             bool async)
         {
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => _subject.ReceiveMessageAsync(OperationContext.NoTimeout, 10, _messageEncoderSettings)) :
-                Record.Exception(() => _subject.ReceiveMessage(OperationContext.NoTimeout, 10, _messageEncoderSettings));
+                await Record.ExceptionAsync(() => _subject.ReceiveMessageAsync(operationContext, 10, _messageEncoderSettings)) :
+                Record.Exception(() => _subject.ReceiveMessage(operationContext, 10, _messageEncoderSettings));
 
             exception.Should().BeOfType<InvalidOperationException>();
         }
@@ -424,12 +436,13 @@ namespace MongoDB.Driver.Core.Connections
                     .ReturnsAsync(stream);
                 _mockStreamFactory.Setup(f => f.CreateStream(_endPoint, It.IsAny<CancellationToken>()))
                     .Returns(stream);
-                await _subject.OpenAsync(OperationContext.NoTimeout);
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+                await _subject.OpenAsync(operationContext);
                 _capturedEvents.Clear();
 
                 var received = async ?
-                    await _subject.ReceiveMessageAsync(OperationContext.NoTimeout, 10, _messageEncoderSettings) :
-                    _subject.ReceiveMessage(OperationContext.NoTimeout, 10, _messageEncoderSettings);
+                    await _subject.ReceiveMessageAsync(operationContext, 10, _messageEncoderSettings) :
+                    _subject.ReceiveMessage(operationContext, 10, _messageEncoderSettings);
 
                 MessageHelper.ToCommandPayload(received).Should().BeEquivalentTo(MessageHelper.ToCommandPayload(messageToReceive));
 
@@ -451,12 +464,13 @@ namespace MongoDB.Driver.Core.Connections
                     .ReturnsAsync(stream);
                 _mockStreamFactory.Setup(f => f.CreateStream(_endPoint, It.IsAny<CancellationToken>()))
                     .Returns(stream);
-                await _subject.OpenAsync(OperationContext.NoTimeout);
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+                await _subject.OpenAsync(operationContext);
                 _capturedEvents.Clear();
 
                 var receiveMessageTask = async ?
-                    _subject.ReceiveMessageAsync(OperationContext.NoTimeout, 10, _messageEncoderSettings) :
-                    Task.Run(() => _subject.ReceiveMessage(OperationContext.NoTimeout, 10, _messageEncoderSettings));
+                    _subject.ReceiveMessageAsync(operationContext, 10, _messageEncoderSettings) :
+                    Task.Run(() => _subject.ReceiveMessage(operationContext, 10, _messageEncoderSettings));
 
                 receiveMessageTask.IsCompleted.Should().BeFalse();
 
@@ -497,9 +511,10 @@ namespace MongoDB.Driver.Core.Connections
                 tcs.SetException(new SocketException());
                 SetupStreamRead(mockStream, tcs);
 
-                _subject.Open(OperationContext.NoTimeout);
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+                _subject.Open(operationContext);
 
-                var exception = await Record.ExceptionAsync(() => _subject.ReceiveMessageAsync(OperationContext.NoTimeout, 1, _messageEncoderSettings));
+                var exception = await Record.ExceptionAsync(() => _subject.ReceiveMessageAsync(operationContext, 1, _messageEncoderSettings));
                 exception.Should().BeOfType<MongoConnectionException>();
 
                 GC.Collect(); // Collects the unobserved tasks
@@ -536,9 +551,10 @@ namespace MongoDB.Driver.Core.Connections
 
                 var tcs = new TaskCompletionSource<int>();
                 SetupStreamRead(mockStream, tcs);
-                _subject.Open(OperationContext.NoTimeout);
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+                _subject.Open(operationContext);
 
-                var exception = await Record.ExceptionAsync(() => _subject.ReceiveMessageAsync(OperationContext.NoTimeout, 1, _messageEncoderSettings));
+                var exception = await Record.ExceptionAsync(() => _subject.ReceiveMessageAsync(operationContext, 1, _messageEncoderSettings));
                 exception.Should().BeOfType<MongoConnectionException>();
                 exception.InnerException.Should().BeOfType<TimeoutException>();
 
@@ -574,16 +590,17 @@ namespace MongoDB.Driver.Core.Connections
                 var readTcs = new TaskCompletionSource<int>();
                 readTcs.SetException(new SocketException());
                 SetupStreamRead(mockStream, readTcs);
-                await _subject.OpenAsync(OperationContext.NoTimeout);
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+                await _subject.OpenAsync(operationContext);
                 _capturedEvents.Clear();
 
                 var exception1 = async1 ?
-                    await Record.ExceptionAsync(() => _subject.ReceiveMessageAsync(OperationContext.NoTimeout, 1, _messageEncoderSettings)) :
-                    Record.Exception(() => _subject.ReceiveMessage(OperationContext.NoTimeout, 1, _messageEncoderSettings));
+                    await Record.ExceptionAsync(() => _subject.ReceiveMessageAsync(operationContext, 1, _messageEncoderSettings)) :
+                    Record.Exception(() => _subject.ReceiveMessage(operationContext, 1, _messageEncoderSettings));
 
                 var exception2 = async2 ?
-                    await Record.ExceptionAsync(() => _subject.ReceiveMessageAsync(OperationContext.NoTimeout, 2, _messageEncoderSettings)) :
-                    Record.Exception(() => _subject.ReceiveMessage(OperationContext.NoTimeout, 2, _messageEncoderSettings));
+                    await Record.ExceptionAsync(() => _subject.ReceiveMessageAsync(operationContext, 2, _messageEncoderSettings)) :
+                    Record.Exception(() => _subject.ReceiveMessage(operationContext, 2, _messageEncoderSettings));
 
                 exception1.Should().BeOfType<MongoConnectionException>().Subject
                     .ConnectionId.Should().Be(_subject.ConnectionId);
@@ -605,9 +622,10 @@ namespace MongoDB.Driver.Core.Connections
             [Values(false, true)]
             bool async)
         {
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => _subject.SendMessageAsync(OperationContext.NoTimeout, null, _messageEncoderSettings)) :
-                Record.Exception(() => _subject.SendMessage(OperationContext.NoTimeout, null, _messageEncoderSettings));
+                await Record.ExceptionAsync(() => _subject.SendMessageAsync(operationContext, null, _messageEncoderSettings)) :
+                Record.Exception(() => _subject.SendMessage(operationContext, null, _messageEncoderSettings));
 
             exception.Should().BeOfType<ArgumentNullException>();
         }
@@ -621,9 +639,10 @@ namespace MongoDB.Driver.Core.Connections
             var message = MessageHelper.BuildCommand(new BsonDocument("find", "test"));
             _subject.Dispose();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => _subject.SendMessageAsync(OperationContext.NoTimeout, message, _messageEncoderSettings)) :
-                Record.Exception(() => _subject.SendMessage(OperationContext.NoTimeout, message, _messageEncoderSettings));
+                await Record.ExceptionAsync(() => _subject.SendMessageAsync(operationContext, message, _messageEncoderSettings)) :
+                Record.Exception(() => _subject.SendMessage(operationContext, message, _messageEncoderSettings));
 
             exception.Should().BeOfType<ObjectDisposedException>();
         }
@@ -636,9 +655,10 @@ namespace MongoDB.Driver.Core.Connections
         {
             var message = MessageHelper.BuildCommand(new BsonDocument("find", "test"));
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => _subject.SendMessageAsync(OperationContext.NoTimeout, message, _messageEncoderSettings)) :
-                Record.Exception(() => _subject.SendMessage(OperationContext.NoTimeout, message, _messageEncoderSettings));
+                await Record.ExceptionAsync(() => _subject.SendMessageAsync(operationContext, message, _messageEncoderSettings)) :
+                Record.Exception(() => _subject.SendMessage(operationContext, message, _messageEncoderSettings));
 
             exception.Should().BeOfType<InvalidOperationException>();
         }
@@ -653,18 +673,19 @@ namespace MongoDB.Driver.Core.Connections
             {
                 _mockStreamFactory.Setup(f => f.CreateStreamAsync(_endPoint, It.IsAny<CancellationToken>())).ReturnsAsync(stream);
                 _mockStreamFactory.Setup(f => f.CreateStream(_endPoint, It.IsAny<CancellationToken>())).Returns(stream);
-                _subject.OpenAsync(OperationContext.NoTimeout).GetAwaiter().GetResult();
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+                _subject.OpenAsync(operationContext).GetAwaiter().GetResult();
                 _capturedEvents.Clear();
 
                 var message = MessageHelper.BuildCommand(new BsonDocument("find", "test").Add("filter", new BsonDocument("x", 1)));
 
                 if (async)
                 {
-                    await _subject.SendMessageAsync(OperationContext.NoTimeout, message, _messageEncoderSettings);
+                    await _subject.SendMessageAsync(operationContext, message, _messageEncoderSettings);
                 }
                 else
                 {
-                    _subject.SendMessage(OperationContext.NoTimeout, message, _messageEncoderSettings);
+                    _subject.SendMessage(operationContext, message, _messageEncoderSettings);
                 }
 
                 stream.ToArray().Should().BeEquivalentTo(MessageHelper.ToWireBytes(message));
@@ -690,7 +711,8 @@ namespace MongoDB.Driver.Core.Connections
                 socketReadTimeout: TimeSpan.FromMilliseconds(1000),
                 socketWriteTimeout: TimeSpan.FromMilliseconds(1000));
 
-            subject.Open(OperationContext.NoTimeout);
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+            subject.Open(operationContext);
             subject.IsExpired.Should().BeFalse();
         }
 
@@ -709,7 +731,8 @@ namespace MongoDB.Driver.Core.Connections
                 socketReadTimeout: TimeSpan.FromMilliseconds(1000),
                 socketWriteTimeout: TimeSpan.FromMilliseconds(1000));
 
-            subject.Open(OperationContext.NoTimeout);
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+            subject.Open(operationContext);
             subject.IsExpired.Should().BeTrue();
         }
 
@@ -722,7 +745,6 @@ namespace MongoDB.Driver.Core.Connections
             streamMock.Setup(s => s.Close()).Callback(() => tcs.TrySetException(new ObjectDisposedException("stream")));
         }
 
-        // nested type
         private sealed class IgnoreWritesMemoryStream : MemoryStream
         {
             public IgnoreWritesMemoryStream(byte[] bytes) : base(bytes) { }

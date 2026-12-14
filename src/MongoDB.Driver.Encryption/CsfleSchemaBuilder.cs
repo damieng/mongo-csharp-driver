@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -81,6 +82,7 @@ namespace MongoDB.Driver.Encryption
     public class EncryptedCollectionBuilder<TDocument>
     {
         private readonly BsonDocument _schema = new("bsonType", "object");
+        //DOMAIN-API needs user-supplied domain: TDocument is a user type whose serializers may be registered on a non-default domain
         private readonly RenderArgs<TDocument> _args = new(BsonSerializer.LookupSerializer<TDocument>(), BsonSerializer.SerializerRegistry);
 
         internal EncryptedCollectionBuilder()
@@ -145,31 +147,17 @@ namespace MongoDB.Driver.Encryption
         /// Adds a nested pattern property to the schema.
         /// </summary>
         /// <typeparam name="TField">The type of the nested field.</typeparam>
-        /// <param name="path">The field.</param>
+        /// <param name="pattern">The regex pattern for the property.</param>
         /// <param name="configure">An action to configure the nested builder.</param>
         /// <returns>The current <see cref="EncryptedCollectionBuilder{TDocument}"/> instance.</returns>
         public EncryptedCollectionBuilder<TDocument> PatternProperty<TField>(
-            Expression<Func<TDocument, TField>> path,
-            Action<EncryptedCollectionBuilder<TField>> configure)
-            => PatternProperty(new ExpressionFieldDefinition<TDocument, TField>(path), configure);
-
-        /// <summary>
-        /// Adds a nested pattern property to the schema.
-        /// </summary>
-        /// <typeparam name="TField">The type of the nested field.</typeparam>
-        /// <param name="path">The field.</param>
-        /// <param name="configure">An action to configure the nested builder.</param>
-        /// <returns>The current <see cref="EncryptedCollectionBuilder{TDocument}"/> instance.</returns>
-        public EncryptedCollectionBuilder<TDocument> PatternProperty<TField>(
-            FieldDefinition<TDocument> path,
+            string pattern,
             Action<EncryptedCollectionBuilder<TField>> configure)
         {
             var nestedBuilder = new EncryptedCollectionBuilder<TField>();
             configure(nestedBuilder);
 
-            var fieldName = path.Render(_args).FieldName;
-
-            AddToPatternProperties(fieldName, nestedBuilder.Build());
+            AddToPatternProperties(pattern, nestedBuilder.Build());
             return this;
         }
 

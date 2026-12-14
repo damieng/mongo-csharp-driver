@@ -1,22 +1,22 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Text;
-using MongoDB.Bson;
 using MongoDB.Bson.IO;
 using MongoDB.Driver.Core.Misc;
 
@@ -27,7 +27,6 @@ namespace MongoDB.Driver
     /// </summary>
     public static class MongoDefaults
     {
-        // private static fields
         private static bool __assignIdOnInsert = true;
         private static string __authenticationMechanism = null;
         private static TimeSpan __connectTimeout = TimeSpan.FromSeconds(30);
@@ -44,13 +43,10 @@ namespace MongoDB.Driver
         private static TimeSpan __socketTimeout = TimeSpan.Zero; // use operating system default (presumably infinite)
         private static int __tcpReceiveBufferSize = 64 * 1024; // 64KiB (note: larger than 2MiB fails on Mac using Mono)
         private static int __tcpSendBufferSize = 64 * 1024; // 64KiB (TODO: what is the optimum value for the buffers?)
-        private static double __waitQueueMultiple = 5.0; // default wait queue multiple is 5.0
-        private static int __waitQueueSize = 0; // use multiple by default
         private static TimeSpan __waitQueueTimeout = TimeSpan.FromMinutes(2); // default wait queue timeout is 2 minutes
         private static UTF8Encoding __writeEncoding = Utf8Encodings.Strict;
         private static int __maxDocumentSize = 4 * 1024 * 1024; // 4 MiB. Original MongoDB max document size
 
-        // public static properties
         /// <summary>
         /// Gets or sets whether the driver should assign a value to empty Ids on Insert.
         /// </summary>
@@ -67,25 +63,6 @@ namespace MongoDB.Driver
         {
             get { return __authenticationMechanism; }
             set { __authenticationMechanism = value; }
-        }
-
-        /// <summary>
-        /// Gets the actual wait queue size (either WaitQueueSize or WaitQueueMultiple x MaxConnectionPoolSize).
-        /// </summary>
-        [Obsolete("This property will be removed in a later release.")]
-        public static int ComputedWaitQueueSize
-        {
-            get
-            {
-                if (__waitQueueMultiple == 0.0)
-                {
-                    return __waitQueueSize;
-                }
-                else
-                {
-                    return ConnectionStringConversions.GetComputedWaitQueueSize(__maxConnectionPoolSize, __waitQueueMultiple);
-                }
-            }
         }
 
         /// <summary>
@@ -228,34 +205,6 @@ namespace MongoDB.Driver
         {
             get { return __tcpSendBufferSize; }
             set { __tcpSendBufferSize = value; }
-        }
-
-        /// <summary>
-        /// Gets or sets the wait queue multiple (the actual wait queue size will be WaitQueueMultiple x MaxConnectionPoolSize, see also WaitQueueSize).
-        /// </summary>
-        [Obsolete("This property will be removed in a later release.")]
-        public static double WaitQueueMultiple
-        {
-            get { return __waitQueueMultiple; }
-            set
-            {
-                __waitQueueMultiple = value;
-                __waitQueueSize = 0;
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the wait queue size (see also WaitQueueMultiple).
-        /// </summary>
-        [Obsolete("This property will be removed in a later release.")]
-        public static int WaitQueueSize
-        {
-            get { return __waitQueueSize; }
-            set
-            {
-                __waitQueueMultiple = 0.0;
-                __waitQueueSize = value;
-            }
         }
 
         /// <summary>

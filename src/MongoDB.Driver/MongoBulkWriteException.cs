@@ -1,23 +1,22 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
-using System;
+#nullable disable
+
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.Serialization;
 using System.Text;
 using MongoDB.Driver.Core.Connections;
 using MongoDB.Driver.Core.Operations;
@@ -29,7 +28,6 @@ namespace MongoDB.Driver
     /// </summary>
     public abstract class MongoBulkWriteException : MongoServerException
     {
-        // private fields
         private readonly WriteConcernError _writeConcernError;
         private readonly IReadOnlyList<BulkWriteError> _writeErrors;
 
@@ -57,26 +55,6 @@ namespace MongoDB.Driver
         }
 
         /// <summary>
-        /// Initializes a new instance of the MongoQueryException class (this overload supports deserialization).
-        /// </summary>
-        /// <param name="info">The SerializationInfo.</param>
-        /// <param name="context">The StreamingContext.</param>
-        public MongoBulkWriteException(SerializationInfo info, StreamingContext context)
-            : base(info, context)
-        {
-            _writeConcernError = (WriteConcernError)info.GetValue("_writeConcernError", typeof(WriteConcernError));
-            _writeErrors = (IReadOnlyList<BulkWriteError>)info.GetValue("_writeErrors", typeof(IReadOnlyList<BulkWriteError>));
-            if (_writeConcernError != null)
-            {
-                foreach (var errorLabel in _writeConcernError.ErrorLabels)
-                {
-                    AddErrorLabel(errorLabel);
-                }
-            }
-        }
-
-        // properties
-        /// <summary>
         /// Gets the write concern error.
         /// </summary>
         public WriteConcernError WriteConcernError
@@ -92,20 +70,6 @@ namespace MongoDB.Driver
             get { return _writeErrors; }
         }
 
-        // methods
-        /// <summary>
-        /// Gets the object data.
-        /// </summary>
-        /// <param name="info">The information.</param>
-        /// <param name="context">The context.</param>
-        public override void GetObjectData(SerializationInfo info, StreamingContext context)
-        {
-            base.GetObjectData(info, context);
-            info.AddValue("_writeConcernError", _writeConcernError);
-            info.AddValue("_writeErrors", _writeErrors);
-        }
-
-        // private static methods
         private static string FormatMessage(IEnumerable<BulkWriteError> writeErrors, WriteConcernError writeConcernError)
         {
             var sb = new StringBuilder("A bulk write operation resulted in one or more errors.");
@@ -134,11 +98,9 @@ namespace MongoDB.Driver
     /// <typeparam name="TDocument">The type of the document.</typeparam>
     public sealed class MongoBulkWriteException<TDocument> : MongoBulkWriteException
     {
-        // private fields
         private readonly BulkWriteResult<TDocument> _result;
         private readonly IReadOnlyList<WriteModel<TDocument>> _unprocessedRequests;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="MongoBulkWriteException" /> class.
         /// </summary>
@@ -161,22 +123,6 @@ namespace MongoDB.Driver
         }
 
         /// <summary>
-        /// Initializes a new instance of the MongoQueryException class (this overload supports deserialization).
-        /// </summary>
-        /// <param name="info">The SerializationInfo.</param>
-        /// <param name="context">The StreamingContext.</param>
-        public MongoBulkWriteException(SerializationInfo info, StreamingContext context)
-            : base(info, context)
-        {
-            if (typeof(TDocument).IsSerializable)
-            {
-                _result = (BulkWriteResult<TDocument>)info.GetValue("_result", typeof(BulkWriteResult<TDocument>));
-                _unprocessedRequests = (IReadOnlyList<WriteModel<TDocument>>)info.GetValue("_unprocessedRequests", typeof(IReadOnlyList<WriteModel<TDocument>>));
-            }
-        }
-
-        // public properties
-        /// <summary>
         /// Gets the result of the bulk write operation.
         /// </summary>
         public BulkWriteResult<TDocument> Result
@@ -192,23 +138,6 @@ namespace MongoDB.Driver
             get { return _unprocessedRequests; }
         }
 
-        // methods
-        /// <summary>
-        /// Gets the object data.
-        /// </summary>
-        /// <param name="info">The information.</param>
-        /// <param name="context">The context.</param>
-        public override void GetObjectData(SerializationInfo info, StreamingContext context)
-        {
-            base.GetObjectData(info, context);
-            if (typeof(TDocument).IsSerializable)
-            {
-                info.AddValue("_result", _result);
-                info.AddValue("_unprocessedRequests", _unprocessedRequests);
-            }
-        }
-
-        // internal static methods
         internal static MongoBulkWriteException<TDocument> FromCore(MongoBulkWriteOperationException ex)
         {
             return new MongoBulkWriteException<TDocument>(

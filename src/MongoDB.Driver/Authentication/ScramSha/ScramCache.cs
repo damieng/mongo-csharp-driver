@@ -1,18 +1,19 @@
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 #nullable disable
-/* Copyright 2010–present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
 
 using System.Linq;
 using System.Security;
@@ -63,9 +64,9 @@ namespace MongoDB.Driver.Authentication.ScramSha
 
     internal class ScramCacheKey
     {
-        private int _iterationCount;
-        private SecureString _password;
-        private byte[] _salt;
+        private readonly int _iterationCount;
+        private readonly SecureString _password;
+        private readonly byte[] _salt;
 
         internal ScramCacheKey(SecureString password, byte[] salt, int iterationCount)
         {
@@ -103,7 +104,6 @@ namespace MongoDB.Driver.Authentication.ScramSha
                 .GetHashCode();
         }
 
-        // private methods
         private bool Equals(SecureString x, SecureString y)
         {
             if (object.ReferenceEquals(x, y))
@@ -147,8 +147,8 @@ namespace MongoDB.Driver.Authentication.ScramSha
 
     internal class ScramCacheEntry
     {
-        private byte[] _clientKey;
-        private byte[] _serverKey;
+        private readonly byte[] _clientKey;
+        private readonly byte[] _serverKey;
 
         public ScramCacheEntry(byte[] clientKey, byte[] serverKey)
         {

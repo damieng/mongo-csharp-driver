@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,18 +13,22 @@
  * limitations under the License.
  */
 
+#nullable disable
+
 using System.Linq.Expressions;
+using MongoDB.Bson.Serialization;
 
 namespace MongoDB.Driver.Linq.Linq3Implementation.SerializerFinders;
 
 internal static class SerializerFinder
 {
     public static void FindSerializers(
+        IBsonSerializationDomain serializationDomain,
         Expression expression,
         ExpressionTranslationOptions translationOptions,
         SerializerMap nodeSerializers)
     {
-        var visitor = new SerializerFinderVisitor(translationOptions, nodeSerializers);
+        var visitor = new SerializerFinderVisitor(serializationDomain, translationOptions, nodeSerializers);
 
         do
         {

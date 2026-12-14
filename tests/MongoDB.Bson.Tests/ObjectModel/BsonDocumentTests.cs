@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections;
@@ -225,27 +225,6 @@ namespace MongoDB.Bson.Tests
 
             documentB.AllowDuplicateNames.Should().BeTrue();
             documentB.Elements.ShouldAllBeEquivalentTo(documentA.Elements);
-        }
-
-        [Fact]
-        public void TestConstructorElementsParams()
-        {
-            var element1 = new BsonElement("x", 1);
-            var element2 = new BsonElement("y", 2);
-#pragma warning disable 618
-            var document = new BsonDocument(element1, element2);
-#pragma warning restore
-            Assert.False(document.AllowDuplicateNames);
-            Assert.Equal(2, document.ElementCount);
-            Assert.Equal(2, document.ElementCount);
-            Assert.Equal(1, document["x"].AsInt32);
-            Assert.Equal(2, document["y"].AsInt32);
-            Assert.Equal(true, document.Contains("x"));
-            Assert.Equal(true, document.Contains("y"));
-            Assert.Equal(true, document.ContainsValue(1));
-            Assert.Equal(true, document.ContainsValue(2));
-            Assert.Same(element1.Value, document.GetElement("x").Value);
-            Assert.Same(element2.Value, document.GetElement("y").Value);
         }
 
         [Fact]
@@ -1082,7 +1061,7 @@ namespace MongoDB.Bson.Tests
                 { "MinKey", BsonMinKey.Value },
                 { "Null", BsonNull.Value },
                 { "RegularExpression", new BsonRegularExpression("abc") },
-                { "Symbol", BsonSymbolTable.Lookup("name") },
+                { "Symbol", new BsonSymbol("name") },
                 { "Timestamp", new BsonTimestamp(123L) },
                 { "Undefined", BsonUndefined.Value },
             };
@@ -1260,7 +1239,7 @@ namespace MongoDB.Bson.Tests
                 { "MinKey", BsonMinKey.Value },
                 { "Null", BsonNull.Value },
                 { "RegularExpression", new BsonRegularExpression("abc") },
-                { "Symbol", BsonSymbolTable.Lookup("name") },
+                { "Symbol", new BsonSymbol("name") },
                 { "Timestamp", new BsonTimestamp(123L) },
                 { "Undefined", BsonUndefined.Value },
             };

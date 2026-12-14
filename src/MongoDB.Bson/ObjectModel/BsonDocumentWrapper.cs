@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections;
@@ -34,11 +34,9 @@ namespace MongoDB.Bson
     /// </summary>
     public class BsonDocumentWrapper : MaterializedOnDemandBsonDocument
     {
-        // private fields
         private readonly object _wrapped;
         private readonly IBsonSerializer _serializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="BsonDocumentWrapper"/> class.
         /// </summary>
@@ -64,7 +62,6 @@ namespace MongoDB.Bson
             _serializer = serializer;
         }
 
-        // public properties
         /// <summary>
         /// Gets the serializer.
         /// </summary>
@@ -84,7 +81,6 @@ namespace MongoDB.Bson
             get { return _wrapped; }
         }
 
-        // public static methods
         /// <summary>
         /// Creates a new instance of the BsonDocumentWrapper class.
         /// </summary>
@@ -104,7 +100,12 @@ namespace MongoDB.Bson
         /// <returns>A BsonDocumentWrapper.</returns>
         public static BsonDocumentWrapper Create(Type nominalType, object value)
         {
-            var serializer = BsonSerializer.LookupSerializer(nominalType);
+            return Create(BsonSerializationDomain.Default, nominalType, value);
+        }
+
+        internal static BsonDocumentWrapper Create(IBsonSerializationDomain serializationDomain, Type nominalType, object value)
+        {
+            var serializer = serializationDomain.LookupSerializer(nominalType);
             return new BsonDocumentWrapper(value, serializer);
         }
 
@@ -116,12 +117,21 @@ namespace MongoDB.Bson
         /// <returns>A list of BsonDocumentWrappers.</returns>
         public static IEnumerable<BsonDocumentWrapper> CreateMultiple<TNominalType>(IEnumerable<TNominalType> values)
         {
+            return CreateMultiple(BsonSerializationDomain.Default, values);
+        }
+
+        internal static IEnumerable<BsonDocumentWrapper> CreateMultiple<TNominalType>(IBsonSerializationDomain serializationDomain, IEnumerable<TNominalType> values)
+        {
+            if (serializationDomain == null)
+            {
+                throw new ArgumentNullException("serializationDomain");
+            }
             if (values == null)
             {
                 throw new ArgumentNullException("values");
             }
 
-            var serializer = BsonSerializer.LookupSerializer(typeof(TNominalType));
+            var serializer = serializationDomain.LookupSerializer(typeof(TNominalType));
             return values.Select(v => new BsonDocumentWrapper(v!, serializer));
         }
 
@@ -133,6 +143,11 @@ namespace MongoDB.Bson
         /// <returns>A list of BsonDocumentWrappers.</returns>
         public static IEnumerable<BsonDocumentWrapper> CreateMultiple(Type nominalType, IEnumerable values)
         {
+            return CreateMultiple(BsonSerializationDomain.Default, nominalType, values);
+        }
+
+        internal static IEnumerable<BsonDocumentWrapper> CreateMultiple(IBsonSerializationDomain serializationDomain, Type nominalType, IEnumerable values)
+        {
             if (nominalType == null)
             {
                 throw new ArgumentNullException("nominalType");
@@ -142,11 +157,10 @@ namespace MongoDB.Bson
                 throw new ArgumentNullException("values");
             }
 
-            var serializer = BsonSerializer.LookupSerializer(nominalType);
+            var serializer = serializationDomain.LookupSerializer(nominalType);
             return values.Cast<object>().Select(v => new BsonDocumentWrapper(v, serializer));
         }
 
-        // public methods
         /// <summary>
         /// Creates a shallow clone of the document (see also DeepClone).
         /// </summary>
@@ -167,7 +181,6 @@ namespace MongoDB.Bson
             }
         }
 
-        // protected methods
         /// <summary>
         /// Materializes the BsonDocument.
         /// </summary>

@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections;
@@ -29,9 +29,8 @@ namespace MongoDB.Bson
     /// </summary>
     public static class BsonTypeMapper
     {
-        // private static fields
         // table of from mappings used by MapToBsonValue
-        private static Dictionary<Type, Conversion> __fromMappings = new Dictionary<Type, Conversion>
+        private static readonly Dictionary<Type, Conversion> __fromMappings = new Dictionary<Type, Conversion>
         {
             { typeof(bool), Conversion.BoolToBsonBoolean },
             { typeof(byte), Conversion.ByteToBsonInt32 },
@@ -55,7 +54,7 @@ namespace MongoDB.Bson
         };
 
         // table of from/to mappings used by MapToBsonValue
-        private static Dictionary<Mapping, Conversion> __fromToMappings = new Dictionary<Mapping, Conversion>()
+        private static readonly Dictionary<Mapping, Conversion> __fromToMappings = new Dictionary<Mapping, Conversion>()
         {
             { Mapping.FromTo(typeof(bool), BsonType.Boolean), Conversion.BoolToBsonBoolean },
             { Mapping.FromTo(typeof(BsonArray), BsonType.Array), Conversion.None },
@@ -159,9 +158,8 @@ namespace MongoDB.Bson
             { Mapping.FromTo(typeof(ulong), BsonType.Timestamp), Conversion.UInt64ToBsonTimestamp }
         };
 
-        private static Dictionary<Type, ICustomBsonTypeMapper> __customTypeMappers = new Dictionary<Type, ICustomBsonTypeMapper>();
+        private static readonly Dictionary<Type, ICustomBsonTypeMapper> __customTypeMappers = new Dictionary<Type, ICustomBsonTypeMapper>();
 
-        // public static methods
         /// <summary>
         /// Maps an object to an instance of the closest BsonValue class.
         /// </summary>
@@ -522,7 +520,6 @@ namespace MongoDB.Bson
             return false;
         }
 
-        // private static methods
         private static BsonValue Convert(object value, Conversion conversion)
         {
             // note: the ToBoolean conversions use the JavaScript definition of truthiness
@@ -596,7 +593,7 @@ namespace MongoDB.Bson
                 case Conversion.StringToBsonObjectId: return new BsonObjectId(ObjectId.Parse((string)value));
                 case Conversion.StringToBsonRegularExpression: return new BsonRegularExpression((string)value);
                 case Conversion.StringToBsonString: return (BsonString)(string)value;
-                case Conversion.StringToBsonSymbol: return BsonSymbolTable.Lookup((string)value);
+                case Conversion.StringToBsonSymbol: return new BsonSymbol((string)value);
                 case Conversion.StringToBsonTimestamp: return new BsonTimestamp(JsonConvert.ToInt64((string)value));
                 case Conversion.UInt16ToBsonBoolean: return (BsonValue)((ushort)value != 0);
                 case Conversion.UInt16ToBsonDecimal128: return (BsonDecimal128)(Decimal128)(ushort)value;
@@ -618,7 +615,6 @@ namespace MongoDB.Bson
             throw new BsonInternalException("Unexpected Conversion.");
         }
 
-        // private nested types
         private enum Conversion
         {
             None,
@@ -706,8 +702,8 @@ namespace MongoDB.Bson
 
         private struct Mapping
         {
-            private Type _netType;
-            private BsonType _bsonType;
+            private readonly Type _netType;
+            private readonly BsonType _bsonType;
 
             public Mapping(Type netType, BsonType bsonType)
             {

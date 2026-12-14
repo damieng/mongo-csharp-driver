@@ -1,12 +1,10 @@
-#nullable disable
-/*
- * Copyright 2019–present MongoDB, Inc.
+/* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *   http://www.apache.org/licenses/LICENSE-2.0
+ * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 using System;
 using System.Runtime.InteropServices;
@@ -106,17 +106,17 @@ namespace MongoDB.Driver.Encryption
         /// <param name="buffer">The response.</param>
         public void Feed(byte[] buffer)
         {
-                unsafe
+            unsafe
+            {
+                fixed (byte* p = buffer)
                 {
-                    fixed (byte* p = buffer)
+                    IntPtr ptr = (IntPtr)p;
+                    using (PinnedBinary pinned = new PinnedBinary(ptr, (uint)buffer.Length))
                     {
-                        IntPtr ptr = (IntPtr)p;
-                        using (PinnedBinary pinned = new PinnedBinary(ptr, (uint)buffer.Length))
-                        {
-                            Check(Library.mongocrypt_kms_ctx_feed(_id, pinned.Handle));
-                        }
+                        Check(Library.mongocrypt_kms_ctx_feed(_id, pinned.Handle));
                     }
                 }
+            }
         }
 
         void IStatus.Check(Status status)

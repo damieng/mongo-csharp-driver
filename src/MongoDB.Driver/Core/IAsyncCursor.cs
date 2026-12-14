@@ -1,18 +1,19 @@
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 #nullable disable
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
 
 using System;
 using System.Collections.Generic;
@@ -29,7 +30,7 @@ namespace MongoDB.Driver
     /// Represents an asynchronous cursor.
     /// </summary>
     /// <typeparam name="TDocument">The type of the document.</typeparam>
-    public interface IAsyncCursor<out TDocument> : IDisposable
+    public interface IAsyncCursor<out TDocument> : IDisposable, IAsyncDisposable
     {
         /// <summary>
         /// Gets the current batch of documents.
@@ -102,6 +103,8 @@ namespace MongoDB.Driver
         /// <returns>True if the cursor contains any documents.</returns>
         public static bool Any<TDocument>(this IAsyncCursor<TDocument> cursor, CancellationToken cancellationToken = default(CancellationToken))
         {
+            Ensure.IsNotNull(cursor, nameof(cursor));
+
             using (cursor)
             {
                 var batch = GetFirstBatch(cursor, cancellationToken);
@@ -118,7 +121,9 @@ namespace MongoDB.Driver
         /// <returns>A Task whose result is true if the cursor contains any documents.</returns>
         public static async Task<bool> AnyAsync<TDocument>(this IAsyncCursor<TDocument> cursor, CancellationToken cancellationToken = default(CancellationToken))
         {
-            using (cursor)
+            Ensure.IsNotNull(cursor, nameof(cursor));
+
+            await using (cursor.ConfigureAwait(false))
             {
                 var batch = await GetFirstBatchAsync(cursor, cancellationToken).ConfigureAwait(false);
                 return batch.Any();
@@ -134,6 +139,8 @@ namespace MongoDB.Driver
         /// <returns>The first document.</returns>
         public static TDocument First<TDocument>(this IAsyncCursor<TDocument> cursor, CancellationToken cancellationToken = default(CancellationToken))
         {
+            Ensure.IsNotNull(cursor, nameof(cursor));
+
             using (cursor)
             {
                 var batch = GetFirstBatch(cursor, cancellationToken);
@@ -150,7 +157,9 @@ namespace MongoDB.Driver
         /// <returns>A Task whose result is the first document.</returns>
         public static async Task<TDocument> FirstAsync<TDocument>(this IAsyncCursor<TDocument> cursor, CancellationToken cancellationToken = default(CancellationToken))
         {
-            using (cursor)
+            Ensure.IsNotNull(cursor, nameof(cursor));
+
+            await using (cursor.ConfigureAwait(false))
             {
                 var batch = await GetFirstBatchAsync(cursor, cancellationToken).ConfigureAwait(false);
                 return batch.First();
@@ -166,6 +175,8 @@ namespace MongoDB.Driver
         /// <returns>The first document of the cursor, or a default value if the cursor contains no documents.</returns>
         public static TDocument FirstOrDefault<TDocument>(this IAsyncCursor<TDocument> cursor, CancellationToken cancellationToken = default(CancellationToken))
         {
+            Ensure.IsNotNull(cursor, nameof(cursor));
+
             using (cursor)
             {
                 var batch = GetFirstBatch(cursor, cancellationToken);
@@ -182,7 +193,9 @@ namespace MongoDB.Driver
         /// <returns>A task whose result is the first document of the cursor, or a default value if the cursor contains no documents.</returns>
         public static async Task<TDocument> FirstOrDefaultAsync<TDocument>(this IAsyncCursor<TDocument> cursor, CancellationToken cancellationToken = default(CancellationToken))
         {
-            using (cursor)
+            Ensure.IsNotNull(cursor, nameof(cursor));
+
+            await using (cursor.ConfigureAwait(false))
             {
                 var batch = await GetFirstBatchAsync(cursor, cancellationToken).ConfigureAwait(false);
                 return batch.FirstOrDefault();
@@ -199,7 +212,7 @@ namespace MongoDB.Driver
         /// <returns>A Task that completes when all the documents have been processed.</returns>
         public static Task ForEachAsync<TDocument>(this IAsyncCursor<TDocument> source, Func<TDocument, Task> processor, CancellationToken cancellationToken = default(CancellationToken))
         {
-            return ForEachAsync(source, (doc, _) => processor(doc), cancellationToken);
+            return ForEachAsync(source, processor == null ? null : (doc, _) => processor(doc), cancellationToken);
         }
 
         /// <summary>
@@ -213,12 +226,14 @@ namespace MongoDB.Driver
         public static async Task ForEachAsync<TDocument>(this IAsyncCursor<TDocument> source, Func<TDocument, int, Task> processor, CancellationToken cancellationToken = default(CancellationToken))
         {
             Ensure.IsNotNull(source, nameof(source));
-            Ensure.IsNotNull(processor, nameof(processor));
 
             // yes, we are taking ownership... assumption being that they've
             // exhausted the thing and don't need it anymore.
-            using (source)
+            await using (source.ConfigureAwait(false))
             {
+                // validated inside the await using so that the cursor we took ownership of is disposed even for an invalid processor
+                Ensure.IsNotNull(processor, nameof(processor));
+
                 var index = 0;
                 while (await source.MoveNextAsync(cancellationToken).ConfigureAwait(false))
                 {
@@ -246,7 +261,7 @@ namespace MongoDB.Driver
         /// <returns>A Task that completes when all the documents have been processed.</returns>
         public static Task ForEachAsync<TDocument>(this IAsyncCursor<TDocument> source, Action<TDocument> processor, CancellationToken cancellationToken = default(CancellationToken))
         {
-            return ForEachAsync(source, (doc, _) => processor(doc), cancellationToken);
+            return ForEachAsync(source, processor == null ? null : (doc, _) => processor(doc), cancellationToken);
         }
 
         /// <summary>
@@ -265,12 +280,13 @@ namespace MongoDB.Driver
         public static async Task ForEachAsync<TDocument>(this IAsyncCursor<TDocument> source, Action<TDocument, int> processor, CancellationToken cancellationToken = default(CancellationToken))
         {
             Ensure.IsNotNull(source, nameof(source));
-            Ensure.IsNotNull(processor, nameof(processor));
 
             // yes, we are taking ownership... assumption being that they've
             // exhausted the thing and don't need it anymore.
-            using (source)
+            await using (source.ConfigureAwait(false))
             {
+                Ensure.IsNotNull(processor, nameof(processor));
+
                 var index = 0;
                 while (await source.MoveNextAsync(cancellationToken).ConfigureAwait(false))
                 {
@@ -292,6 +308,8 @@ namespace MongoDB.Driver
         /// <returns>The only document of a cursor.</returns>
         public static TDocument Single<TDocument>(this IAsyncCursor<TDocument> cursor, CancellationToken cancellationToken = default(CancellationToken))
         {
+            Ensure.IsNotNull(cursor, nameof(cursor));
+
             using (cursor)
             {
                 var batch = GetFirstBatch(cursor, cancellationToken);
@@ -308,7 +326,9 @@ namespace MongoDB.Driver
         /// <returns>A Task whose result is the only document of a cursor.</returns>
         public static async Task<TDocument> SingleAsync<TDocument>(this IAsyncCursor<TDocument> cursor, CancellationToken cancellationToken = default(CancellationToken))
         {
-            using (cursor)
+            Ensure.IsNotNull(cursor, nameof(cursor));
+
+            await using (cursor.ConfigureAwait(false))
             {
                 var batch = await GetFirstBatchAsync(cursor, cancellationToken).ConfigureAwait(false);
                 return batch.Single();
@@ -325,6 +345,8 @@ namespace MongoDB.Driver
         /// <returns>The only document of a cursor, or a default value if the cursor contains no documents.</returns>
         public static TDocument SingleOrDefault<TDocument>(this IAsyncCursor<TDocument> cursor, CancellationToken cancellationToken = default(CancellationToken))
         {
+            Ensure.IsNotNull(cursor, nameof(cursor));
+
             using (cursor)
             {
                 var batch = GetFirstBatch(cursor, cancellationToken);
@@ -342,7 +364,9 @@ namespace MongoDB.Driver
         /// <returns>A Task whose result is the only document of a cursor, or a default value if the cursor contains no documents.</returns>
         public static async Task<TDocument> SingleOrDefaultAsync<TDocument>(this IAsyncCursor<TDocument> cursor, CancellationToken cancellationToken = default(CancellationToken))
         {
-            using (cursor)
+            Ensure.IsNotNull(cursor, nameof(cursor));
+
+            await using (cursor.ConfigureAwait(false))
             {
                 var batch = await GetFirstBatchAsync(cursor, cancellationToken).ConfigureAwait(false);
                 return batch.SingleOrDefault();
@@ -413,7 +437,7 @@ namespace MongoDB.Driver
 
             // yes, we are taking ownership... assumption being that they've
             // exhausted the thing and don't need it anymore.
-            using (source)
+            await using (source.ConfigureAwait(false))
             {
                 while (await source.MoveNextAsync(cancellationToken).ConfigureAwait(false))
                 {
@@ -424,7 +448,6 @@ namespace MongoDB.Driver
             return list;
         }
 
-        // private methods
         private static IEnumerable<TDocument> GetFirstBatch<TDocument>(IAsyncCursor<TDocument> cursor, CancellationToken cancellationToken)
         {
             if (cursor.MoveNext(cancellationToken))

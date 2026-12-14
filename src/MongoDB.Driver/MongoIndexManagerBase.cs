@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -30,7 +31,6 @@ namespace MongoDB.Driver
     /// <typeparam name="TDocument">The type of the document.</typeparam>
     public abstract class MongoIndexManagerBase<TDocument> : IMongoIndexManager<TDocument>
     {
-        // public properties
         /// <inheritdoc />
         public abstract CollectionNamespace CollectionNamespace { get; }
 
@@ -40,16 +40,6 @@ namespace MongoDB.Driver
         /// <inheritdoc />
         public abstract MongoCollectionSettings Settings { get; }
 
-        // public methods
-        /// <inheritdoc />
-        [Obsolete("Use CreateOne with a CreateIndexModel instead.")]
-        public virtual string CreateOne(IndexKeysDefinition<TDocument> keys, CreateIndexOptions options = null, CancellationToken cancellationToken = default(CancellationToken))
-        {
-            var model = new CreateIndexModel<TDocument>(keys, options);
-            var result = CreateMany(new[] { model }, cancellationToken);
-            return result.Single();
-        }
-
         /// <inheritdoc />
         public virtual string CreateOne(
             CreateIndexModel<TDocument> model,
@@ -58,15 +48,6 @@ namespace MongoDB.Driver
         {
             var createManyIndexOptions = ToCreateManyIndexesOptions(options);
             var result = CreateMany(new[] { model }, createManyIndexOptions, cancellationToken);
-            return result.Single();
-        }
-
-        /// <inheritdoc />
-        [Obsolete("Use CreateOne with a CreateIndexModel instead.")]
-        public virtual string CreateOne(IClientSessionHandle session, IndexKeysDefinition<TDocument> keys, CreateIndexOptions options = null, CancellationToken cancellationToken = default(CancellationToken))
-        {
-            var model = new CreateIndexModel<TDocument>(keys, options);
-            var result = CreateMany(session, new[] { model }, cancellationToken);
             return result.Single();
         }
 
@@ -83,15 +64,6 @@ namespace MongoDB.Driver
         }
 
         /// <inheritdoc />
-        [Obsolete("Use CreateOneAsync with a CreateIndexModel instead.")]
-        public virtual async Task<string> CreateOneAsync(IndexKeysDefinition<TDocument> keys, CreateIndexOptions options = null, CancellationToken cancellationToken = default(CancellationToken))
-        {
-            var model = new CreateIndexModel<TDocument>(keys, options);
-            var result = await CreateManyAsync(new[] { model }, cancellationToken).ConfigureAwait(false);
-            return result.Single();
-        }
-
-        /// <inheritdoc />
         public virtual async Task<string> CreateOneAsync(
             CreateIndexModel<TDocument> model,
             CreateOneIndexOptions options = null,
@@ -99,15 +71,6 @@ namespace MongoDB.Driver
         {
             var createManyIndexOptions = ToCreateManyIndexesOptions(options);
             var result = await CreateManyAsync(new[] { model }, createManyIndexOptions, cancellationToken).ConfigureAwait(false);
-            return result.Single();
-        }
-
-        /// <inheritdoc />
-        [Obsolete("Use CreateOneAsync with a CreateIndexModel instead.")]
-        public virtual async Task<string> CreateOneAsync(IClientSessionHandle session, IndexKeysDefinition<TDocument> keys, CreateIndexOptions options = null, CancellationToken cancellationToken = default(CancellationToken))
-        {
-            var model = new CreateIndexModel<TDocument>(keys, options);
-            var result = await CreateManyAsync(session, new[] { model }, cancellationToken).ConfigureAwait(false);
             return result.Single();
         }
 

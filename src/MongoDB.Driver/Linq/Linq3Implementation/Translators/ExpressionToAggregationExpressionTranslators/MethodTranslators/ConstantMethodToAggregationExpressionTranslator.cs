@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 using System.Linq.Expressions;
 using MongoDB.Bson;
@@ -41,7 +42,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToAggreg
                 {
                     var representationExpression = arguments[1];
                     var representation = representationExpression.GetConstantValue<BsonType>(expression);
-                    var registeredSerializer = BsonSerializer.LookupSerializer(valueExpression.Type);
+                    var registeredSerializer = context.SerializationDomain.LookupSerializer(valueExpression.Type);
                     if (registeredSerializer is IRepresentationConfigurable representationConfigurableSerializer)
                     {
                         serializer = representationConfigurableSerializer.WithRepresentation(representation);

@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections;
@@ -40,14 +40,12 @@ namespace MongoDB.Bson.Serialization
         }
         #endregion
 
-        // private fields
         // note: while _elementName could have been modeled with an _elementPath of length 1, treating this is a special case avoids some allocations
         private readonly string? _elementName;
         private readonly IReadOnlyList<string>? _elementPath;
         private readonly IBsonSerializer _serializer;
         private readonly Type _nominalType;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the BsonSerializationInfo class.
         /// </summary>
@@ -68,7 +66,6 @@ namespace MongoDB.Bson.Serialization
             _nominalType = nominalType;
         }
 
-        // public properties
         /// <summary>
         /// Gets the element name.
         /// </summary>

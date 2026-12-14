@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -34,7 +34,7 @@ namespace MongoDB.Bson.Tests.Serialization
 #pragma warning disable 649 // never assigned to
         private class A
         {
-            private int fieldNotMapped;
+            private readonly int fieldNotMapped;
             public readonly int FieldNotMapped2;
             public int FieldMapped;
             [BsonElement("FieldMappedByAttribute")]
@@ -104,7 +104,7 @@ namespace MongoDB.Bson.Tests.Serialization
 #pragma warning disable 169 // never used
         private class C
         {
-            private string f;
+            private readonly string f;
             private string p { get; set; }
         }
 #pragma warning restore
@@ -357,7 +357,7 @@ namespace MongoDB.Bson.Tests.Serialization
 
             public bool ShouldSerializeAsOfUtc()
             {
-                return this.AsOfUtc != DateTime.MinValue;
+                return AsOfUtc != DateTime.MinValue;
             }
         }
 
@@ -729,7 +729,7 @@ namespace MongoDB.Bson.Tests.Serialization
             public int X { get; set; }
             public int Y { get; set; }
             [BsonExtraElements]
-            BsonDocument ExtraElements { get; set; }
+            private BsonDocument ExtraElements { get; set; }
         }
 
         private class D : C

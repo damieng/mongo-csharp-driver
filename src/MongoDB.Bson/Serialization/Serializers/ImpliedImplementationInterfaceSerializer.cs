@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Reflection;
@@ -41,18 +41,18 @@ namespace MongoDB.Bson.Serialization.Serializers
         IBsonDictionarySerializer,
         IBsonDocumentSerializer,
         IChildSerializerConfigurable,
-        IImpliedImplementationInterfaceSerializer
+        IImpliedImplementationInterfaceSerializer,
+        IHasSerializationDomain
             where TImplementation : class, TInterface
     {
-        // private fields
         private readonly Lazy<IBsonSerializer<TImplementation>> _lazyImplementationSerializer;
+        private readonly IBsonSerializationDomain _serializationDomain;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ImpliedImplementationInterfaceSerializer{TInterface, TImplementation}"/> class.
         /// </summary>
         public ImpliedImplementationInterfaceSerializer()
-            : this(BsonSerializer.SerializerRegistry)
+            : this(BsonSerializationDomain.Default)
         {
         }
 
@@ -61,7 +61,12 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         /// <param name="implementationSerializer">The implementation serializer.</param>
         public ImpliedImplementationInterfaceSerializer(IBsonSerializer<TImplementation> implementationSerializer)
-            : this(new Lazy<IBsonSerializer<TImplementation>>(() => implementationSerializer))
+            : this(BsonSerializationDomain.Default, new Lazy<IBsonSerializer<TImplementation>>(() => implementationSerializer))
+        {
+        }
+
+        internal ImpliedImplementationInterfaceSerializer(IBsonSerializationDomain serializationDomain, IBsonSerializer<TImplementation> implementationSerializer)
+            : this(serializationDomain, new Lazy<IBsonSerializer<TImplementation>>(() => implementationSerializer))
         {
             if (implementationSerializer == null)
             {
@@ -74,15 +79,26 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         /// <param name="serializerRegistry">The serializer registry.</param>
         public ImpliedImplementationInterfaceSerializer(IBsonSerializerRegistry serializerRegistry)
-            : this(new Lazy<IBsonSerializer<TImplementation>>(() => serializerRegistry.GetSerializer<TImplementation>()))
+            : this(
+                (serializerRegistry as IHasSerializationDomain)?.SerializationDomain ?? BsonSerializationDomain.Default,
+                new Lazy<IBsonSerializer<TImplementation>>(() => serializerRegistry.GetSerializer<TImplementation>()))
         {
             if (serializerRegistry == null)
             {
-                throw new ArgumentNullException("serializerRegistry");
+                throw new ArgumentNullException(nameof(serializerRegistry));
             }
         }
 
-        private ImpliedImplementationInterfaceSerializer(Lazy<IBsonSerializer<TImplementation>> lazyImplementationSerializer)
+        internal ImpliedImplementationInterfaceSerializer(IBsonSerializationDomain serializationDomain)
+            : this(serializationDomain, new Lazy<IBsonSerializer<TImplementation>>(() => serializationDomain.LookupSerializer<TImplementation>()))
+        {
+            if (serializationDomain == null)
+            {
+                throw new ArgumentNullException("serializationDomain");
+            }
+        }
+
+        private ImpliedImplementationInterfaceSerializer(IBsonSerializationDomain serializationDomain, Lazy<IBsonSerializer<TImplementation>> lazyImplementationSerializer)
         {
             var interfaceTypeInfo = typeof(TInterface).GetTypeInfo();
             if (!interfaceTypeInfo.IsInterface)
@@ -91,10 +107,10 @@ namespace MongoDB.Bson.Serialization.Serializers
                 throw new ArgumentException(message, "<TInterface>");
             }
 
+            _serializationDomain = serializationDomain;
             _lazyImplementationSerializer = lazyImplementationSerializer;
         }
 
-        // public properties
         /// <summary>
         /// Gets the dictionary representation.
         /// </summary>
@@ -156,6 +172,8 @@ namespace MongoDB.Bson.Serialization.Serializers
 
         IBsonSerializer IImpliedImplementationInterfaceSerializer.ImplementationSerializer => ImplementationSerializer;
 
+        IBsonSerializationDomain IHasSerializationDomain.SerializationDomain => _serializationDomain;
+
         /// <summary>
         /// Gets the value serializer.
         /// </summary>
@@ -180,7 +198,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             }
         }
 
-        // public methods
         /// <summary>
         /// Deserializes a value.
         /// </summary>
@@ -279,7 +296,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 }
                 else
                 {
-                    var serializer = BsonSerializer.LookupSerializer(actualType);
+                    var serializer = _serializationDomain.LookupSerializer(actualType);
                     serializer.Serialize(context, value);
                 }
             }
@@ -300,11 +317,10 @@ namespace MongoDB.Bson.Serialization.Serializers
             }
             else
             {
-                return new ImpliedImplementationInterfaceSerializer<TInterface, TImplementation>(implementationSerializer);
+                return new ImpliedImplementationInterfaceSerializer<TInterface, TImplementation>(_serializationDomain, implementationSerializer);
             }
         }
 
-        // explicit interface implementations
         IBsonSerializer IChildSerializerConfigurable.ChildSerializer
         {
             get { return ImplementationSerializer; }

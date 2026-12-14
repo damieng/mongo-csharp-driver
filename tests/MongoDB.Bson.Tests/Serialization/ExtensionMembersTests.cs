@@ -1,4 +1,4 @@
-﻿/* Copyright 2010-present MongoDB Inc.
+/* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -12,8 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
-#if CSHARP_14
 
 using FluentAssertions;
 using Xunit;
@@ -40,7 +38,7 @@ public class MyPoco
 
 public static class MyPocoExtensions
 {
-// Until resolution of https://github.com/dotnet/sdk/issues/51681
+    // Until resolution of https://github.com/dotnet/sdk/issues/51681
 #pragma warning disable CA1034
     extension(MyPoco myPoco)
 #pragma warning restore CA1034
@@ -53,5 +51,3 @@ public static class MyPocoExtensions
         }
     }
 }
-
-#endif

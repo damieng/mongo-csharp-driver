@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Linq;
@@ -86,17 +87,6 @@ namespace MongoDB.Driver
         private readonly IBsonSerializer<TField> _fieldSerializer;
         private readonly IBsonSerializer _underlyingSerializer;
         private readonly IBsonSerializer<TField> _valueSerializer;
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="RenderedFieldDefinition{TField}" /> class.
-        /// </summary>
-        /// <param name="fieldName">The field name.</param>
-        /// <param name="fieldSerializer">The field serializer.</param>
-        [Obsolete("Use the constructor that takes 4 arguments instead.")]
-        public RenderedFieldDefinition(string fieldName, IBsonSerializer<TField> fieldSerializer)
-            : this(fieldName, fieldSerializer, fieldSerializer, fieldSerializer)
-        {
-        }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="RenderedFieldDefinition{TField}" /> class.
@@ -260,7 +250,7 @@ namespace MongoDB.Driver
         public override RenderedFieldDefinition Render(RenderArgs<TDocument> args)
         {
             return LinqProviderAdapter.TranslateExpressionToField(_expression, args.DocumentSerializer,
-                args.SerializerRegistry, args.TranslationOptions, args.SubPathRoot);
+                args.SerializationDomain, args.TranslationOptions, args.SubPathRoot);
         }
     }
 
@@ -294,7 +284,7 @@ namespace MongoDB.Driver
         public override RenderedFieldDefinition<TField> Render(RenderArgs<TDocument> args)
         {
             return LinqProviderAdapter.TranslateExpressionToField(_expression, args.DocumentSerializer,
-                args.SerializerRegistry, args.TranslationOptions, args.PathRenderArgs.AllowScalarValueForArray,
+                args.SerializationDomain, args.TranslationOptions, args.PathRenderArgs.AllowScalarValueForArray,
                 args.SubPathRoot);
         }
     }

@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -22,8 +22,10 @@ using System.Text;
 using System.Threading;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
+using MongoDB.Bson.Serialization;
+using MongoDB.Driver.Compression;
+using MongoDB.Driver.Configuration;
 using MongoDB.Driver.Core.Clusters;
-using MongoDB.Driver.Core.Compression;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Connections;
 using MongoDB.Driver.Core.Servers;
@@ -130,7 +132,7 @@ namespace MongoDB.Driver.Tests
                 "connect=direct;connectTimeout=123;ipv6=true;heartbeatInterval=1m;heartbeatTimeout=2m;localThreshold=128;loadBalanced=false;" +
                 "maxConnecting=3;maxIdleTime=124;maxLifeTime=125;maxPoolSize=127;minPoolSize=126;readConcernLevel=majority;" +
                 "readPreference=secondary;readPreferenceTags=a:1,b:2;readPreferenceTags=c:3,d:4;socketTimeout=129;" +
-                "serverMonitoringMode=Stream;serverSelectionTimeout=20s;ssl=true;sslVerifyCertificate=false;waitqueuesize=130;waitQueueTimeout=131;" +
+                "serverMonitoringMode=Stream;serverSelectionTimeout=20s;ssl=true;sslVerifyCertificate=false;waitQueueTimeout=131;" +
                 "w=1;fsync=true;journal=true;w=2;wtimeout=131;gssapiServiceName=other;tlsInsecure=true";
             var builder = new MongoUrlBuilder(connectionString);
             var url = builder.ToMongoUrl();
@@ -201,6 +203,22 @@ namespace MongoDB.Driver.Tests
         }
 
         [Fact]
+        public void TestCloneSerializationDomain()
+        {
+            var domain = BsonSerializationDomain.CreateWithDefaultConfiguration("Clone");
+            var settings = new MongoClientSettings
+            {
+                SerializationDomain = domain
+            };
+
+            var clone = settings.Clone();
+
+            Assert.Same(domain, clone.SerializationDomain);
+            Assert.Equal(settings, clone);
+            Assert.Equal(settings.GetHashCode(), clone.GetHashCode());
+        }
+
+        [Fact]
         public void TestCloneTlsDisableCertificateRevocationCheck()
         {
             var connectionString = "mongodb://somehost/?tlsDisableCertificateRevocationCheck=true";
@@ -256,14 +274,58 @@ namespace MongoDB.Driver.Tests
             Assert.Throws<InvalidOperationException>(() => { settings.Compressors = compressors; });
         }
 
+        [Fact]
+        public void ToString_should_not_contain_server_host_or_port()
+        {
+            var settings = new MongoClientSettings
+            {
+                Servers = [new MongoServerAddress("SECREThost1.example.com", 31337), new MongoServerAddress("SECREThost2.example.com", 31338)]
+            };
+
+            var result = settings.ToString();
+
+            result.Should().NotContainEquivalentOf("SECREThost");
+            result.Should().NotContain("3133");
+        }
+
         [Theory]
-        [InlineData(new[] {CompressorType.Snappy}, "Compressors=[snappy]")]
-        [InlineData(new[] {CompressorType.Zlib}, "Compressors=[zlib]")]
-        [InlineData(new[] {CompressorType.ZStandard}, "Compressors=[zstd]")]
-        [InlineData(new[] {CompressorType.ZStandard, CompressorType.Snappy, CompressorType.Zlib}, "Compressors=[zstd,snappy,zlib]")]
+        [InlineData("true", true)]
+        [InlineData("false", false)]
+        [InlineData("TRUE", true)]
+        public void FromConnectionString_should_parse_CANONICALIZE_HOST_NAME(string value, bool expectedValue)
+        {
+            var settings = MongoClientSettings.FromConnectionString(
+                $"mongodb://user@localhost/?authMechanism=GSSAPI&authMechanismProperties=CANONICALIZE_HOST_NAME:{value}");
+
+            settings.Credential.GetMechanismProperty<bool>("CANONICALIZE_HOST_NAME", !expectedValue).Should().Be(expectedValue);
+        }
+
+        [Theory]
+        [InlineData("SECRETvalue")]
+        [InlineData("yes")]
+        [InlineData("")]
+        public void FromConnectionString_should_not_expose_an_invalid_CANONICALIZE_HOST_NAME_value(string value)
+        {
+            var exception = Record.Exception(() => MongoClientSettings.FromConnectionString(
+                $"mongodb://user@localhost/?authMechanism=GSSAPI&authMechanismProperties=CANONICALIZE_HOST_NAME:{value}"));
+
+            var configurationException = exception.Should().BeOfType<MongoConfigurationException>().Subject;
+            configurationException.Message.Should().Be("CANONICALIZE_HOST_NAME has an invalid value.");
+            configurationException.InnerException.Should().BeNull();
+            if (value.Length > 0)
+            {
+                configurationException.ToString().Should().NotContainEquivalentOf(value);
+            }
+        }
+
+        [Theory]
+        [InlineData(new[] { CompressorType.Snappy }, "Compressors=[snappy]")]
+        [InlineData(new[] { CompressorType.Zlib }, "Compressors=[zlib]")]
+        [InlineData(new[] { CompressorType.ZStandard }, "Compressors=[zstd]")]
+        [InlineData(new[] { CompressorType.ZStandard, CompressorType.Snappy, CompressorType.Zlib }, "Compressors=[zstd,snappy,zlib]")]
         public void Compressors_ToString_outputs_correct_compressors(CompressorType[] compressors, string expectedConnectionString)
         {
-            var settings = new MongoClientSettings {Compressors = compressors.Select(x => new CompressorConfiguration(x)).ToList()};
+            var settings = new MongoClientSettings { Compressors = compressors.Select(x => new CompressorConfiguration(x)).ToList() };
 
             var result = settings.ToString();
 
@@ -322,16 +384,9 @@ namespace MongoDB.Driver.Tests
             Assert.Equal(MongoDefaults.SocketTimeout, settings.SocketTimeout);
             Assert.Equal(null, settings.Socks5ProxySettings);
             Assert.Null(settings.SslSettings);
-#pragma warning disable 618
-            Assert.Equal(false, settings.UseSsl);
-#pragma warning restore 618
+            Assert.Null(settings.Timeout);
             Assert.Equal(false, settings.UseTls);
-#pragma warning disable 618
-            Assert.Equal(true, settings.VerifySslCertificate);
-#pragma warning restore 618
-#pragma warning disable 618
-            Assert.Equal(MongoDefaults.ComputedWaitQueueSize, settings.WaitQueueSize);
-#pragma warning restore 618
+            Assert.Equal(false, settings.AllowInsecureTls);
             Assert.Equal(MongoDefaults.WaitQueueTimeout, settings.WaitQueueTimeout);
             Assert.Equal(WriteConcern.Acknowledged, settings.WriteConcern);
         }
@@ -479,6 +534,10 @@ namespace MongoDB.Driver.Tests
             Assert.False(clone.Equals(settings));
 
             clone = settings.Clone();
+            clone.SerializationDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Other");
+            Assert.False(clone.Equals(settings));
+
+            clone = settings.Clone();
             clone.ServerApi = new ServerApi(ServerApiVersion.V1, true, true);
             Assert.False(clone.Equals(settings));
 
@@ -507,25 +566,11 @@ namespace MongoDB.Driver.Tests
             Assert.False(clone.Equals(settings));
 
             clone = settings.Clone();
-#pragma warning disable 618
-            clone.UseSsl = !settings.UseSsl;
-#pragma warning restore 618
-            Assert.False(clone.Equals(settings));
-
-            clone = settings.Clone();
             clone.UseTls = !settings.UseTls;
             Assert.False(clone.Equals(settings));
 
             clone = settings.Clone();
-#pragma warning disable 618
-            clone.VerifySslCertificate = !settings.VerifySslCertificate;
-#pragma warning restore 618
-            Assert.False(clone.Equals(settings));
-
-            clone = settings.Clone();
-#pragma warning disable 618
-            clone.WaitQueueSize = settings.WaitQueueSize + 1;
-#pragma warning restore 618
+            clone.AllowInsecureTls = !settings.AllowInsecureTls;
             Assert.False(clone.Equals(settings));
 
             clone = settings.Clone();
@@ -650,7 +695,7 @@ namespace MongoDB.Driver.Tests
                 "compressors=zlib,snappy;zlibCompressionLevel=9;connectTimeout=123;directConnection=true;enableOverloadRetargeting=true;ipv6=true;heartbeatInterval=1m;heartbeatTimeout=2m;loadBalanced=false;localThreshold=128;" +
                 "maxAdaptiveRetries=3;maxConnecting=3;maxIdleTime=124;maxLifeTime=125;maxPoolSize=127;minPoolSize=126;readConcernLevel=majority;" +
                 "readPreference=secondary;readPreferenceTags=a:1,b:2;readPreferenceTags=c:3,d:4;retryReads=false;retryWrites=true;socketTimeout=129;" +
-                "serverMonitoringMode=Stream;serverSelectionTimeout=20s;tls=true;sslVerifyCertificate=false;waitqueuesize=130;waitQueueTimeout=131;" +
+                "serverMonitoringMode=Stream;serverSelectionTimeout=20s;tls=true;sslVerifyCertificate=false;waitQueueTimeout=131;" +
                 "w=1;fsync=true;journal=true;w=2;wtimeout=131;gssapiServiceName=other" +
                 "&proxyHost=host.com&proxyPort=2020&proxyUsername=user&proxyPassword=passw";
             var builder = new MongoUrlBuilder(connectionString);
@@ -696,18 +741,8 @@ namespace MongoDB.Driver.Tests
             Assert.Equal(url.ProxyPort, settings.Socks5ProxySettings.Port);
             Assert.Equal(url.ProxyUsername, ((Socks5AuthenticationSettings.UsernamePasswordAuthenticationSettings)settings.Socks5ProxySettings.Authentication).Username);
             Assert.Equal(url.ProxyPassword, ((Socks5AuthenticationSettings.UsernamePasswordAuthenticationSettings)settings.Socks5ProxySettings.Authentication).Password);
-#pragma warning disable 618
             Assert.Equal(url.TlsDisableCertificateRevocationCheck, !settings.SslSettings.CheckCertificateRevocation);
-            Assert.Equal(url.UseSsl, settings.UseSsl);
-#pragma warning restore 618
             Assert.Equal(url.UseTls, settings.UseTls);
-#pragma warning disable 618
-            Assert.Equal(url.VerifySslCertificate, settings.VerifySslCertificate);
-#pragma warning restore 618
-
-#pragma warning disable 618
-            Assert.Equal(url.ComputedWaitQueueSize, settings.WaitQueueSize);
-#pragma warning restore 618
             Assert.Equal(url.WaitQueueTimeout, settings.WaitQueueTimeout);
             Assert.Equal(url.GetWriteConcern(true), settings.WriteConcern);
         }
@@ -878,7 +913,7 @@ namespace MongoDB.Driver.Tests
 
             settings.Freeze();
             settings.LoadBalanced.Should().Be(loadBalanaced);
-            Record.Exception(() => { settings.LoadBalanced= loadBalanaced; }).Should().BeOfType<InvalidOperationException>();
+            Record.Exception(() => { settings.LoadBalanced = loadBalanaced; }).Should().BeOfType<InvalidOperationException>();
         }
 
         [Fact]
@@ -1109,6 +1144,21 @@ namespace MongoDB.Driver.Tests
         }
 
         [Fact]
+        public void TestSerializationDomain()
+        {
+            var settings = new MongoClientSettings();
+            Assert.Same(BsonSerializer.DefaultSerializationDomain, settings.SerializationDomain);
+
+            var serializationDomain = BsonSerializationDomain.CreateWithDefaultConfiguration("Test");
+            settings.SerializationDomain = serializationDomain;
+            Assert.Same(serializationDomain, settings.SerializationDomain);
+
+            settings.Freeze();
+            Assert.Same(serializationDomain, settings.SerializationDomain);
+            Assert.Throws<InvalidOperationException>(() => { settings.SerializationDomain = serializationDomain; });
+        }
+
+        [Fact]
         public void TestServer()
         {
             var settings = new MongoClientSettings();
@@ -1298,23 +1348,6 @@ namespace MongoDB.Driver.Tests
         }
 
         [Fact]
-        public void TestUseSsl()
-        {
-#pragma warning disable 618
-            var settings = new MongoClientSettings();
-            Assert.Equal(false, settings.UseSsl);
-
-            var useSsl = true;
-            settings.UseSsl = useSsl;
-            Assert.Equal(useSsl, settings.UseSsl);
-
-            settings.Freeze();
-            Assert.Equal(useSsl, settings.UseSsl);
-            Assert.Throws<InvalidOperationException>(() => { settings.UseSsl = useSsl; });
-#pragma warning restore 618
-        }
-
-        [Fact]
         public void TestUseTls()
         {
             var settings = new MongoClientSettings();
@@ -1327,41 +1360,6 @@ namespace MongoDB.Driver.Tests
             settings.Freeze();
             Assert.Equal(useTls, settings.UseTls);
             Assert.Throws<InvalidOperationException>(() => { settings.UseTls = useTls; });
-        }
-
-        [Fact]
-        public void TestVerifySslCertificate()
-        {
-#pragma warning disable 618
-            var settings = new MongoClientSettings();
-            Assert.Equal(true, settings.VerifySslCertificate);
-
-            var verifySslCertificate = false;
-            settings.VerifySslCertificate = verifySslCertificate;
-            Assert.Equal(verifySslCertificate, settings.VerifySslCertificate);
-            settings.SslSettings.CheckCertificateRevocation.Should().BeFalse();
-
-            settings.Freeze();
-            Assert.Equal(verifySslCertificate, settings.VerifySslCertificate);
-            Assert.Throws<InvalidOperationException>(() => { settings.VerifySslCertificate = verifySslCertificate; });
-#pragma warning restore 618
-        }
-
-        [Fact]
-        public void TestWaitQueueSize()
-        {
-#pragma warning disable 618
-            var settings = new MongoClientSettings();
-            Assert.Equal(MongoDefaults.ComputedWaitQueueSize, settings.WaitQueueSize);
-
-            var waitQueueSize = 123;
-            settings.WaitQueueSize = waitQueueSize;
-            Assert.Equal(waitQueueSize, settings.WaitQueueSize);
-
-            settings.Freeze();
-            Assert.Equal(waitQueueSize, settings.WaitQueueSize);
-            Assert.Throws<InvalidOperationException>(() => { settings.WaitQueueSize = waitQueueSize; });
-#pragma warning restore 618
         }
 
         [Fact]
@@ -1436,9 +1434,6 @@ namespace MongoDB.Driver.Tests
                 Socks5ProxySettings = Socks5ProxySettings.Create("host", 2020, null, null),
                 SslSettings = sslSettings,
                 UseTls = true,
-#pragma warning disable 618
-                WaitQueueSize = 20,
-#pragma warning restore 618
                 WaitQueueTimeout = TimeSpan.FromSeconds(5)
             };
 
@@ -1473,9 +1468,6 @@ namespace MongoDB.Driver.Tests
             result.Socks5ProxySettings.Should().Be(subject.Socks5ProxySettings);
             result.SslSettings.Should().Be(subject.SslSettings);
             result.UseTls.Should().Be(subject.UseTls);
-#pragma warning disable 618
-            result.WaitQueueSize.Should().Be(subject.WaitQueueSize);
-#pragma warning restore 618
             result.WaitQueueTimeout.Should().Be(subject.WaitQueueTimeout);
         }
 
@@ -1498,7 +1490,7 @@ namespace MongoDB.Driver.Tests
 
         [Theory]
         [ParameterAttributeData]
-        public void TestSrvMaxHosts([Values(0, 1, 5)]int srvMaxHosts)
+        public void TestSrvMaxHosts([Values(0, 1, 5)] int srvMaxHosts)
         {
             var subject = new MongoClientSettings { Scheme = ConnectionStringScheme.MongoDBPlusSrv };
             subject.SrvMaxHosts.Should().Be(0);

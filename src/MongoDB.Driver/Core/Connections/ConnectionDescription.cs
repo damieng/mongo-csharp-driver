@@ -1,23 +1,24 @@
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 #nullable disable
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
 
 using System;
 using System.Collections.Generic;
 using MongoDB.Bson;
-using MongoDB.Driver.Core.Compression;
+using MongoDB.Driver.Compression;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Shared;
 
@@ -28,7 +29,6 @@ namespace MongoDB.Driver.Core.Connections
     /// </summary>
     public sealed class ConnectionDescription : IEquatable<ConnectionDescription>
     {
-        // fields
         private readonly IReadOnlyList<CompressorType> _compressors;
         private readonly ConnectionId _connectionId;
         private readonly HelloResult _helloResult;
@@ -37,10 +37,8 @@ namespace MongoDB.Driver.Core.Connections
         private readonly int _maxMessageSize;
         private readonly int _maxWireVersion;
         private readonly int _minWireVersion;
-        private readonly SemanticVersion _serverVersion;
         private readonly ObjectId? _serviceId;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ConnectionDescription"/> class.
         /// </summary>
@@ -58,10 +56,8 @@ namespace MongoDB.Driver.Core.Connections
             _maxWireVersion = helloResult.MaxWireVersion;
             _minWireVersion = helloResult.MinWireVersion;
             _serviceId = helloResult.ServiceId;
-            _serverVersion = WireVersion.ToServerVersion(_maxWireVersion);
         }
 
-        // properties
         /// <summary>
         /// Gets the available compressors.
         /// </summary>
@@ -159,18 +155,6 @@ namespace MongoDB.Driver.Core.Connections
         }
 
         /// <summary>
-        /// Gets the server version.
-        /// </summary>
-        /// <value>
-        /// The server version.
-        /// </value>
-        [Obsolete("Use MaxWireVersion instead.")]
-        public SemanticVersion ServerVersion
-        {
-            get { return _serverVersion; }
-        }
-
-        /// <summary>
         /// Gets the service identifier.
         /// </summary>
         /// <value>
@@ -181,7 +165,6 @@ namespace MongoDB.Driver.Core.Connections
             get { return _serviceId; }
         }
 
-        // methods
         /// <inheritdoc/>
         public bool Equals(ConnectionDescription other)
         {

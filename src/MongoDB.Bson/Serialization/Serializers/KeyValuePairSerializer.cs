@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -26,7 +26,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <summary>
         /// Gets the representation.
         /// </summary>
-        BsonType Representation { get;  }
+        BsonType Representation { get; }
     }
 
     /// <summary>
@@ -63,20 +63,17 @@ namespace MongoDB.Bson.Serialization.Serializers
         IBsonDocumentSerializer,
         IKeyValuePairSerializer
     {
-        // private constants
         private static class Flags
         {
             public const long Key = 1;
             public const long Value = 2;
         }
 
-        // private fields
         private readonly SerializerHelper _helper;
         private readonly Lazy<IBsonSerializer<TKey>> _lazyKeySerializer;
         private readonly BsonType _representation;
         private readonly Lazy<IBsonSerializer<TValue>> _lazyValueSerializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="KeyValuePairSerializer{TKey, TValue}"/> class.
         /// </summary>
@@ -90,7 +87,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         /// <param name="representation">The representation.</param>
         public KeyValuePairSerializer(BsonType representation)
-            : this(representation, BsonSerializer.SerializerRegistry)
+            : this(representation, BsonSerializationDomain.Default.SerializerRegistry)
         {
         }
 
@@ -133,6 +130,11 @@ namespace MongoDB.Bson.Serialization.Serializers
             }
         }
 
+        internal KeyValuePairSerializer(IBsonSerializationDomain serializationDomain)
+            : this(BsonType.Document, serializationDomain.SerializerRegistry)
+        {
+        }
+
         private KeyValuePairSerializer(BsonType representation, Lazy<IBsonSerializer<TKey>> lazyKeySerializer, Lazy<IBsonSerializer<TValue>> lazyValueSerializer)
         {
             switch (representation)
@@ -157,7 +159,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             );
         }
 
-        // public properties
         /// <summary>
         /// Gets the key serializer.
         /// </summary>
@@ -191,7 +192,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             get { return _lazyValueSerializer.Value; }
         }
 
-        // public methods
         /// <summary>
         /// Deserializes a value.
         /// </summary>
@@ -279,7 +279,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             return false;
         }
 
-        // private methods
         private KeyValuePair<TKey, TValue> DeserializeArrayRepresentation(BsonDeserializationContext context)
         {
             var bsonReader = context.Reader;

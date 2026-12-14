@@ -1,25 +1,47 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
+using System;
 using FluentAssertions;
+using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Serializers;
 using Xunit;
 
 namespace MongoDB.Driver.Tests
 {
+    public class FieldValueSerializerHelper_GetSerializerForValueTypeTests
+    {
+        [Theory]
+        [InlineData(typeof(int))]
+        [InlineData(typeof(double))]
+        [InlineData(typeof(decimal))]
+        [InlineData(typeof(Decimal128))]
+        public void GetSerializerForValueType_should_resolve_numeric_value_type_from_registry(Type valueType)
+        {
+            // field type (long) differs from every value type above, so the numeric-mismatch branch is exercised.
+            // Regression: Decimal128 is numeric but absent from StandardSerializers, so it must resolve via the registry.
+            var fieldSerializer = new Int64Serializer();
+            var registry = BsonSerializer.SerializerRegistry;
+
+            var result = FieldValueSerializerHelper.GetSerializerForValueType(fieldSerializer, registry, valueType);
+
+            result.ValueType.Should().Be(valueType);
+        }
+    }
+
     public class FieldValueSerializerHelper_IEnumerableSerializerTests
     {
         [Fact]

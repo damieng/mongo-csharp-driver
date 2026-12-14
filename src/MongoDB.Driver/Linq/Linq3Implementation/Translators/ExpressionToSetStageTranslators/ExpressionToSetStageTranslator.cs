@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System.Collections.Generic;
 using System.Linq;
@@ -29,7 +30,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToSetSta
 {
     internal static class ExpressionToSetStageTranslator
     {
-        public static AstStage Translate(IBsonSerializer inputSerializer, LambdaExpression expression, ExpressionTranslationOptions translationOptions)
+        public static AstStage Translate(IBsonSerializer inputSerializer, LambdaExpression expression, IBsonSerializationDomain serializationDomain, ExpressionTranslationOptions translationOptions)
         {
             if (!DocumentSerializerHelper.AreMembersRepresentedAsFields(inputSerializer, out var documentSerializer))
             {
@@ -38,12 +39,12 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToSetSta
 
             if (IsNewAnonymousClass(expression, out var newExpression))
             {
-                return TranslateNewAnonymousClass(newExpression, expression, documentSerializer, translationOptions);
+                return TranslateNewAnonymousClass(newExpression, expression, documentSerializer, serializationDomain, translationOptions);
             }
 
             if (IsNewWithOptionalMemberInitializers(expression, out var memberInitExpression))
             {
-                return TranslateNewWithOptionalMemberInitializers(memberInitExpression, expression, documentSerializer, translationOptions);
+                return TranslateNewWithOptionalMemberInitializers(memberInitExpression, expression, documentSerializer, serializationDomain, translationOptions);
             }
 
             throw new ExpressionNotSupportedException(expression, because: "expression is not valid for Set");
@@ -93,7 +94,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToSetSta
                     parameters[0].ParameterType == constructor.DeclaringType;
         }
 
-        private static AstStage TranslateNewAnonymousClass(NewExpression newExpression, LambdaExpression expression, IBsonDocumentSerializer documentSerializer, ExpressionTranslationOptions translationOptions)
+        private static AstStage TranslateNewAnonymousClass(NewExpression newExpression, LambdaExpression expression, IBsonDocumentSerializer documentSerializer, IBsonSerializationDomain serializationDomain, ExpressionTranslationOptions translationOptions)
         {
             var members = newExpression.Members; // will be null in the case of "new { }"
             var arguments = newExpression.Arguments;
@@ -104,7 +105,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToSetSta
                 for (var i = 0; i < members.Count; i++)
                 {
                     var member = members[i];
-                    var computedField = CreateComputedField(member, arguments[i], expression, documentSerializer, translationOptions);
+                    var computedField = CreateComputedField(member, arguments[i], expression, documentSerializer, serializationDomain, translationOptions);
                     fields.Add(computedField);
                 }
             }
@@ -112,7 +113,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToSetSta
             return AstStage.Set(fields);
         }
 
-        private static AstStage TranslateNewWithOptionalMemberInitializers(MemberInitExpression memberInitExpression, LambdaExpression expression, IBsonDocumentSerializer documentSerializer, ExpressionTranslationOptions translationOptions)
+        private static AstStage TranslateNewWithOptionalMemberInitializers(MemberInitExpression memberInitExpression, LambdaExpression expression, IBsonDocumentSerializer documentSerializer, IBsonSerializationDomain serializationDomain, ExpressionTranslationOptions translationOptions)
         {
             var fields = new List<AstComputedField>();
             if (memberInitExpression != null)
@@ -128,7 +129,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToSetSta
                     }
 
                     var member = binding.Member;
-                    var computedField = CreateComputedField(member, assignment.Expression, expression, documentSerializer, translationOptions);
+                    var computedField = CreateComputedField(member, assignment.Expression, expression, documentSerializer, serializationDomain, translationOptions);
                     fields.Add(computedField);
                 }
             }
@@ -136,7 +137,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToSetSta
             return AstStage.Set(fields);
         }
 
-        private static AstComputedField CreateComputedField(MemberInfo member, Expression valueExpression, LambdaExpression rootExpression, IBsonDocumentSerializer documentSerializer, ExpressionTranslationOptions translationOptions)
+        private static AstComputedField CreateComputedField(MemberInfo member, Expression valueExpression, LambdaExpression rootExpression, IBsonDocumentSerializer documentSerializer, IBsonSerializationDomain serializationDomain, ExpressionTranslationOptions translationOptions)
         {
             valueExpression = LinqExpressionPreprocessor.Preprocess(valueExpression);
             var elementName = member.Name;
@@ -161,7 +162,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToSetSta
                 }
             }
 
-            var context = TranslationContext.Create(valueExpression, initialSerializers, translationOptions);
+            var context = TranslationContext.Create(serializationDomain, valueExpression, initialSerializers, translationOptions);
             var symbol = context.CreateRootSymbol(rootDocumentParameter, documentSerializer);
             context = context.WithSymbol(symbol);
 

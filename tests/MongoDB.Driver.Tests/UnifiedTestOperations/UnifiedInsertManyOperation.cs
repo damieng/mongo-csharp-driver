@@ -1,17 +1,17 @@
-﻿/* Copyright 2020-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -45,16 +45,11 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
         {
             try
             {
-                if (_session == null)
-                {
-                    _collection.InsertMany(_documents, _options, cancellationToken);
-                }
-                else
-                {
-                    _collection.InsertMany(_session, _documents, _options, cancellationToken);
-                }
+                var result = _session == null
+                    ? _collection.InsertMany(_documents, _options, cancellationToken)
+                    : _collection.InsertMany(_session, _documents, _options, cancellationToken);
 
-                return OperationResult.FromResult(null); // In .NET InsertMany returns no result
+                return OperationResult.FromResult(CreateResult(result));
             }
             catch (Exception exception)
             {
@@ -66,21 +61,27 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
         {
             try
             {
-                if (_session == null)
-                {
-                    await _collection.InsertManyAsync(_documents, _options, cancellationToken);
-                }
-                else
-                {
-                    await _collection.InsertManyAsync(_session, _documents, _options, cancellationToken);
-                }
+                var result = _session == null
+                    ? await _collection.InsertManyAsync(_documents, _options, cancellationToken)
+                    : await _collection.InsertManyAsync(_session, _documents, _options, cancellationToken);
 
-                return OperationResult.FromResult(null);
+                return OperationResult.FromResult(CreateResult(result));
             }
             catch (Exception exception)
             {
                 return OperationResult.FromException(exception);
             }
+        }
+
+        private static BsonDocument CreateResult(InsertManyResult result)
+        {
+            if (!result.IsAcknowledged)
+            {
+                return null;
+            }
+
+            var insertedIds = new BsonDocument(result.InsertedIds.Select(kv => new BsonElement(kv.Key.ToString(), BsonValue.Create(kv.Value))));
+            return new BsonDocument("insertedIds", insertedIds);
         }
     }
 

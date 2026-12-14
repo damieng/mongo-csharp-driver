@@ -1,17 +1,17 @@
-﻿/* Copyright 2015-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.IO;
@@ -20,17 +20,16 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
-using MongoDB.TestHelpers.XunitExtensions;
-using MongoDB.Driver.Tests;
-using Xunit;
 using MongoDB.Driver.GridFS;
+using MongoDB.Driver.Tests;
+using MongoDB.TestHelpers.XunitExtensions;
+using Xunit;
 
 namespace MongoDB.Driver.Tests.GridFS
 {
     [Trait("Category", "Integration")]
     public class GridFSUploadStreamTests
     {
-        // public methods
         [Theory]
         [ParameterAttributeData]
         public void CopyTo_should_throw(
@@ -103,7 +102,7 @@ namespace MongoDB.Driver.Tests.GridFS
             }
 
             var exception = async
-                ? await Record.ExceptionAsync(() =>  bucket.UploadFromBytesAsync(fileId, fileName, content2, uploadOptions))
+                ? await Record.ExceptionAsync(() => bucket.UploadFromBytesAsync(fileId, fileName, content2, uploadOptions))
                 : Record.Exception(() => bucket.UploadFromBytes(fileId, fileName, content2, uploadOptions));
             exception.Should().BeOfType<MongoBulkWriteException<BsonDocument>>();
 
@@ -113,7 +112,6 @@ namespace MongoDB.Driver.Tests.GridFS
             uploadedContent.Should().Equal(content1);
         }
 
-        // private methods
         private IGridFSBucket CreateBucket()
         {
             var client = DriverTestConfiguration.Client;

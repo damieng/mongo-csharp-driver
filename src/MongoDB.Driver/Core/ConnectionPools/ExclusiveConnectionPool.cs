@@ -1,18 +1,19 @@
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 #nullable disable
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
 
 using System;
 using System.Net;
@@ -29,7 +30,6 @@ namespace MongoDB.Driver.Core.ConnectionPools
 {
     internal sealed partial class ExclusiveConnectionPool : IConnectionPool
     {
-        // fields
         private readonly CheckOutReasonCounter _checkOutReasonCounter;
         private readonly IConnectionFactory _connectionFactory;
         private readonly ListConnectionHolder _connectionHolder;
@@ -40,14 +40,12 @@ namespace MongoDB.Driver.Core.ConnectionPools
         private readonly ServiceStates _serviceStates;
         private readonly ConnectionPoolSettings _settings;
         private readonly PoolState _poolState;
-        private int _waitQueueFreeSlots;
         private readonly SemaphoreSlimSignalable _maxConnectionsQueue;
         private readonly SemaphoreSlimSignalable _maxConnectingQueue;
         private readonly IConnectionExceptionHandler _connectionExceptionHandler;
 
         private readonly EventLogger<LogCategories.Connection> _eventLogger;
 
-        // constructors
         public ExclusiveConnectionPool(
             ServerId serverId,
             EndPoint endPoint,
@@ -73,12 +71,8 @@ namespace MongoDB.Driver.Core.ConnectionPools
             _maxConnectionsQueue = new SemaphoreSlimSignalable(settings.MaxConnections);
 
             _serviceStates = new ServiceStates();
-#pragma warning disable 618
-            _waitQueueFreeSlots = settings.WaitQueueSize;
-#pragma warning restore 618
         }
 
-        // properties
         public int AvailableCount
         {
             get
@@ -136,10 +130,8 @@ namespace MongoDB.Driver.Core.ConnectionPools
             }
         }
 
-        // internal properties
         internal ListConnectionHolder ConnectionHolder => _connectionHolder;
 
-        // public methods
         public IConnectionHandle AcquireConnection(OperationContext operationContext)
         {
             using var helper = new AcquireConnectionHelper(this);
@@ -264,13 +256,11 @@ namespace MongoDB.Driver.Core.ConnectionPools
             return Generation;
         }
 
-        // internal methods
         internal SemaphoreSlimSignalable.SemaphoreSlimSignalableAwaiter CreateMaxConnectionsAwaiter()
         {
             return _maxConnectionsQueue.CreateAwaiter();
         }
 
-        // private methods
         private void ReleaseConnection(PooledConnection connection)
         {
             _eventLogger.LogAndPublish(new ConnectionPoolCheckingInConnectionEvent(connection.ConnectionId, EventContext.OperationId));

@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System.Linq;
 using System.Threading;
@@ -25,16 +26,13 @@ namespace MongoDB.Driver.Core.WireProtocol
 {
     internal sealed class CommandMessageFieldDecryptor
     {
-        // private fields
         private readonly IBinaryDocumentFieldDecryptor _documentFieldDecryptor;
 
-        // constructors
         public CommandMessageFieldDecryptor(IBinaryDocumentFieldDecryptor documentFieldDecryptor)
         {
             _documentFieldDecryptor = documentFieldDecryptor;
         }
 
-        // public methods
         public ResponseCommandMessage DecryptFields(ResponseCommandMessage encryptedResponseMessage, CancellationToken cancellationToken)
         {
             var encryptedDocumentBytes = GetEncryptedDocumentBytes(encryptedResponseMessage);
@@ -49,7 +47,6 @@ namespace MongoDB.Driver.Core.WireProtocol
             return CreateUnencryptedResponseMessage(encryptedResponseMessage, unencryptedDocumentBytes);
         }
 
-        // private methods
         private ResponseCommandMessage CreateUnencryptedResponseMessage(ResponseCommandMessage encryptedResponseMessage, byte[] unencryptedDocumentBytes)
         {
             var unencryptedDocument = new RawBsonDocument(unencryptedDocumentBytes);

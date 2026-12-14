@@ -1,23 +1,22 @@
-﻿#nullable disable
-/* Copyright 2015-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using MongoDB.Bson;
@@ -30,15 +29,13 @@ namespace MongoDB.Driver.GridFS
     internal class GridFSForwardOnlyUploadStream<TFileId> : GridFSUploadStream<TFileId>
     {
         #region static
-        // private static fields
         private static readonly Task __completedTask = Task.FromResult(true);
         #endregion
 
-        // fields
         private bool _aborted;
-        private List<byte[]> _batch;
+        private readonly List<byte[]> _batch;
         private long _batchPosition;
-        private int _batchSize;
+        private readonly int _batchSize;
         private readonly IWriteBinding _binding;
         private readonly GridFSBucket<TFileId> _bucket;
         private readonly int _chunkSizeBytes;
@@ -50,7 +47,6 @@ namespace MongoDB.Driver.GridFS
         private long _length;
         private readonly BsonDocument _metadata;
 
-        // constructors
         public GridFSForwardOnlyUploadStream(
             GridFSBucket<TFileId> bucket,
             IWriteBinding binding,
@@ -69,12 +65,11 @@ namespace MongoDB.Driver.GridFS
             _batchSize = batchSize;
             _batch = new List<byte[]>();
 
-            var idSerializer = bucket.Options.SerializerRegistry.GetSerializer<TFileId>();
+            var idSerializer = bucket.Database.Client.Settings.SerializationDomain.SerializerRegistry.GetSerializer<TFileId>();
             var idSerializationInfo = new BsonSerializationInfo("_id", idSerializer, typeof(TFileId));
             _idAsBsonValue = idSerializationInfo.SerializeValue(id);
         }
 
-        // properties
         public override bool CanRead
         {
             get { return false; }
@@ -112,7 +107,6 @@ namespace MongoDB.Driver.GridFS
             }
         }
 
-        // methods
         public override void Abort(CancellationToken cancellationToken = default(CancellationToken))
         {
             if (_aborted)
@@ -124,7 +118,8 @@ namespace MongoDB.Driver.GridFS
 
             var operation = CreateAbortOperation();
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             operation.Execute(operationContext, _binding);
         }
 
@@ -139,7 +134,8 @@ namespace MongoDB.Driver.GridFS
 
             var operation = CreateAbortOperation();
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             await operation.ExecuteAsync(operationContext, _binding).ConfigureAwait(false);
         }
 
@@ -226,7 +222,6 @@ namespace MongoDB.Driver.GridFS
             }
         }
 
-        // private methods
         private void CloseIfNotAlreadyClosed(CancellationToken cancellationToken)
         {
             if (!_closed)
@@ -293,13 +288,13 @@ namespace MongoDB.Driver.GridFS
         private BulkMixedWriteOperation CreateAbortOperation()
         {
             var chunksCollectionNamespace = _bucket.GetChunksCollectionNamespace();
-            var filter = new BsonDocument("files_id", _idAsBsonValue);
+            var filter = GridFSIdFilter.Create("files_id", _idAsBsonValue);
             var deleteRequest = new DeleteRequest(filter) { Limit = 0 };
             var requests = new WriteRequest[] { deleteRequest };
             var messageEncoderSettings = _bucket.GetMessageEncoderSettings();
             return new BulkMixedWriteOperation(chunksCollectionNamespace, requests, messageEncoderSettings)
             {
-                WriteConcern = _bucket.Options.WriteConcern,
+                WriteConcern = _bucket.Options.WriteConcern ?? _bucket.Database.Settings.WriteConcern,
                 RetryRequested = _bucket.Database.Client.Settings.RetryWrites
             };
         }

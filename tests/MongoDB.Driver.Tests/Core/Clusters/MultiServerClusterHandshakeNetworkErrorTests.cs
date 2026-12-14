@@ -1,17 +1,17 @@
-﻿/* Copyright 2020-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -22,7 +22,7 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.TestHelpers;
-using MongoDB.Driver.Core.Clusters;
+using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Clusters.ServerSelectors;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.ConnectionPools;
@@ -44,13 +44,13 @@ namespace MongoDB.Driver.Core.Clusters
     // Regression test for CSHARP-3173.
     public class MultiServerClusterHandshakeNetworkErrorTests : LoggableTestClass
     {
-        private readonly static ClusterId __clusterId = new ClusterId();
-        private readonly static bool __directConnection = false;
-        private readonly static EndPoint __endPoint1 = new DnsEndPoint("localhost", 27017);
-        private readonly static EndPoint __endPoint2 = new DnsEndPoint("localhost", 27018);
-        private readonly static TimeSpan __heartbeatInterval = TimeSpan.FromMilliseconds(200);
-        private readonly static ServerId __serverId1 = new ServerId(__clusterId, __endPoint1);
-        private readonly static ServerId __serverId2 = new ServerId(__clusterId, __endPoint2);
+        private static readonly ClusterId __clusterId = new ClusterId();
+        private static readonly bool __directConnection = false;
+        private static readonly EndPoint __endPoint1 = new DnsEndPoint("localhost", 27017);
+        private static readonly EndPoint __endPoint2 = new DnsEndPoint("localhost", 27018);
+        private static readonly TimeSpan __heartbeatInterval = TimeSpan.FromMilliseconds(200);
+        private static readonly ServerId __serverId1 = new ServerId(__clusterId, __endPoint1);
+        private static readonly ServerId __serverId2 = new ServerId(__clusterId, __endPoint2);
 
         public MultiServerClusterHandshakeNetworkErrorTests(ITestOutputHelper output) : base(output)
         {
@@ -76,7 +76,8 @@ namespace MongoDB.Driver.Core.Clusters
                 // The next hello or legacy hello response will be delayed because the waiting in the mock.Callbacks
                 cluster.Initialize();
 
-                var selectedServer = cluster.SelectServer(OperationContext.NoTimeout, CreateWritableServerAndEndPointSelector(__endPoint1));
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+                var selectedServer = cluster.SelectServer(operationContext, CreateWritableServerAndEndPointSelector(__endPoint1));
                 initialSelectedEndpoint = selectedServer.EndPoint;
                 initialSelectedEndpoint.Should().Be(__endPoint1);
 
@@ -87,11 +88,11 @@ namespace MongoDB.Driver.Core.Clusters
                 Exception exception;
                 if (async)
                 {
-                    exception = Record.Exception(() => selectedServer.GetChannelAsync(OperationContext.NoTimeout).GetAwaiter().GetResult());
+                    exception = Record.Exception(() => selectedServer.GetChannelAsync(operationContext).GetAwaiter().GetResult());
                 }
                 else
                 {
-                    exception = Record.Exception(() => selectedServer.GetChannel(OperationContext.NoTimeout));
+                    exception = Record.Exception(() => selectedServer.GetChannel(operationContext));
                 }
 
                 var e = exception.Should().BeOfType<MongoConnectionException>().Subject;
@@ -108,7 +109,7 @@ namespace MongoDB.Driver.Core.Clusters
                 }
 
                 // ensure that a new server can be selected
-                selectedServer = cluster.SelectServer(OperationContext.NoTimeout, WritableServerSelector.Instance);
+                selectedServer = cluster.SelectServer(operationContext, WritableServerSelector.Instance);
 
                 // ensure that the selected server is not the same as the initial
                 selectedServer.EndPoint.Should().Be(__endPoint2);
@@ -137,7 +138,6 @@ namespace MongoDB.Driver.Core.Clusters
             int GetPort(EndPoint endpoint) => ((DnsEndPoint)endpoint).Port;
         }
 
-        // private method
         private void AssertEvent(ServerDescriptionChangedEvent @event, EndPoint expectedEndPoint, ServerType expectedServerType, string expectedReasonStart, (Type ExceptionType, string ExceptionMessage)? exceptionInfo = null)
         {
             @event.ServerId.ClusterId.Should().Be(__clusterId);

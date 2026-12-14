@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -22,7 +23,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
 {
     internal static class WindowMethod
     {
-        // private static fields
         private static readonly MethodInfo __addToSet;
         private static readonly MethodInfo __averageWithDecimal;
         private static readonly MethodInfo __averageWithDouble;
@@ -162,7 +162,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
         private static readonly MethodInfo __top;
         private static readonly MethodInfo __topN;
 
-        // sets of methods
         private static readonly IReadOnlyMethodInfoSet __averageOverloads;
         private static readonly IReadOnlyMethodInfoSet __covariancePopulationOverloads;
         private static readonly IReadOnlyMethodInfoSet __covarianceSampleOverloads;
@@ -177,12 +176,10 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
         private static readonly IReadOnlyMethodInfoSet __standardDeviationSampleOverloads;
         private static readonly IReadOnlyMethodInfoSet __sumOverloads;
 
-        // sets of sets methods
         private static readonly IReadOnlyMethodInfoSet __covarianceOverloads;
         private static readonly IReadOnlyMethodInfoSet __derivativeOrIntegralOverloads;
         private static readonly IReadOnlyMethodInfoSet __standardDeviationOverloads;
 
-        // static constructor
         static WindowMethod()
         {
             // initialize methods before sets of methods
@@ -231,7 +228,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
             __derivativeWithInt64 = ReflectionInfo.Method((ISetWindowFieldsPartition<object> partition, Func<object, long> selector, SetWindowFieldsWindow window) => partition.Derivative(selector, window));
             __derivativeWithInt64AndUnit = ReflectionInfo.Method((ISetWindowFieldsPartition<object> partition, Func<object, long> selector, WindowTimeUnit unit, SetWindowFieldsWindow window) => partition.Derivative(selector, unit, window));
             __derivativeWithSingle = ReflectionInfo.Method((ISetWindowFieldsPartition<object> partition, Func<object, float> selector, SetWindowFieldsWindow window) => partition.Derivative(selector, window));
-            __derivativeWithSingleAndUnit = ReflectionInfo.Method((ISetWindowFieldsPartition<object> partition, Func<object, float> selector, WindowTimeUnit unit, SetWindowFieldsWindow window) => partition.Derivative(selector, unit, window));;
+            __derivativeWithSingleAndUnit = ReflectionInfo.Method((ISetWindowFieldsPartition<object> partition, Func<object, float> selector, WindowTimeUnit unit, SetWindowFieldsWindow window) => partition.Derivative(selector, unit, window)); ;
             __documentNumber = ReflectionInfo.Method((ISetWindowFieldsPartition<object> partition) => partition.DocumentNumber());
             __exponentialMovingAverageWithDecimal = ReflectionInfo.Method((ISetWindowFieldsPartition<object> partition, Func<object, decimal> selector, ExponentialMovingAverageWeighting weighting, SetWindowFieldsWindow window) => partition.ExponentialMovingAverage(selector, weighting, window));
             __exponentialMovingAverageWithDouble = ReflectionInfo.Method((ISetWindowFieldsPartition<object> partition, Func<object, double> selector, ExponentialMovingAverageWeighting weighting, SetWindowFieldsWindow window) => partition.ExponentialMovingAverage(selector, weighting, window));
@@ -521,7 +518,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
             ]);
         }
 
-        // public properties
         public static MethodInfo AddToSet => __addToSet;
         public static MethodInfo AverageWithDecimal => __averageWithDecimal;
         public static MethodInfo AverageWithDouble => __averageWithDouble;
@@ -661,7 +657,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
         public static MethodInfo Top => __top;
         public static MethodInfo TopN => __topN;
 
-        // sets of methods
         public static IReadOnlyMethodInfoSet AverageOverloads => __averageOverloads;
         public static IReadOnlyMethodInfoSet CovariancePopulationOverloads => __covariancePopulationOverloads;
         public static IReadOnlyMethodInfoSet CovarianceSampleOverloads => __covarianceSampleOverloads;
@@ -676,7 +671,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
         public static IReadOnlyMethodInfoSet StandardDeviationSampleOverloads => __standardDeviationSampleOverloads;
         public static IReadOnlyMethodInfoSet SumOverloads => __sumOverloads;
 
-        // sets of sets of methods
         public static IReadOnlyMethodInfoSet CovarianceOverloads => __covarianceOverloads;
         public static IReadOnlyMethodInfoSet DerivativeOrIntegralOverloads => __derivativeOrIntegralOverloads;
         public static IReadOnlyMethodInfoSet StandardDeviationOverloads => __standardDeviationOverloads;

@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Concurrent;
@@ -22,25 +22,33 @@ namespace MongoDB.Bson.Serialization
     /// <summary>
     /// Default, global implementation of an <see cref="IBsonSerializerRegistry"/>.
     /// </summary>
-    public sealed class BsonSerializerRegistry : IBsonSerializerRegistry
+    public sealed class BsonSerializerRegistry : IBsonSerializerRegistry, IHasSerializationDomain
     {
-        // private fields
         private readonly ConcurrentDictionary<Type, IBsonSerializer> _cache;
+        private readonly IBsonSerializationDomain _serializationDomain;
         private readonly ConcurrentStack<IBsonSerializationProvider> _serializationProviders;
         private readonly Func<Type, IBsonSerializer> _createSerializer;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="BsonSerializerRegistry"/> class.
         /// </summary>
         public BsonSerializerRegistry()
+            : this(BsonSerializationDomain.Default)
         {
+        }
+
+        internal BsonSerializerRegistry(IBsonSerializationDomain domain)
+        {
+            _serializationDomain = domain;
             _cache = new ConcurrentDictionary<Type, IBsonSerializer>();
             _serializationProviders = new ConcurrentStack<IBsonSerializationProvider>();
             _createSerializer = CreateSerializer;
         }
 
-        // public methods
+        internal IBsonSerializationDomain SerializationDomain => _serializationDomain;
+
+        IBsonSerializationDomain IHasSerializationDomain.SerializationDomain => _serializationDomain;
+
         /// <summary>
         /// Gets the serializer for the specified <paramref name="type" />.
         /// If none is already registered, the serialization providers will be used to create a serializer and it will be automatically registered.
@@ -95,6 +103,10 @@ namespace MongoDB.Bson.Serialization
             }
             EnsureRegisteringASerializerForThisTypeIsAllowed(type);
             EnsureSerializerIsCompatibleWithType(serializer, type);
+            if (serializer is IHasSerializationDomain hasSerializationDomain && hasSerializationDomain.SerializationDomain != _serializationDomain)
+            {
+                throw new ArgumentException($"Expected serializer to be for serialization domain {_serializationDomain.Name} but was for serialization domain {hasSerializationDomain.SerializationDomain.Name}.");
+            }
 
             if (!_cache.TryAdd(type, serializer))
             {
@@ -113,6 +125,10 @@ namespace MongoDB.Bson.Serialization
             if (serializationProvider == null)
             {
                 throw new ArgumentNullException("serializationProvider");
+            }
+            if (serializationProvider is IHasSerializationDomain hasSerializationDomain && hasSerializationDomain.SerializationDomain != _serializationDomain)
+            {
+                throw new ArgumentException($"Expected serialization provider to be for serialization domain {_serializationDomain.Name} but was for serialization domain {hasSerializationDomain.SerializationDomain.Name}.");
             }
 
             _serializationProviders.Push(serializationProvider);
@@ -136,6 +152,10 @@ namespace MongoDB.Bson.Serialization
             }
             EnsureRegisteringASerializerForThisTypeIsAllowed(type);
             EnsureSerializerIsCompatibleWithType(serializer, type);
+            if (serializer is IHasSerializationDomain hasSerializationDomain && hasSerializationDomain.SerializationDomain != _serializationDomain)
+            {
+                throw new ArgumentException($"Expected serializer to be for serialization domain {_serializationDomain.Name} but was for serialization domain {hasSerializationDomain.SerializationDomain.Name}.");
+            }
 
             if (_cache.TryAdd(type, serializer))
             {
@@ -153,7 +173,6 @@ namespace MongoDB.Bson.Serialization
             }
         }
 
-        // private methods
         private IBsonSerializer CreateSerializer(Type type)
         {
             foreach (var serializationProvider in _serializationProviders)
@@ -172,6 +191,11 @@ namespace MongoDB.Bson.Serialization
 
                 if (serializer != null)
                 {
+                    if (serializer is IHasSerializationDomain hasSerializationDomain && hasSerializationDomain.SerializationDomain != _serializationDomain)
+                    {
+                        throw new ArgumentException($"Expected serializer to be for serialization domain {_serializationDomain.Name} but was for serialization domain {hasSerializationDomain.SerializationDomain.Name}.", "serializer");
+                    }
+
                     return serializer;
                 }
             }

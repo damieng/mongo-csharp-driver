@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -21,6 +21,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
+using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Clusters;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Events;
@@ -38,14 +39,14 @@ namespace MongoDB.Driver.Core.Connections
 {
     public class BinaryConnection_CommandEventTests : LoggableTestClass
     {
-        private Mock<IConnectionInitializer> _mockConnectionInitializer;
-        private DnsEndPoint _endPoint;
-        private EventCapturer _capturedEvents;
-        private MessageEncoderSettings _messageEncoderSettings = new MessageEncoderSettings();
-        private BlockingMemoryStream _stream;
-        private Mock<IStreamFactory> _mockStreamFactory;
-        private BinaryConnection _subject;
-        private EventContext.OperationIdDisposer _operationIdDisposer;
+        private readonly Mock<IConnectionInitializer> _mockConnectionInitializer;
+        private readonly DnsEndPoint _endPoint;
+        private readonly EventCapturer _capturedEvents;
+        private readonly MessageEncoderSettings _messageEncoderSettings = new MessageEncoderSettings();
+        private readonly BlockingMemoryStream _stream;
+        private readonly Mock<IStreamFactory> _mockStreamFactory;
+        private readonly BinaryConnection _subject;
+        private readonly EventContext.OperationIdDisposer _operationIdDisposer;
 
         public static IEnumerable<object[]> GetPotentiallyRedactedCommandTestCases()
         {
@@ -105,7 +106,8 @@ namespace MongoDB.Driver.Core.Connections
             _stream = new BlockingMemoryStream();
             _mockStreamFactory.Setup(f => f.CreateStreamAsync(_endPoint, It.IsAny<CancellationToken>()))
                 .Returns(Task.FromResult<Stream>(_stream));
-            _subject.OpenAsync(OperationContext.NoTimeout).Wait();
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+            _subject.OpenAsync(operationContext).Wait();
             _capturedEvents.Clear();
 
             _operationIdDisposer = EventContext.BeginOperation();
@@ -259,7 +261,8 @@ namespace MongoDB.Driver.Core.Connections
 
         private void SendMessage(RequestCommandMessage message)
         {
-            _subject.SendMessageAsync(OperationContext.NoTimeout, message, _messageEncoderSettings).Wait();
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+            _subject.SendMessageAsync(operationContext, message, _messageEncoderSettings).Wait();
         }
 
         private void ReceiveMessage(ResponseCommandMessage message)
@@ -272,7 +275,8 @@ namespace MongoDB.Driver.Core.Connections
                 encoder.WriteMessage(message);
                 _stream.Position = startPosition;
             }
-            _subject.ReceiveMessageAsync(OperationContext.NoTimeout, message.ResponseTo, _messageEncoderSettings).Wait();
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+            _subject.ReceiveMessageAsync(operationContext, message.ResponseTo, _messageEncoderSettings).Wait();
         }
     }
 }

@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -24,7 +25,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
 {
     internal static class MqlMethod
     {
-        // private static fields
         private static readonly MethodInfo __constantWithRepresentation;
         private static readonly MethodInfo __constantWithSerializer;
         private static readonly MethodInfo __convert;
@@ -49,14 +49,12 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
         private static readonly MethodInfo __subtype;
         private static readonly MethodInfo __toHashedIndexKey;
 
-        // sets of methods
         private static readonly IReadOnlyMethodInfoSet __dateFromStringOverloads;
         private static readonly IReadOnlyMethodInfoSet __dateFromStringWithFormatOverloads;
         private static readonly IReadOnlyMethodInfoSet __dateFromStringWithTimezoneOverloads;
         private static readonly IReadOnlyMethodInfoSet __encStrMethodOverloads;
         private static readonly IReadOnlyMethodInfoSet __similarityFunctionOverloads;
 
-        // static constructor
         static MqlMethod()
         {
             // initialize methods before sets of methods
@@ -132,7 +130,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
             ]);
         }
 
-        // public properties
         public static MethodInfo ConstantWithRepresentation => __constantWithRepresentation;
         public static MethodInfo ConstantWithSerializer => __constantWithSerializer;
         public static MethodInfo Convert => __convert;
@@ -157,7 +154,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
         public static MethodInfo Subtype => __subtype;
         public static MethodInfo ToHashedIndexKey => __toHashedIndexKey;
 
-        // sets of methods
         public static IReadOnlyMethodInfoSet DateFromStringOverloads => __dateFromStringOverloads;
         public static IReadOnlyMethodInfoSet DateFromStringWithFormatOverloads => __dateFromStringWithFormatOverloads;
         public static IReadOnlyMethodInfoSet DateFromStringWithTimezoneOverloads => __dateFromStringWithTimezoneOverloads;

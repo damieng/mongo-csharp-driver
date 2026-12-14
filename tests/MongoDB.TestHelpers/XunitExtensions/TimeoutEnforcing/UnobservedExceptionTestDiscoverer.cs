@@ -1,4 +1,4 @@
-﻿/* Copyright 2010-present MongoDB Inc.
+/* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,8 +23,8 @@ using Xunit.Sdk;
 namespace MongoDB.TestHelpers.XunitExtensions.TimeoutEnforcing;
 
 [XunitTestCaseDiscoverer("MongoDB.TestHelpers.XunitExtensions.TimeoutEnforcing.UnobservedExceptionTestDiscoverer", "MongoDB.TestHelpers")]
-public class UnobservedExceptionTrackingFactAttribute: FactAttribute
-{}
+public class UnobservedExceptionTrackingFactAttribute : FactAttribute
+{ }
 
 public class UnobservedExceptionTestDiscoverer : IXunitTestCaseDiscoverer
 {
@@ -54,7 +54,7 @@ public class UnobservedExceptionTestDiscoverer : IXunitTestCaseDiscoverer
         return [testCase];
     }
 
-    void UnobservedTaskExceptionEventHandler(object sender, UnobservedTaskExceptionEventArgs unobservedException) =>
+    private void UnobservedTaskExceptionEventHandler(object sender, UnobservedTaskExceptionEventArgs unobservedException) =>
         __unobservedExceptions.Add(unobservedException.Exception.ToString());
 }
 

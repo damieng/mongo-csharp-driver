@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Runtime.InteropServices;
@@ -28,23 +29,19 @@ namespace MongoDB.Driver.Authentication.Gssapi.Sspi
     /// </summary>
     internal class SspiSecurityCredential : SafeHandle
     {
-        // fields
         internal SspiHandle _sspiHandle;
 
-        // constructors
         public SspiSecurityCredential()
             : base(IntPtr.Zero, true)
         {
             _sspiHandle = new SspiHandle();
         }
 
-        // properties
         public override bool IsInvalid
         {
             get { return base.IsClosed || _sspiHandle.IsZero; }
         }
 
-        // public methods
         public static SspiSecurityCredential Acquire(SspiPackage package, string username, SecureString password)
         {
             long timestamp;
@@ -96,7 +93,6 @@ namespace MongoDB.Driver.Authentication.Gssapi.Sspi
             return credential;
         }
 
-        // protected methods
         /// <summary>
         /// When overridden in a derived class, executes the code required to free the handle.
         /// </summary>

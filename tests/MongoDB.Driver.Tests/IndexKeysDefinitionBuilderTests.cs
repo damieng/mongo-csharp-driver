@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Linq;
@@ -130,29 +130,6 @@ namespace MongoDB.Driver.Tests
 
             Assert(subject.Geo2D(x => x.FirstName), "{fn: '2d'}");
             Assert(subject.Geo2D("FirstName"), "{fn: '2d'}");
-        }
-
-        [Fact]
-        public void GeoHaystack()
-        {
-            var subject = CreateSubject<BsonDocument>();
-
-#pragma warning disable 618
-            Assert(subject.GeoHaystack("a"), "{a: 'geoHaystack'}");
-            Assert(subject.GeoHaystack("a", "b"), "{a: 'geoHaystack', b: 1 }");
-#pragma warning restore 618
-        }
-
-        [Fact]
-        public void GeoHaystack_Typed()
-        {
-            var subject = CreateSubject<Person>();
-
-#pragma warning disable 618
-            Assert(subject.GeoHaystack(x => x.FirstName), "{fn: 'geoHaystack'}");
-            Assert(subject.GeoHaystack(x => x.FirstName, x => x.LastName), "{fn: 'geoHaystack', ln: 1}");
-            Assert(subject.GeoHaystack("FirstName", "LastName"), "{fn: 'geoHaystack', ln: 1}");
-#pragma warning restore 618
         }
 
         [Fact]

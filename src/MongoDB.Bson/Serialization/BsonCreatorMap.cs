@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -25,7 +25,6 @@ namespace MongoDB.Bson.Serialization
     /// </summary>
     public class BsonCreatorMap
     {
-        // private fields
         private readonly BsonClassMap _classMap;
         private readonly MemberInfo _memberInfo; // null if there is no corresponding constructor or factory method
         private readonly Delegate _delegate;
@@ -36,7 +35,6 @@ namespace MongoDB.Bson.Serialization
         private List<string>? _elementNames; // the element names of the serialized arguments
         private Dictionary<string, object>? _defaultValues; // not all arguments have default values
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the BsonCreatorMap class.
         /// </summary>
@@ -59,7 +57,6 @@ namespace MongoDB.Bson.Serialization
             _delegate = @delegate;
         }
 
-        // public properties
         /// <summary>
         /// Gets the arguments.
         /// </summary>
@@ -104,7 +101,6 @@ namespace MongoDB.Bson.Serialization
             get { return _memberInfo; }
         }
 
-        // public methods
         /// <inheritdoc/>
         public override bool Equals(object? obj)
         {
@@ -244,7 +240,6 @@ namespace MongoDB.Bson.Serialization
             return this;
         }
 
-        // internal methods
         internal object CreateInstance(Dictionary<string, object> values)
         {
             var arguments = new List<object>();
@@ -268,7 +263,6 @@ namespace MongoDB.Bson.Serialization
             return _delegate.DynamicInvoke(arguments.ToArray())!;
         }
 
-        // private methods
         private int GetExpectedArgumentsCount()
         {
             var constructorInfo = _memberInfo as ConstructorInfo;

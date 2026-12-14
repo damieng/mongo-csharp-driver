@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -634,6 +634,24 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
             result = Project(x => new { Result = x.A.IndexOf("e", 4, 2) });
             result.Projection.Should().Be("{ Result: { \"$indexOfCP\": [\"$A\", \"e\", 4, 6] }, _id: 0 }");
             result.Value.Result.Should().Be(-1);
+        }
+
+        [Fact]
+        public void Should_translate_indexOfAny_with_empty_anyOf()
+        {
+            var result = Project(x => new { Result = x.A.IndexOfAny(new char[] { }) });
+
+            result.Projection.Should().Be("{ Result: { \"$literal\": -1 }, _id: 0 }");
+
+            result.Value.Result.Should().Be(-1);
+        }
+
+        [Fact]
+        public void Should_throw_for_indexOfAny_with_null_anyOf()
+        {
+            Action act = () => Project(x => new { Result = x.A.IndexOfAny(null) });
+
+            act.ShouldThrow<ExpressionNotSupportedException>().WithMessage("*because anyOf should not be null*");
         }
 
         [Fact]
@@ -1401,7 +1419,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         {
             RequireServer.Check();
 
-            var result = Project(x => new { Result = x.A.Length } );
+            var result = Project(x => new { Result = x.A.Length });
 
             result.Projection.Should().Be("{ Result: { \"$strLenCP\": \"$A\" }, _id: 0 }");
 
@@ -1742,12 +1760,12 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
 
             var provider = (MongoQueryProvider<Root>)query.Provider;
             var inputSerializer = (IBsonSerializer<Root>)provider.PipelineInputSerializer;
-            var serializerRegistry = provider.Collection.Settings.SerializerRegistry;
+            var serializationDomain = provider.SerializationDomain;
             var translationOptions = new ExpressionTranslationOptions { EnableClientSideProjections = false };
             var renderedProjection = LinqProviderAdapter.TranslateExpressionToProjection(
                 projector,
                 inputSerializer,
-                serializerRegistry,
+                serializationDomain,
                 translationOptions);
 
             var projection = renderedProjection.Document;

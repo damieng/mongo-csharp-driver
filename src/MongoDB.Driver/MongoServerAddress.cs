@@ -1,22 +1,24 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Text.RegularExpressions;
 using MongoDB.Bson.IO;
+using MongoDB.Driver.Core.Misc;
 
 namespace MongoDB.Driver
 {
@@ -25,18 +27,20 @@ namespace MongoDB.Driver
     /// </summary>
     public class MongoServerAddress : IEquatable<MongoServerAddress>
     {
-        // private fields
-        private string _host;
-        private int _port;
+        private const string HostPattern = @"(\[[^]]+\]|[^:\[\],/?@#]+)";
+        private static readonly Regex __hostRegex = new Regex($"^{HostPattern}$", RegexOptions.Compiled);
+        private static readonly Regex __serverAddressRegex = new Regex($@"^(?<host>{HostPattern})(:(?<port>\d+))?$", RegexOptions.Compiled);
 
-        // constructors
+        private readonly string _host;
+        private readonly int _port;
+
         /// <summary>
         /// Initializes a new instance of MongoServerAddress.
         /// </summary>
         /// <param name="host">The server's host name.</param>
         public MongoServerAddress(string host)
         {
-            _host = host;
+            _host = EnsureHostIsValid(host);
             _port = 27017;
         }
 
@@ -47,11 +51,10 @@ namespace MongoDB.Driver
         /// <param name="port">The server's port number.</param>
         public MongoServerAddress(string host, int port)
         {
-            _host = host;
+            _host = EnsureHostIsValid(host);
             _port = port;
         }
 
-        // factory methods
         /// <summary>
         /// Parses a string representation of a server address.
         /// </summary>
@@ -59,16 +62,12 @@ namespace MongoDB.Driver
         /// <returns>A new instance of MongoServerAddress initialized with values parsed from the string.</returns>
         public static MongoServerAddress Parse(string value)
         {
-            MongoServerAddress address;
-            if (TryParse(value, out address))
+            if (TryParse(value, out var address))
             {
                 return address;
             }
-            else
-            {
-                var message = string.Format("'{0}' is not a valid server address.", value);
-                throw new FormatException(message);
-            }
+
+            throw new FormatException("The server address is not valid.");
         }
 
         /// <summary>
@@ -82,7 +81,7 @@ namespace MongoDB.Driver
             // don't throw ArgumentNullException if value is null
             if (value != null)
             {
-                Match match = Regex.Match(value, @"^(?<host>(\[[^]]+\]|[^:\[\]]+))(:(?<port>\d+))?$");
+                Match match = __serverAddressRegex.Match(value);
                 if (match.Success)
                 {
                     string host = match.Groups["host"].Value;
@@ -97,7 +96,17 @@ namespace MongoDB.Driver
             return false;
         }
 
-        // public properties
+        private static string EnsureHostIsValid(string host)
+        {
+            Ensure.IsNotNull(host, nameof(host));
+            if (!__hostRegex.IsMatch(host))
+            {
+                throw new ArgumentException("The host is not valid.", nameof(host));
+            }
+
+            return host;
+        }
+
         /// <summary>
         /// Gets the server's host name.
         /// </summary>
@@ -114,7 +123,6 @@ namespace MongoDB.Driver
             get { return _port; }
         }
 
-        // public operators
         /// <summary>
         /// Compares two server addresses.
         /// </summary>
@@ -137,7 +145,6 @@ namespace MongoDB.Driver
             return !(lhs == rhs);
         }
 
-        // public methods
         /// <summary>
         /// Compares two server addresses.
         /// </summary>
@@ -174,11 +181,10 @@ namespace MongoDB.Driver
 
         /// <summary>
         /// Returns a string representation of the server address.
+        /// The host and the port are not included, because they may come from a connection string.
+        /// Use <see cref="Host"/> and <see cref="Port"/> to get them.
         /// </summary>
-        /// <returns>A string representation of the server address.</returns>
-        public override string ToString()
-        {
-            return string.Format("{0}:{1}", _host, _port);
-        }
+        /// <returns>A redacted string representation of the server address.</returns>
+        public override string ToString() => "MongoServerAddress";
     }
 }

@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -36,7 +37,6 @@ namespace MongoDB.Driver.Core.WireProtocol.Messages
 
     internal abstract class Type0CommandMessageSection : CommandMessageSection
     {
-        // constructors
         public Type0CommandMessageSection(
             object document,
             IBsonSerializer documentSerializer,
@@ -52,7 +52,6 @@ namespace MongoDB.Driver.Core.WireProtocol.Messages
             TransactionNumber = transactionNumber;
         }
 
-        // public properties
         public DatabaseNamespace DatabaseNamespace { get; }
         public object Document { get; }
         public IBsonSerializer DocumentSerializer { get; }
@@ -63,7 +62,6 @@ namespace MongoDB.Driver.Core.WireProtocol.Messages
 
     internal sealed class Type0CommandMessageSection<TDocument> : Type0CommandMessageSection
     {
-        // constructors
         public Type0CommandMessageSection(
             TDocument document,
             IBsonSerializer<TDocument> documentSerializer,
@@ -77,7 +75,6 @@ namespace MongoDB.Driver.Core.WireProtocol.Messages
             DocumentSerializer = Ensure.IsNotNull(documentSerializer, nameof(documentSerializer));
         }
 
-        // public properties
         public new TDocument Document { get; }
         public new IBsonSerializer<TDocument> DocumentSerializer { get; }
     }
@@ -102,7 +99,6 @@ namespace MongoDB.Driver.Core.WireProtocol.Messages
 
     internal abstract class Type1CommandMessageSection : BatchableCommandMessageSection
     {
-        // constructors
         public Type1CommandMessageSection(
             string identifier,
             IBatchableSource<object> documents,
@@ -117,7 +113,6 @@ namespace MongoDB.Driver.Core.WireProtocol.Messages
             ElementNameValidator = Ensure.IsNotNull(elementNameValidator, nameof(elementNameValidator));
         }
 
-        // public properties
         public IBsonSerializer DocumentSerializer { get; }
         public abstract Type DocumentType { get; }
         public IElementNameValidator ElementNameValidator { get; }
@@ -126,7 +121,6 @@ namespace MongoDB.Driver.Core.WireProtocol.Messages
 
     internal sealed class Type1CommandMessageSection<TDocument> : Type1CommandMessageSection where TDocument : class
     {
-        // constructors
         public Type1CommandMessageSection(
             string identifier,
             IBatchableSource<TDocument> documents,
@@ -140,7 +134,6 @@ namespace MongoDB.Driver.Core.WireProtocol.Messages
             DocumentSerializer = Ensure.IsNotNull(documentSerializer, nameof(documentSerializer));
         }
 
-        // public properties
         public new IBatchableSource<TDocument> Documents { get; }
         public new IBsonSerializer<TDocument> DocumentSerializer { get; }
         public override Type DocumentType => typeof(TDocument);
@@ -155,11 +148,11 @@ namespace MongoDB.Driver.Core.WireProtocol.Messages
             int? maxDocumentSize,
             RenderArgs<BsonDocument> renderArgs)
         : base(operations, maxBatchCount, maxDocumentSize)
-            {
-                Documents = operations;
-                IdsMap = idsMap;
-                RenderArgs = renderArgs;
-            }
+        {
+            Documents = operations;
+            IdsMap = idsMap;
+            RenderArgs = renderArgs;
+        }
 
         public Dictionary<int, object> IdsMap { get; }
         public new IBatchableSource<BulkWriteModel> Documents { get; }

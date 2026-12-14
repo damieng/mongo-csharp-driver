@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 using System.Linq.Expressions;
 using MongoDB.Bson;
@@ -40,7 +41,7 @@ internal partial class SerializerFinderVisitor
             {
                 if (nodeSerializer is not IBsonDocumentSerializer documentSerializer)
                 {
-                    throw new ExpressionNotSupportedException(node, because:  $"serializer type {nodeSerializer.GetType()} does not implement IBsonDocumentSerializer interface");
+                    throw new ExpressionNotSupportedException(node, because: $"serializer type {nodeSerializer.GetType()} does not implement IBsonDocumentSerializer interface");
                 }
 
                 foreach (var binding in node.Bindings)

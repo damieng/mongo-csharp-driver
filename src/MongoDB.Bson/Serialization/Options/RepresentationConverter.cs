@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 
@@ -22,11 +22,9 @@ namespace MongoDB.Bson.Serialization.Options
     /// </summary>
     public class RepresentationConverter
     {
-        // private fields
-        private bool _allowOverflow;
-        private bool _allowTruncation;
+        private readonly bool _allowOverflow;
+        private readonly bool _allowTruncation;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the RepresentationConverter class.
         /// </summary>
@@ -38,7 +36,6 @@ namespace MongoDB.Bson.Serialization.Options
             _allowTruncation = allowTruncation;
         }
 
-        // public properties
         /// <summary>
         /// Gets whether to allow overflow.
         /// </summary>
@@ -55,7 +52,6 @@ namespace MongoDB.Bson.Serialization.Options
             get { return _allowTruncation; }
         }
 
-        // public methods
         /// <inheritdoc/>
         public override bool Equals(object? obj)
         {
@@ -213,7 +209,7 @@ namespace MongoDB.Bson.Serialization.Options
             return decimal128Value;
         }
 
-#if NET5_0_OR_GREATER
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Converts a Half to a Decimal128.
         /// </summary>
@@ -298,7 +294,7 @@ namespace MongoDB.Bson.Serialization.Options
             {
                 return double.MinValue;
             }
-            else if (value == decimal.MaxValue)
+            if (value == decimal.MaxValue)
             {
                 return double.MaxValue;
             }
@@ -397,7 +393,7 @@ namespace MongoDB.Bson.Serialization.Options
             return value;
         }
 
-#if NET5_0_OR_GREATER
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Converts a Half to a Double.
         /// </summary>
@@ -507,7 +503,7 @@ namespace MongoDB.Bson.Serialization.Options
             return value;
         }
 
-#if NET5_0_OR_GREATER
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Converts a Decimal128 to a Half.
         /// </summary>
@@ -817,7 +813,7 @@ namespace MongoDB.Bson.Serialization.Options
             return int32Value;
         }
 
-#if NET5_0_OR_GREATER
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Converts a Half to an Int32.
         /// </summary>
@@ -1019,7 +1015,7 @@ namespace MongoDB.Bson.Serialization.Options
         }
 
 
-#if NET5_0_OR_GREATER
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Converts a Half to an Int64.
         /// </summary>

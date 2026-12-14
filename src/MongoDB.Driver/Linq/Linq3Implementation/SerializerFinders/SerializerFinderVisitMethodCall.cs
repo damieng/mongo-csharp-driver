@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 using System;
 using System.Collections.Concurrent;
@@ -189,7 +190,7 @@ internal partial class SerializerFinderVisitor
             RegisterSerializerDeducers(EnumerableOrQueryableMethod.Zip, DeduceZipSerializers);
 
             // KeyValuePairMethod
-#if NET6_0_OR_GREATER || NETSTANDARD2_1_OR_GREATER
+#if NET6_0_OR_GREATER
             RegisterSerializerDeducer(KeyValuePairMethod.Create, DeduceKeyValuePairCreateMethodSerializers);
 #endif
 
@@ -409,7 +410,7 @@ internal partial class SerializerFinderVisitor
         private static void DeduceAggregateWithSeedAndFuncMethodSerializers(SerializerFinderVisitor visitor, MethodCallExpression expression)
         {
             var sourceExpression = expression.Arguments[0];
-            var seedExpression =  expression.Arguments[1];
+            var seedExpression = expression.Arguments[1];
             var funcLambda = ExpressionHelper.UnquoteLambdaIfQueryableMethod(expression.Method, expression.Arguments[2]);
             var funcAccumulatorParameter = funcLambda.Parameters[0];
             var funcSourceItemParameter = funcLambda.Parameters[1];
@@ -479,7 +480,7 @@ internal partial class SerializerFinderVisitor
 
                 if (resultItemSerializer == null && visitor.IsItemSerializerKnown(sourceExpression, out var sourceItemSerializer))
                 {
-                    var serializerRegistry = BsonSerializer.SerializerRegistry; // TODO: get correct registry
+                    var serializerRegistry = visitor.SerializationDomain.SerializerRegistry;
                     var translationOptions = new ExpressionTranslationOptions(); // TODO: get correct translation options
                     var renderedStage = stageDefinition.Render(sourceItemSerializer, serializerRegistry, translationOptions);
                     resultItemSerializer = renderedStage.OutputSerializer;
@@ -507,7 +508,7 @@ internal partial class SerializerFinderVisitor
                 if (resultItemSerializer == null)
                 {
                     var resultItemType = expression.Method.GetGenericArguments()[1];
-                    resultItemSerializer = BsonSerializer.LookupSerializer(resultItemType);
+                    resultItemSerializer = visitor.SerializationDomain.LookupSerializer(resultItemType);
                 }
 
                 var resultSerializer = IEnumerableOrIQueryableSerializer.Create(expression.Type, resultItemSerializer);
@@ -547,7 +548,7 @@ internal partial class SerializerFinderVisitor
                     var representationExpression = expression.Arguments[1];
 
                     var representation = representationExpression.GetConstantValue<BsonType>(expression);
-                    var defaultSerializer = BsonSerializer.LookupSerializer(valueExpression.Type); // TODO: don't use BsonSerializer
+                    var defaultSerializer = visitor.SerializationDomain.LookupSerializer(valueExpression.Type);
                     if (defaultSerializer is IRepresentationConfigurable representationConfigurableSerializer)
                     {
                         serializer = representationConfigurableSerializer.WithRepresentation(representation);
@@ -612,7 +613,7 @@ internal partial class SerializerFinderVisitor
             }
         }
 
-#if NET6_0_OR_GREATER || NETSTANDARD2_1_OR_GREATER
+#if NET6_0_OR_GREATER
         private static void DeduceKeyValuePairCreateMethodSerializers(SerializerFinderVisitor visitor, MethodCallExpression expression)
         {
             if (visitor.IsAnyNotKnown(expression.Arguments) && visitor.IsKnown(expression, out var nodeSerializer))
@@ -733,7 +734,7 @@ internal partial class SerializerFinderVisitor
                 {
                     var documentsParameter = expression.Method.GetParameters()[1];
                     var documentType = documentsParameter.ParameterType.GetElementType();
-                    documentSerializer = BsonSerializer.LookupSerializer(documentType); // TODO: don't use static registry
+                    documentSerializer = visitor.SerializationDomain.LookupSerializer(documentType);
                 }
 
                 var nodeSerializer = IQueryableSerializer.Create(documentSerializer);
@@ -765,7 +766,7 @@ internal partial class SerializerFinderVisitor
                 var fieldSerializer = fieldSerializerExpression.GetConstantValue<IBsonSerializer>(expression);
                 if (fieldSerializer == null)
                 {
-                    fieldSerializer = BsonSerializer.LookupSerializer(expression.Method.GetGenericArguments()[1]);
+                    fieldSerializer = visitor.SerializationDomain.LookupSerializer(expression.Method.GetGenericArguments()[1]);
                 }
 
                 visitor.AddNodeSerializer(expression, fieldSerializer);
@@ -1112,7 +1113,7 @@ internal partial class SerializerFinderVisitor
         {
             var sourceExpression = expression.Arguments[0];
             var collectionSelectorLambda = ExpressionHelper.UnquoteLambdaIfQueryableMethod(expression.Method, expression.Arguments[1]);
-            var resultSelectorLambda =  ExpressionHelper.UnquoteLambdaIfQueryableMethod(expression.Method, expression.Arguments[2]);
+            var resultSelectorLambda = ExpressionHelper.UnquoteLambdaIfQueryableMethod(expression.Method, expression.Arguments[2]);
 
             var collectionSelectorSourceItemParameter = collectionSelectorLambda.Parameters.Single();
             var resultSelectorSourceItemParameter = resultSelectorLambda.Parameters[0];
@@ -1203,7 +1204,7 @@ internal partial class SerializerFinderVisitor
         {
             var sourceExpression = expression.Arguments[0];
             var predicateLambda = ExpressionHelper.UnquoteLambdaIfQueryableMethod(expression.Method, expression.Arguments[1]);
-            var predicateParameter =  predicateLambda.Parameters.Single();
+            var predicateParameter = predicateLambda.Parameters.Single();
             visitor.DeduceItemAndCollectionSerializers(predicateParameter, sourceExpression);
             visitor.DeduceCollectionAndCollectionSerializers(expression, sourceExpression);
         }
@@ -1228,17 +1229,17 @@ internal partial class SerializerFinderVisitor
             var secondExpression = expression.Arguments[1];
             var resultSelectorLambda = ExpressionHelper.UnquoteLambdaIfQueryableMethod(expression.Method, expression.Arguments[2]);
             var resultSelectorFirstParameter = resultSelectorLambda.Parameters[0];
-            var resultSelectorSecondParameter =  resultSelectorLambda.Parameters[1];
+            var resultSelectorSecondParameter = resultSelectorLambda.Parameters[1];
 
             if (visitor.IsNotKnown(resultSelectorFirstParameter) && visitor.IsKnown(firstExpression, out var firstSerializer))
             {
-                var firstItemSerializer =  ArraySerializerHelper.GetItemSerializer(firstSerializer);
+                var firstItemSerializer = ArraySerializerHelper.GetItemSerializer(firstSerializer);
                 visitor.AddNodeSerializer(resultSelectorFirstParameter, firstItemSerializer);
             }
 
             if (visitor.IsNotKnown(resultSelectorSecondParameter) && visitor.IsKnown(secondExpression, out var secondSerializer))
             {
-                var secondItemSerializer =  ArraySerializerHelper.GetItemSerializer(secondSerializer);
+                var secondItemSerializer = ArraySerializerHelper.GetItemSerializer(secondSerializer);
                 visitor.AddNodeSerializer(resultSelectorSecondParameter, secondItemSerializer);
             }
 
@@ -1289,7 +1290,7 @@ internal partial class SerializerFinderVisitor
             if (visitor.IsNotKnown(expression))
             {
                 var outputType = expression.Method.GetGenericArguments()[1];
-                var outputSerializer = BsonSerializer.LookupSerializer(outputType);
+                var outputSerializer = visitor.SerializationDomain.LookupSerializer(outputType);
                 visitor.AddNodeSerializer(expression, outputSerializer);
             }
         }
@@ -1299,7 +1300,7 @@ internal partial class SerializerFinderVisitor
             if (visitor.IsNotKnown(expression))
             {
                 var outputType = expression.Method.GetGenericArguments()[1];
-                var outputSerializer = BsonSerializer.LookupSerializer(outputType);
+                var outputSerializer = visitor.SerializationDomain.LookupSerializer(outputType);
                 visitor.AddNodeSerializer(expression, outputSerializer);
             }
         }
@@ -1427,7 +1428,7 @@ internal partial class SerializerFinderVisitor
         {
             var partitionExpression = expression.Arguments[0];
             var selectorLambda = (LambdaExpression)expression.Arguments[1];
-            DeduceWindowMethodSelectorParameterSerializer(visitor,partitionExpression, selectorLambda);
+            DeduceWindowMethodSelectorParameterSerializer(visitor, partitionExpression, selectorLambda);
             visitor.DeduceSerializers(expression, selectorLambda.Body);
         }
 
@@ -1472,7 +1473,7 @@ internal partial class SerializerFinderVisitor
 
             if (expression.Method.IsOneOf(EnumerableOrQueryableMethod.SkipWhileOrTakeWhile))
             {
-                var predicateLambda =  ExpressionHelper.UnquoteLambdaIfQueryableMethod(expression.Method, expression.Arguments[1]);
+                var predicateLambda = ExpressionHelper.UnquoteLambdaIfQueryableMethod(expression.Method, expression.Arguments[1]);
                 var predicateParameter = predicateLambda.Parameters[0];
                 visitor.DeduceItemAndCollectionSerializers(predicateParameter, sourceExpression);
 
@@ -1579,7 +1580,7 @@ internal partial class SerializerFinderVisitor
 
         // Processes special cases where we do not have fixed list of methodInfos that we support,
         // but trying to deduce serializers based on method name and arguments
-        static Action<SerializerFinderVisitor, MethodCallExpression> CreateDynamicSerializerDeducer(MethodInfo method)
+        private static Action<SerializerFinderVisitor, MethodCallExpression> CreateDynamicSerializerDeducer(MethodInfo method)
         {
             return method.Name switch
             {

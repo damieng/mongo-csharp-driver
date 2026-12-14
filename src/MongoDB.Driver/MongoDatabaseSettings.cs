@@ -1,21 +1,23 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Text;
 using MongoDB.Bson.Serialization;
 using MongoDB.Driver.Core.Misc;
@@ -27,20 +29,19 @@ namespace MongoDB.Driver
     /// </summary>
     public class MongoDatabaseSettings
     {
-        // private fields
         private Setting<ReadConcern> _readConcern;
         private Setting<UTF8Encoding> _readEncoding;
         private Setting<ReadPreference> _readPreference;
         private TimeSpan? _timeout;
         private Setting<WriteConcern> _writeConcern;
         private Setting<UTF8Encoding> _writeEncoding;
+        private Setting<IBsonSerializationDomain> _serializationDomain;
 
         // the following fields are set when Freeze is called
         private bool _isFrozen;
         private int _frozenHashCode;
         private string _frozenStringRepresentation;
 
-        // constructors
         /// <summary>
         /// Creates a new instance of MongoDatabaseSettings.
         /// </summary>
@@ -102,9 +103,23 @@ namespace MongoDB.Driver
         /// <summary>
         /// Gets the serializer registry.
         /// </summary>
-        public IBsonSerializerRegistry SerializerRegistry
+        public IBsonSerializerRegistry SerializerRegistry => SerializationDomain.SerializerRegistry;
+
+        /// <summary>
+        /// Gets the serialization domain. Inherited from the client; cannot be overridden per database.
+        /// </summary>
+        internal IBsonSerializationDomain SerializationDomain
         {
-            get { return BsonSerializer.SerializerRegistry; }
+            get => _serializationDomain.Value ?? BsonSerializer.DefaultSerializationDomain;
+            private set
+            {
+                if (_isFrozen) { throw new InvalidOperationException("MongoDatabaseSettings is frozen."); }
+                if (value == null)
+                {
+                    throw new ArgumentNullException("value");
+                }
+                _serializationDomain.Value = value;
+            }
         }
 
         /// <summary>
@@ -151,7 +166,6 @@ namespace MongoDB.Driver
             }
         }
 
-        // public methods
         /// <summary>
         /// Creates a clone of the settings.
         /// </summary>
@@ -162,6 +176,7 @@ namespace MongoDB.Driver
             clone._readConcern = _readConcern.Clone();
             clone._readEncoding = _readEncoding.Clone();
             clone._readPreference = _readPreference.Clone();
+            clone._serializationDomain = _serializationDomain.Clone();
             clone._timeout = _timeout;
             clone._writeConcern = _writeConcern.Clone();
             clone._writeEncoding = _writeEncoding.Clone();
@@ -192,6 +207,7 @@ namespace MongoDB.Driver
                         _readConcern.Value == rhs._readConcern.Value &&
                         object.Equals(_readEncoding, rhs._readEncoding) &&
                         object.Equals(_readPreference.Value, rhs._readPreference.Value) &&
+                        object.ReferenceEquals(_serializationDomain.Value, rhs._serializationDomain.Value) &&
                         _timeout == rhs._timeout &&
                         _writeConcern.Value == rhs._writeConcern.Value &&
                         object.Equals(_writeEncoding, rhs._writeEncoding);
@@ -246,6 +262,7 @@ namespace MongoDB.Driver
             hash = 37 * hash + ((_readConcern.Value == null) ? 0 : _readConcern.GetHashCode());
             hash = 37 * hash + ((_readEncoding.Value == null) ? 0 : _readEncoding.GetHashCode());
             hash = 37 * hash + ((_readPreference.Value == null) ? 0 : _readPreference.Value.GetHashCode());
+            hash = 37 * hash + ((_serializationDomain.Value == null) ? 0 : RuntimeHelpers.GetHashCode(_serializationDomain.Value));
             hash = 37 * hash + _timeout?.GetHashCode() ?? 0;
             hash = 37 * hash + ((_writeConcern.Value == null) ? 0 : _writeConcern.Value.GetHashCode());
             hash = 37 * hash + ((_writeEncoding.Value == null) ? 0 : _writeEncoding.GetHashCode());
@@ -282,7 +299,6 @@ namespace MongoDB.Driver
             return string.Join(";", parts.ToArray());
         }
 
-        // internal methods
         internal void ApplyDefaultValues(IInheritableMongoClientSettings clientSettings)
         {
             if (!_readConcern.HasBeenSet)
@@ -300,6 +316,10 @@ namespace MongoDB.Driver
             if (!_timeout.HasValue)
             {
                 Timeout = clientSettings.Timeout;
+            }
+            if (!_serializationDomain.HasBeenSet)
+            {
+                SerializationDomain = clientSettings.SerializationDomain;
             }
             if (!_writeConcern.HasBeenSet)
             {

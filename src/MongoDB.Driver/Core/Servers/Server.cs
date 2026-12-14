@@ -1,18 +1,19 @@
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 #nullable disable
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
 
 using System;
 using System.Diagnostics;
@@ -185,12 +186,6 @@ namespace MongoDB.Driver.Core.Servers
             }
         }
 
-        [Obsolete("Use Invalidate with TopologyDescription instead.")]
-        public void Invalidate(string reasonInvalidated)
-        {
-            Invalidate(reasonInvalidated, responseTopologyDescription: null);
-        }
-
         public void Invalidate(string reasonInvalidated, TopologyVersion responseTopologyDescription)
         {
             Invalidate(reasonInvalidated, clearConnectionPool: true, responseTopologyDescription);
@@ -198,7 +193,6 @@ namespace MongoDB.Driver.Core.Servers
 
         public abstract void RequestHeartbeat();
 
-        // protected methods
         protected abstract void Invalidate(string reasonInvalidated, bool clearConnectionPool, TopologyVersion responseTopologyDescription);
 
         protected abstract void Dispose(bool disposing);
@@ -241,7 +235,6 @@ namespace MongoDB.Driver.Core.Servers
             return IsShutdownException(ex);
         }
 
-        // private methods
         private bool IsOpen() => _state.Value == State.Open;
 
         private void ThrowIfDisposed()
@@ -261,7 +254,6 @@ namespace MongoDB.Driver.Core.Servers
             }
         }
 
-        // nested types
         private static class State
         {
             public const int Initial = 0;

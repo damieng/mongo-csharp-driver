@@ -1,25 +1,25 @@
-﻿/* Copyright 2018-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Reflection;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.TestHelpers;
-using MongoDB.TestHelpers.XunitExtensions;
 using MongoDB.Driver.Core.WireProtocol.Messages.Encoders;
+using MongoDB.TestHelpers.XunitExtensions;
 using Xunit;
 
 namespace MongoDB.Driver.Core.Operations
@@ -131,7 +131,6 @@ namespace MongoDB.Driver.Core.Operations
             result.Should().Be("{ fakeOperation : 1 }");
         }
 
-        // private methods
         private EndTransactionOperation CreateSubject(
             BsonDocument recoveryToken = null,
             WriteConcern writeConcern = null,
@@ -144,16 +143,13 @@ namespace MongoDB.Driver.Core.Operations
             };
         }
 
-        // nested types
         private class FakeEndTransactionOperation : EndTransactionOperation
         {
-            // public constructors
             public FakeEndTransactionOperation(BsonDocument recoveryToken, WriteConcern writeConcern)
                 : base(recoveryToken, writeConcern)
             {
             }
 
-            // public properties
             protected override string CommandName => "fakeOperation";
         }
     }
@@ -213,17 +209,16 @@ namespace MongoDB.Driver.Core.Operations
 
     internal static class EndTransactionOperationReflector
     {
-        // fields
         public static BsonDocument _recoveryToken(this EndTransactionOperation obj) => (BsonDocument)Reflector.GetFieldValue(obj, nameof(_recoveryToken));
 
-        // properties
         public static string CommandName(this EndTransactionOperation obj) => (string)Reflector.GetPropertyValue(obj, nameof(CommandName));
 
-        // methods
         public static BsonDocument CreateCommand(this EndTransactionOperation obj)
         {
             var methodInfo = typeof(EndTransactionOperation).GetMethod("CreateCommand", BindingFlags.NonPublic | BindingFlags.Instance, null, [typeof(OperationContext), typeof(WriteConcern)], null);
-            return (BsonDocument)methodInfo.Invoke(obj, [OperationContext.NoTimeout, obj.WriteConcern]);
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
+            return (BsonDocument)methodInfo.Invoke(obj, [operationContext, obj.WriteConcern]);
         }
     }
 }

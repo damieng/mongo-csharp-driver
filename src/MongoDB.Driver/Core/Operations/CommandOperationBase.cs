@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System.Threading.Tasks;
 using MongoDB.Bson;
@@ -26,9 +27,9 @@ namespace MongoDB.Driver.Core.Operations
 {
     internal abstract class CommandOperationBase<TCommandResult>
     {
-        private DatabaseNamespace _databaseNamespace;
-        private MessageEncoderSettings _messageEncoderSettings;
-        private IBsonSerializer<TCommandResult> _resultSerializer;
+        private readonly DatabaseNamespace _databaseNamespace;
+        private readonly MessageEncoderSettings _messageEncoderSettings;
+        private readonly IBsonSerializer<TCommandResult> _resultSerializer;
 
         protected CommandOperationBase(DatabaseNamespace databaseNamespace,
             IBsonSerializer<TCommandResult> resultSerializer,
@@ -54,10 +55,9 @@ namespace MongoDB.Driver.Core.Operations
             get { return _resultSerializer; }
         }
 
-        protected TCommandResult ExecuteProtocol(OperationContext operationContext, IChannelHandle channel, ICoreSessionHandle session, ReadPreference readPreference, BsonDocument command) =>
+        protected TCommandResult ExecuteProtocol(OperationContext operationContext, IChannelHandle channel, ReadPreference readPreference, BsonDocument command) =>
             channel.Command(
                 operationContext,
-                session,
                 readPreference,
                 _databaseNamespace,
                 command,
@@ -70,20 +70,18 @@ namespace MongoDB.Driver.Core.Operations
         protected TCommandResult ExecuteProtocol(
             OperationContext operationContext,
             IChannelSource channelSource,
-            ICoreSessionHandle session,
             ReadPreference readPreference,
             BsonDocument command)
         {
             using (var channel = channelSource.GetChannel(operationContext))
             {
-                return ExecuteProtocol(operationContext, channel, session, readPreference, command);
+                return ExecuteProtocol(operationContext, channel, readPreference, command);
             }
         }
 
-        protected Task<TCommandResult> ExecuteProtocolAsync(OperationContext operationContext, IChannelHandle channel, ICoreSessionHandle session, ReadPreference readPreference, BsonDocument command) =>
+        protected Task<TCommandResult> ExecuteProtocolAsync(OperationContext operationContext, IChannelHandle channel, ReadPreference readPreference, BsonDocument command) =>
            channel.CommandAsync(
                 operationContext,
-                session,
                 readPreference,
                 _databaseNamespace,
                 command,
@@ -96,13 +94,12 @@ namespace MongoDB.Driver.Core.Operations
         protected async Task<TCommandResult> ExecuteProtocolAsync(
             OperationContext operationContext,
             IChannelSource channelSource,
-            ICoreSessionHandle session,
             ReadPreference readPreference,
             BsonDocument command)
         {
             using (var channel = await channelSource.GetChannelAsync(operationContext).ConfigureAwait(false))
             {
-                return await ExecuteProtocolAsync(operationContext, channel, session, readPreference, command).ConfigureAwait(false);
+                return await ExecuteProtocolAsync(operationContext, channel, readPreference, command).ConfigureAwait(false);
             }
         }
     }

@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -113,7 +113,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Serializers
                 var valueType = __testCases[i].ValueType;
                 var valueAsJson = __testCases[i].ValueAsJson;
                 var projectionAsString = __testCases[i].Projection.ToString();
-                yield return new object[] { valueType, i, valueAsJson, projectionAsString  };
+                yield return new object[] { valueType, i, valueAsJson, projectionAsString };
             }
         }
 
@@ -121,7 +121,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Serializers
         [MemberData(nameof(Convert_to_BsonValue_from_TValue_should_work_MemberData))]
         public void Convert_to_BsonValue_from_TValue_should_work_invoker(Type valueType, int i, string valueAsJson, string projectionAsString)
         {
-            var testMethodInfo = this.GetType().GetMethod(nameof(Convert_to_BsonValue_from_TValue_should_work));
+            var testMethodInfo = GetType().GetMethod(nameof(Convert_to_BsonValue_from_TValue_should_work));
             var testMethod = testMethodInfo.MakeGenericMethod(valueType);
             testMethod.Invoke(this, new object[] { i, valueAsJson, projectionAsString });
         }

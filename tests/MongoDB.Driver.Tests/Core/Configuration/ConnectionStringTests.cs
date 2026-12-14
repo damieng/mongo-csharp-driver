@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -22,7 +22,7 @@ using System.Net.Sockets;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson.TestHelpers;
-using MongoDB.Driver.Core.Compression;
+using MongoDB.Driver.Compression;
 using MongoDB.Driver.Core.Servers;
 using MongoDB.TestHelpers.XunitExtensions;
 using Xunit;
@@ -105,7 +105,7 @@ namespace MongoDB.Driver.Core.Configuration
             }
 
             result.IsResolved.Should().BeTrue();
-            result.ToString().Should().Be(expectedResult);
+            result.ToUnredactedString().Should().Be(expectedResult);
         }
 
         [Theory]
@@ -181,7 +181,7 @@ namespace MongoDB.Driver.Core.Configuration
             }
 
             result.IsResolved.Should().BeTrue();
-            result.ToString().Should().Be(expectedResult);
+            result.ToUnredactedString().Should().Be(expectedResult);
         }
 
         [Fact]
@@ -385,18 +385,10 @@ namespace MongoDB.Driver.Core.Configuration
             subject.LocalThreshold.Should().Be(null);
             subject.SocketTimeout.Should().Be(null);
             subject.ServerMonitoringMode.Should().Be(null);
-#pragma warning disable 618
-            subject.Ssl.Should().Be(null);
-            subject.SslVerifyCertificate.Should().Be(null);
-#pragma warning restore 618
             subject.Timeout.Should().Be(null);
             subject.Tls.Should().Be(null);
             subject.TlsInsecure.Should().Be(null);
             subject.Username.Should().BeNull();
-#pragma warning disable 618
-            subject.WaitQueueMultiple.Should().Be(null);
-            subject.WaitQueueSize.Should().Be(null);
-#pragma warning restore 618
             subject.WaitQueueTimeout.Should().Be(null);
             subject.W.Should().BeNull();
             subject.WTimeout.Should().Be(null);
@@ -445,8 +437,6 @@ namespace MongoDB.Driver.Core.Configuration
 #if DEBUG // TODO: CSOT: Make it public when CSOT will be ready for GA
                 "timeout=42ms;" +
 #endif
-                "waitQueueMultiple=10;" +
-                "waitQueueSize=30;" +
                 "waitQueueTimeout=60ms;" +
                 "w=4;" +
                 "wtimeout=20ms";
@@ -490,20 +480,12 @@ namespace MongoDB.Driver.Core.Configuration
             subject.LocalThreshold.Should().Be(TimeSpan.FromMilliseconds(50));
             subject.SocketTimeout.Should().Be(TimeSpan.FromMilliseconds(40));
             subject.ServerMonitoringMode.Should().Be(ServerMonitoringMode.Stream);
-#pragma warning disable 618
-            subject.Ssl.Should().BeFalse();
-            subject.SslVerifyCertificate.Should().Be(true);
-#pragma warning restore 618
 #if DEBUG // TODO: CSOT: Make it public when CSOT will be ready for GA
             subject.Timeout.Should().Be(TimeSpan.FromMilliseconds(42));
 #endif
             subject.Tls.Should().BeFalse();
             subject.TlsInsecure.Should().Be(false);
             subject.Username.Should().Be("user");
-#pragma warning disable 618
-            subject.WaitQueueMultiple.Should().Be(10);
-            subject.WaitQueueSize.Should().Be(30);
-#pragma warning restore 618
             subject.WaitQueueTimeout.Should().Be(TimeSpan.FromMilliseconds(60));
             subject.W.Should().Be(WriteConcern.WValue.Parse("4"));
             subject.WTimeout.Should().Be(TimeSpan.FromMilliseconds(20));
@@ -587,17 +569,20 @@ namespace MongoDB.Driver.Core.Configuration
         }
 
         [Theory]
-        [InlineData("mongodb://nam!@#$%^&*())e:password@localhost", "mongodb://<hidden>@localhost")]
-        [InlineData("://nam!@#$%^&*())e:password@loc", "://<hidden>@loc")]
-        [InlineData("://nam!@#$%^&*())e@loc", "://<hidden>@loc")]
-        [InlineData("mongodb://nameloc@", "mongodb://<hidden>@")]
-        [InlineData("mongodb+srv://nameloc@", "mongodb+srv://<hidden>@")]
-        [InlineData("ongodb://username:password@localhost/?replicaSet=@x", "ongodb://<hidden>@localhost/?replicaSet=@x")]
-        public void When_connectionstring_invalid_security_data_should_be_protected(string connectionString, string protectedConnectionString)
+        [InlineData("mongodb://nam!@#$%^&*())e:password@localhost", "nam!@#$%^&*())e", "password")]
+        [InlineData("://nam!@#$%^&*())e:password@loc", "nam!@#$%^&*())e", "password")]
+        [InlineData("://nam!@#$%^&*())e@loc", "nam!@#$%^&*())e")]
+        [InlineData("mongodb://nameloc@", "nameloc")]
+        [InlineData("mongodb+srv://nameloc@", "nameloc")]
+        [InlineData("ongodb://username:password@localhost/?replicaSet=@x", "username", "password")]
+        public void When_connectionstring_invalid_security_data_should_not_leak(string connectionString, params string[] sentinelData)
         {
             var exception = Record.Exception(() => new ConnectionString(connectionString));
             var e = exception.Should().BeOfType<MongoConfigurationException>().Subject;
-            e.Message.Should().StartWith($"The connection string '{protectedConnectionString}'");
+            foreach (var sentinel in sentinelData)
+            {
+                e.Message.Should().NotContainEquivalentOf(sentinel);
+            }
         }
 
         [Theory]
@@ -1084,9 +1069,8 @@ namespace MongoDB.Driver.Core.Configuration
         {
             var subject = new ConnectionString(connectionString);
 
-#pragma warning disable 618
-            subject.Ssl.Should().Be(ssl);
-#pragma warning restore 618
+            // the ssl keyword remains supported and is an alias for tls
+            subject.Tls.Should().Be(ssl);
         }
 
         [Theory]
@@ -1096,9 +1080,8 @@ namespace MongoDB.Driver.Core.Configuration
         {
             var subject = new ConnectionString(connectionString);
 
-#pragma warning disable 618
-            subject.SslVerifyCertificate.Should().Be(sslVerifyCertificate);
-#pragma warning restore 618
+            // the sslVerifyCertificate keyword remains supported and is the inverse of tlsInsecure
+            subject.TlsInsecure.Should().Be(!sslVerifyCertificate);
         }
 
 #if DEBUG // TODO: CSOT: Make it public when CSOT will be ready for GA
@@ -1176,35 +1159,6 @@ namespace MongoDB.Driver.Core.Configuration
         }
 
         [Theory]
-        [InlineData("mongodb://localhost?waitQueueMultiple=-1", -1)]
-        [InlineData("mongodb://localhost?waitQueueMultiple=0", 0)]
-        [InlineData("mongodb://localhost?waitQueueMultiple=1", 1)]
-        [InlineData("mongodb://localhost?waitQueueMultiple=20", 20)]
-        [InlineData("mongodb://localhost?waitQueueMultiple=2.3", 2.3)]
-        public void When_waitQueueMultiple_is_specified(string connectionString, double waitQueueMultiple)
-        {
-            var subject = new ConnectionString(connectionString);
-
-#pragma warning disable 618
-            subject.WaitQueueMultiple.Should().Be(waitQueueMultiple);
-#pragma warning restore 618
-        }
-
-        [Theory]
-        [InlineData("mongodb://localhost?waitQueueSize=-1", -1)]
-        [InlineData("mongodb://localhost?waitQueueSize=0", 0)]
-        [InlineData("mongodb://localhost?waitQueueSize=1", 1)]
-        [InlineData("mongodb://localhost?waitQueueSize=20", 20)]
-        public void When_waitQueueSize_is_specified(string connectionString, int waitQueueSize)
-        {
-            var subject = new ConnectionString(connectionString);
-
-#pragma warning disable 618
-            subject.WaitQueueSize.Should().Be(waitQueueSize);
-#pragma warning restore 618
-        }
-
-        [Theory]
         [InlineData("mongodb://localhost?waitQueueTimeout=15ms", 15)]
         [InlineData("mongodb://localhost?waitQueueTimeoutMS=15", 15)]
         [InlineData("mongodb://localhost?waitQueueTimeout=15", 1000 * 15)]
@@ -1272,6 +1226,83 @@ namespace MongoDB.Driver.Core.Configuration
         }
 
         [Theory]
+        [InlineData("mydomain.net", ".mydomain.net")]
+        [InlineData(".mydomain.net", ".mydomain.net")]
+        [InlineData(".mydomain.net.", ".mydomain.net")]
+        [InlineData(".MyDomain.NET", ".mydomain.net")]
+        [InlineData("example.公司.cn", ".example.xn--55qx5d.cn")]
+        [InlineData("пример.рф", ".xn--e1afmkfd.xn--p1ai")]
+        [InlineData("xn--bcher-kva.com", ".xn--bcher-kva.com")]
+        [InlineData("internal", ".internal")]
+        [InlineData("local", ".local")]
+        [InlineData(".CORP.", ".corp")]
+        [InlineData(".my_domain.net", ".my_domain.net")]
+        public void NormalizeSrvAllowedHostsSuffix_should_return_expected_result(string suffix, string expectedResult)
+        {
+            var result = ConnectionString.NormalizeSrvAllowedHostsSuffix(suffix);
+
+            result.Should().Be(expectedResult);
+        }
+
+        [Theory]
+        [InlineData("com")]
+        [InlineData("mydomain")]
+        [InlineData("internals")]
+        public void NormalizeSrvAllowedHostsSuffix_should_throw_when_suffix_is_a_single_label_that_is_not_a_valid_name(string suffix)
+        {
+            var exception = Record.Exception(() => ConnectionString.NormalizeSrvAllowedHostsSuffix(suffix));
+
+            exception.Should().BeOfType<MongoConfigurationException>();
+            exception.Message.Should().Contain("must name at least two domain labels");
+        }
+
+        [Theory]
+        [InlineData("xn--host.mydomain.net")]
+        [InlineData("XN--HOST.mydomain.net")]
+        public void NormalizeSrvAllowedHostsSuffix_should_throw_when_suffix_has_no_A_label_form(string suffix)
+        {
+            var exception = Record.Exception(() => ConnectionString.NormalizeSrvAllowedHostsSuffix(suffix));
+
+            exception.Should().BeOfType<MongoConfigurationException>();
+            exception.Message.Should().Contain("is not a valid domain name");
+        }
+
+        [Theory]
+        [InlineData("host.mydomain.net", "host.mydomain.net")]
+        [InlineData("host.mydomain.net.", "host.mydomain.net")]
+        [InlineData("HOST.MyDomain.NET", "host.mydomain.net")]
+        [InlineData("HOST.MyDomain.NET.", "host.mydomain.net")]
+        [InlineData("host.example.公司.cn", "host.example.xn--55qx5d.cn")]
+        [InlineData("host.xn--55qx5d.cn", "host.xn--55qx5d.cn")]
+        [InlineData("xn--bcher-kva.com", "xn--bcher-kva.com")]
+        [InlineData("XN--BCHER-KVA.com", "xn--bcher-kva.com")]
+        [InlineData("localhost", "localhost")]
+        public void TryNormalizeHostName_should_return_expected_result(string host, string expectedResult)
+        {
+            var result = ConnectionString.TryNormalizeHostName(host, out var normalizedHost);
+
+            result.Should().BeTrue();
+            normalizedHost.Should().Be(expectedResult);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData(".")]
+        [InlineData("host..mydomain.net")]
+        [InlineData("xn--host.mydomain.net")]
+        [InlineData("XN--HOST.mydomain.net")]
+        [InlineData("a b.com")]
+        [InlineData("a/b.com")]
+        [InlineData("a:27017.com")]
+        public void TryNormalizeHostName_should_return_false_when_host_has_no_A_label_form(string host)
+        {
+            var result = ConnectionString.TryNormalizeHostName(host, out var normalizedHost);
+
+            result.Should().BeFalse();
+            normalizedHost.Should().BeNull();
+        }
+
+        [Theory]
         [InlineData("mongodb://localhost?proxyHost=222.222.222.12", "222.222.222.12", null, null, null)]
         [InlineData("mongodb://localhost?proxyHost=222.222.222.12&proxyPort=8080", "222.222.222.12", 8080, null, null)]
         [InlineData("mongodb://localhost?proxyHost=example.com", "example.com", null, null, null)]
@@ -1327,7 +1358,7 @@ namespace MongoDB.Driver.Core.Configuration
 
         [Theory]
         [ParameterAttributeData]
-        public void Valid_srvMaxHosts_with_mongodbsrv_scheme_should_be_valid([Values(0, 42)]int srvMaxHosts)
+        public void Valid_srvMaxHosts_with_mongodbsrv_scheme_should_be_valid([Values(0, 42)] int srvMaxHosts)
         {
             var subject = new ConnectionString($"mongodb+srv://cluster0.10gen.cc/?srvMaxHosts={srvMaxHosts}");
 
@@ -1387,7 +1418,7 @@ namespace MongoDB.Driver.Core.Configuration
 
             var resolved = subject.Resolve();
 
-            resolved.ToString().Should().Be("mongodb://user%40GSSAPI.COM:password@localhost.test.build.10gen.cc:27017/funny?authSource=thisDB&replicaSet=rs0&tls=true");
+            resolved.ToUnredactedString().Should().Be("mongodb://user%40GSSAPI.COM:password@localhost.test.build.10gen.cc:27017/funny?authSource=thisDB&replicaSet=rs0&tls=true");
         }
 
         [Fact]
@@ -1401,7 +1432,7 @@ namespace MongoDB.Driver.Core.Configuration
 
             var resolved = await subject.ResolveAsync();
 
-            resolved.ToString().Should().Be("mongodb://user%40GSSAPI.COM:password@localhost.test.build.10gen.cc:27017/funny?authSource=thisDB&replicaSet=rs0&tls=true");
+            resolved.ToUnredactedString().Should().Be("mongodb://user%40GSSAPI.COM:password@localhost.test.build.10gen.cc:27017/funny?authSource=thisDB&replicaSet=rs0&tls=true");
         }
 
         [Fact]
@@ -1414,6 +1445,19 @@ namespace MongoDB.Driver.Core.Configuration
             var resolved = subject.Resolve();
 
             resolved.Should().BeSameAs(subject);
+        }
+
+        [Fact]
+        public void ToString_should_redact_credentials_and_sensitive_values()
+        {
+            var subject = new ConnectionString(
+                "mongodb://SECRETuser:SECRETpass@db.internal/?proxyHost=p.example.com&proxyUsername=SECRETpu&proxyPassword=SECRETpp");
+
+            var result = subject.ToString();
+
+            result.Should().NotContainEquivalentOf("SECRET");
+            result.Should().StartWith("mongodb://<redacted>:<redacted>@db.internal");
+            subject.ToUnredactedString().Should().Contain("SECRETpass");
         }
     }
 

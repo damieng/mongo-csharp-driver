@@ -1,24 +1,21 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Shared;
 
@@ -29,7 +26,6 @@ namespace MongoDB.Driver
     /// </summary>
     public sealed class CollectionNamespace : IEquatable<CollectionNamespace>
     {
-        // static methods
         /// <summary>
         /// Creates a new instance of the <see cref="CollectionNamespace"/> class from a collection full name.
         /// </summary>
@@ -57,23 +53,13 @@ namespace MongoDB.Driver
         /// </summary>
         /// <param name="collectionName">The name of the collection.</param>
         /// <returns>Whether the specified collection name is valid.</returns>
-        public static bool IsValid(string collectionName)
-        {
-            if (string.IsNullOrWhiteSpace(collectionName))
-            {
-                return false;
-            }
+        public static bool IsValid(string collectionName) =>
+            !string.IsNullOrWhiteSpace(collectionName) && !StringUtilities.ContainsNul(collectionName);
 
-            var index = collectionName.IndexOf('\0');
-            return index == -1;
-        }
-
-        // fields
         private readonly string _collectionName;
         private readonly DatabaseNamespace _databaseNamespace;
         private readonly string _fullName;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="CollectionNamespace"/> class.
         /// </summary>
@@ -96,7 +82,6 @@ namespace MongoDB.Driver
             _fullName = _databaseNamespace.DatabaseName + "." + _collectionName;
         }
 
-        // properties
         /// <summary>
         /// Gets the name of the collection.
         /// </summary>
@@ -130,7 +115,6 @@ namespace MongoDB.Driver
             get { return _fullName; }
         }
 
-        // methods
         /// <inheritdoc/>
         public bool Equals(CollectionNamespace other)
         {

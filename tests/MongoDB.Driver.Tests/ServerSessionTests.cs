@@ -1,17 +1,17 @@
-﻿/* Copyright 2017-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Reflection;
@@ -72,20 +72,6 @@ namespace MongoDB.Driver.Tests
         }
 
         [Fact]
-        public void AdvanceTransactionNumber_should_do_nothing()
-        {
-            Mock<ICoreServerSession> mockCoreServerSession;
-            var subject = CreateSubject(out mockCoreServerSession);
-
-#pragma warning disable 618
-            var result = subject.AdvanceTransactionNumber();
-#pragma warning restore
-
-            result.Should().Be(-1);
-            mockCoreServerSession.Verify(m => m.AdvanceTransactionNumber(), Times.Never);
-        }
-
-        [Fact]
         public void Dispose_should_not_call_coreServerSession_Dispose()
         {
             Mock<ICoreServerSession> mockCoreServerSession;
@@ -96,20 +82,6 @@ namespace MongoDB.Driver.Tests
             mockCoreServerSession.Verify(m => m.Dispose(), Times.Never);
         }
 
-        [Fact]
-        public void WasUsed_should_do_nothing()
-        {
-            Mock<ICoreServerSession> mockCoreServerSession;
-            var subject = CreateSubject(out mockCoreServerSession);
-
-#pragma warning disable 618
-            subject.WasUsed();
-#pragma warning restore
-
-            mockCoreServerSession.Verify(m => m.WasUsed(), Times.Never);
-        }
-
-        // private methods
         private ServerSession CreateSubject(out Mock<ICoreServerSession> mockCoreServerSession)
         {
             mockCoreServerSession = new Mock<ICoreServerSession>();

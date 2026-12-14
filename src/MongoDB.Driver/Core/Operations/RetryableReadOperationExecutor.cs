@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -25,7 +26,6 @@ namespace MongoDB.Driver.Core.Operations
 {
     internal static class RetryableReadOperationExecutor
     {
-        // public static methods
         public static TResult Execute<TResult>(OperationContext operationContext, IRetryableReadOperation<TResult> operation, RetryableReadContext context)
         {
             HashSet<ServerDescription> deprioritizedServers = null;
@@ -46,10 +46,10 @@ namespace MongoDB.Driver.Core.Operations
 
                     var operationResult = operation.ExecuteAttempt(operationContext, context, totalAttempts, transactionNumber: null);
 
-                    if (context.Binding.Session.Id != null &&
-                        context.Binding.Session.IsInTransaction)
+                    if (operationContext.Session.Id != null &&
+                        operationContext.Session.IsInTransaction)
                     {
-                        context.Binding.Session.CurrentTransaction.HasCompletedCommand = true;
+                        operationContext.Session.CurrentTransaction.HasCompletedCommand = true;
                     }
 
                     return operationResult;
@@ -97,10 +97,10 @@ namespace MongoDB.Driver.Core.Operations
 
                     var operationResult = await operation.ExecuteAttemptAsync(operationContext, context, totalAttempts, transactionNumber: null).ConfigureAwait(false);
 
-                    if (context.Binding.Session.Id != null &&
-                        context.Binding.Session.IsInTransaction)
+                    if (operationContext.Session.Id != null &&
+                        operationContext.Session.IsInTransaction)
                     {
-                        context.Binding.Session.CurrentTransaction.HasCompletedCommand = true;
+                        operationContext.Session.CurrentTransaction.HasCompletedCommand = true;
                     }
 
                     return operationResult;
@@ -115,14 +115,22 @@ namespace MongoDB.Driver.Core.Operations
                         throw originalException;
                     }
 
+                    // We bail early if the backoff would exceed the CSOT deadline. The cancellation token alone does not
+                    // fire when the deadline elapses, so without this check the delay would ignore the remaining timeout.
+                    var remaining = operationContext.RemainingTimeout;
+                    if (remaining != Timeout.InfiniteTimeSpan && remaining < backoff)
+                    {
+                        throw originalException;
+                    }
+
                     await Task.Delay(backoff, operationContext.CancellationToken).ConfigureAwait(false);
                     deprioritizedServers = UpdateServerList(server, deprioritizedServers, ex, context.EnableOverloadRetargeting);
                 }
             }
         }
 
-        // private static methods
-        private static bool ShouldRetry(OperationContext operationContext,
+        private static bool ShouldRetry(
+            OperationContext operationContext,
             RetryableReadContext context,
             bool isOperationRetryable,
             Exception exception,
@@ -145,7 +153,7 @@ namespace MongoDB.Driver.Core.Operations
             var isRetryableException = RetryabilityHelper.IsRetryableException(exception);
             var isSystemOverloadedException = RetryabilityHelper.IsSystemOverloadedException(exception);
 
-            var isRetryableRead = isOperationRetryable && !context.Binding.Session.IsInTransaction && isRetryableReadException;
+            var isRetryableRead = isOperationRetryable && !operationContext.Session.IsInTransaction && isRetryableReadException;
 
             var isBackpressureRetry = isSystemOverloadedException
                                       && isRetryableException;
@@ -158,14 +166,15 @@ namespace MongoDB.Driver.Core.Operations
             if (isSystemOverloadedException)
             {
                 // If the first command in a transaction was rejected due to overload, reset to Starting so the retry re-sends startTransaction:true.
-                if (context.Binding.Session.Id != null
-                    && context.Binding.Session.IsInTransaction
-                    && context.Binding.Session.CurrentTransaction is { HasCompletedCommand: false } currentTransaction)
+                if (operationContext.Session.Id != null
+                    && operationContext.Session.IsInTransaction
+                    && operationContext.Session.CurrentTransaction is { HasCompletedCommand: false } currentTransaction)
                 {
                     currentTransaction.ResetState();
                 }
 
-                backoff = RetryabilityHelper.GetOperationRetryBackoffDelay(attempt, random);
+                var baseBackoffMs = RetryabilityHelper.GetBaseBackoffMs(exception);
+                backoff = RetryabilityHelper.GetOperationRetryBackoffDelay(attempt, random, baseBackoffMs);
 
                 return attempt <= context.MaxAdaptiveRetries;
             }

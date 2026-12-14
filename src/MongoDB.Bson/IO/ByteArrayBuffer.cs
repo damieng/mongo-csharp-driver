@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 
@@ -22,13 +22,11 @@ namespace MongoDB.Bson.IO
     /// </summary>
     public sealed class ByteArrayBuffer : IByteBuffer
     {
-        // private fields
         private byte[] _bytes;
         private bool _disposed;
         private bool _isReadOnly;
         private int _length;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ByteArrayBuffer"/> class.
         /// </summary>
@@ -61,7 +59,6 @@ namespace MongoDB.Bson.IO
             _isReadOnly = isReadOnly;
         }
 
-        // public properties
         /// <inheritdoc/>
         public int Capacity
         {
@@ -103,7 +100,6 @@ namespace MongoDB.Bson.IO
             }
         }
 
-        // public methods
         /// <inheritdoc/>
         public ArraySegment<byte> AccessBackingBytes(int position)
         {
@@ -256,7 +252,6 @@ namespace MongoDB.Bson.IO
             Buffer.BlockCopy(source, offset, _bytes, position, count);
         }
 
-        // private methods
         private void EnsureIsReadOnly()
         {
             if (!_isReadOnly)

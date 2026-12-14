@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Concurrent;
@@ -25,17 +25,20 @@ namespace MongoDB.Bson.Serialization.Conventions
     {
         private readonly ConcurrentDictionary<Type, BsonValue[]> _cachedTypeAndSubTypeDiscriminators = new();
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the ScalarDiscriminatorConvention class.
         /// </summary>
         /// <param name="elementName">The element name.</param>
         public ScalarDiscriminatorConvention(string elementName)
-            : base(elementName)
+            : this(BsonSerializationDomain.Default, elementName)
         {
         }
 
-        // public methods
+        internal ScalarDiscriminatorConvention(IBsonSerializationDomain serializationDomain, string elementName)
+            : base(serializationDomain, elementName)
+        {
+        }
+
         /// <summary>
         /// Gets the discriminator value for an actual type.
         /// </summary>
@@ -45,7 +48,7 @@ namespace MongoDB.Bson.Serialization.Conventions
         public override BsonValue GetDiscriminator(Type nominalType, Type actualType)
         {
             // TODO: this isn't quite right, not all classes are serialized using a class map serializer
-            var classMap = BsonClassMap.LookupClassMap(actualType);
+            var classMap = _serializationDomain.ClassMapRegistry.LookupClassMap(actualType);
             if (actualType != nominalType || classMap.DiscriminatorIsRequired)
             {
                 return classMap.Discriminator!;
@@ -59,7 +62,7 @@ namespace MongoDB.Bson.Serialization.Conventions
         /// <inheritdoc/>
         public BsonValue[] GetDiscriminatorsForTypeAndSubTypes(Type type)
         {
-            return _cachedTypeAndSubTypeDiscriminators.GetOrAdd(type, BsonSerializer.GetDiscriminatorsForTypeAndSubTypes);
+            return _cachedTypeAndSubTypeDiscriminators.GetOrAdd(type, _serializationDomain.GetDiscriminatorsForTypeAndSubTypes);
         }
     }
 }

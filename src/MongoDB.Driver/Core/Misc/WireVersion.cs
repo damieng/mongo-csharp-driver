@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -137,6 +138,10 @@ namespace MongoDB.Driver.Core.Misc
         /// Wire version 29.
         /// </summary>
         public const int Server90 = 29;
+        /// <summary>
+        /// Wire version 30.
+        /// </summary>
+        public const int Server91 = 30;
 
         // note: keep WireVersion.cs and ServerVersion.cs in sync
 
@@ -177,10 +182,11 @@ namespace MongoDB.Driver.Core.Misc
             new WireVersionInfo(wireVersion: 26, major: 8, minor: 1),
             new WireVersionInfo(wireVersion: 27, major: 8, minor: 2),
             new WireVersionInfo(wireVersion: 28, major: 8, minor: 3),
-            new WireVersionInfo(wireVersion: 29, major: 9, minor: 0)
+            new WireVersionInfo(wireVersion: 29, major: 9, minor: 0),
+            new WireVersionInfo(wireVersion: 30, major: 9, minor: 1)
         };
 
-        private static Range<int> __supportedWireVersionRange = CreateSupportedWireVersionRange(minWireVersion: Server44, maxWireVersion: Server90);
+        private static readonly Range<int> __supportedWireVersionRange = CreateSupportedWireVersionRange(minWireVersion: Server44, maxWireVersion: Server91);
 
         private static Range<int> CreateSupportedWireVersionRange(int minWireVersion, int maxWireVersion)
         {
@@ -193,10 +199,8 @@ namespace MongoDB.Driver.Core.Misc
             return new Range<int>(minWireVersion, maxWireVersion);
         }
 
-        // public static properties
         public static Range<int> SupportedWireVersionRange => __supportedWireVersionRange;
 
-        // public static methods
         public static string GetServerVersionForErrorMessage(int wireVersion)
         {
             var approximateServerVersion = WireVersion.ToServerVersion(wireVersion);

@@ -1,12 +1,10 @@
-﻿#nullable disable
-/*
- * Copyright 2019–present MongoDB, Inc.
+/* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *   http://www.apache.org/licenses/LICENSE-2.0
+ * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -15,9 +13,12 @@
  * limitations under the License.
  */
 
+#nullable disable
+
 namespace MongoDB.Driver.Encryption
 {
-    internal enum LogLevel {
+    internal enum LogLevel
+    {
         MONGOCRYPT_LOG_LEVEL_FATAL = 0,
         MONGOCRYPT_LOG_LEVEL_ERROR = 1,
         MONGOCRYPT_LOG_LEVEL_WARNING = 2,

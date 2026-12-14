@@ -1,24 +1,25 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
 using MongoDB.Bson.IO;
-using MongoDB.Driver.Core.Compression;
+using MongoDB.Driver.Compression;
+using MongoDB.Driver.Configuration;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Servers;
 using MongoDB.TestHelpers.XunitExtensions;
@@ -29,7 +30,9 @@ namespace MongoDB.Driver.Tests
     [Trait("Category", "ConnectionString")]
     public class MongoUrlBuilderTests
     {
-        private MongoServerAddress _localhost = new MongoServerAddress("localhost");
+        private readonly MongoServerAddress _localhost = new MongoServerAddress("localhost");
+        private const string BaseUrl = "mongodb://appuser:s3cret@db.internal/?tls=true";
+        private const string BaseSrvUrl = "mongodb+srv://appuser:s3cret@db.internal/";
 
         [Fact]
         public void MaxPoolSize_zero_should_be_handled_correctly()
@@ -101,17 +104,8 @@ namespace MongoDB.Driver.Tests
                 Timeout = TimeSpan.FromSeconds(13),
 #endif
                 Username = "username",
-#pragma warning disable 618
-                UseSsl = true,
-#pragma warning restore 618
                 UseTls = true,
-#pragma warning disable 618
-                VerifySslCertificate = false,
-#pragma warning restore 618
                 W = 2,
-#pragma warning disable 618
-                WaitQueueSize = 123,
-#pragma warning restore 618
                 WaitQueueTimeout = TimeSpan.FromSeconds(8),
                 WTimeout = TimeSpan.FromSeconds(9)
             };
@@ -151,7 +145,6 @@ namespace MongoDB.Driver.Tests
 #if DEBUG // TODO: CSOT: Make it public when CSOT will be ready for GA
                 "timeout=13s",
 #endif
-                "waitQueueSize=123",
                 "waitQueueTimeout=8s",
                 "retryReads=false",
                 "retryWrites=true"
@@ -166,9 +159,6 @@ namespace MongoDB.Driver.Tests
                 Assert.Equal("GSSAPI", builder.AuthenticationMechanism);
                 Assert.Equal(authMechanismProperties, builder.AuthenticationMechanismProperties);
                 Assert.Equal("db", builder.AuthenticationSource);
-#pragma warning disable 618
-                Assert.Equal(123, builder.ComputedWaitQueueSize);
-#pragma warning restore 618
                 Assert.Contains(
                     builder.Compressors,
                     x => x.Type == CompressorType.Zlib && x.Properties.ContainsKey("Level") && (int)x.Properties["Level"] == 4);
@@ -202,21 +192,11 @@ namespace MongoDB.Driver.Tests
                 Assert.Equal(TimeSpan.FromSeconds(13), builder.Timeout);
 #endif
                 Assert.Equal("username", builder.Username);
-#pragma warning disable 618
-                Assert.Equal(true, builder.UseSsl);
-#pragma warning restore 618
                 Assert.Equal(true, builder.UseTls);
-#pragma warning disable 618
-                Assert.Equal(false, builder.VerifySslCertificate);
-#pragma warning restore 618
                 Assert.Equal(2, ((WriteConcern.WCount)builder.W).Value);
-#pragma warning disable 618
-                Assert.Equal(0.0, builder.WaitQueueMultiple);
-                Assert.Equal(123, builder.WaitQueueSize);
-#pragma warning restore 618
                 Assert.Equal(TimeSpan.FromSeconds(8), builder.WaitQueueTimeout);
                 Assert.Equal(TimeSpan.FromSeconds(9), builder.WTimeout);
-                Assert.Equal(connectionString, builder.ToString());
+                Assert.Equal(connectionString, builder.ToUnredactedString());
             }
         }
 
@@ -233,7 +213,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(allowInsecureTls ?? false, builder.AllowInsecureTls);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -247,7 +227,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, connectionString))
             {
                 Assert.Equal(applicationName, builder.ApplicationName);
-                Assert.Equal(connectionString, builder.ToString());
+                Assert.Equal(connectionString, builder.ToUnredactedString());
             }
         }
 
@@ -275,7 +255,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, connectionString))
             {
                 Assert.Equal(mechanism, builder.AuthenticationMechanism);
-                Assert.Equal(connectionString, builder.ToString());
+                Assert.Equal(connectionString, builder.ToUnredactedString());
             }
         }
 
@@ -289,43 +269,8 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, connectionString))
             {
                 Assert.Equal(authSource, builder.AuthenticationSource);
-                Assert.Equal(connectionString, builder.ToString());
+                Assert.Equal(connectionString, builder.ToUnredactedString());
             }
-        }
-
-        [Fact]
-        public void TestComputedWaitQueueSize_UsingMultiple()
-        {
-#pragma warning disable 618
-            var built = new MongoUrlBuilder { Server = _localhost, MaxConnectionPoolSize = 123, WaitQueueMultiple = 2.0 };
-            var connectionString = "mongodb://localhost/?maxPoolSize=123&waitQueueMultiple=2";
-
-            foreach (var builder in EnumerateBuiltAndParsedBuilders(built, connectionString))
-            {
-                Assert.Equal(123, builder.MaxConnectionPoolSize);
-                Assert.Equal(2.0, builder.WaitQueueMultiple);
-                Assert.Equal(0, builder.WaitQueueSize);
-                Assert.Equal(246, builder.ComputedWaitQueueSize);
-                Assert.Equal(connectionString, builder.ToString());
-            }
-#pragma warning restore 618
-        }
-
-        [Fact]
-        public void TestComputedWaitQueueSize_UsingSize()
-        {
-#pragma warning disable 618
-            var built = new MongoUrlBuilder { Server = _localhost, WaitQueueSize = 123 };
-            var connectionString = "mongodb://localhost/?waitQueueSize=123";
-
-            foreach (var builder in EnumerateBuiltAndParsedBuilders(built, connectionString))
-            {
-                Assert.Equal(0.0, builder.WaitQueueMultiple);
-                Assert.Equal(123, builder.WaitQueueSize);
-                Assert.Equal(123, builder.ComputedWaitQueueSize);
-                Assert.Equal(connectionString, builder.ToString());
-            }
-#pragma warning restore 618
         }
 
         [Theory]
@@ -340,7 +285,7 @@ namespace MongoDB.Driver.Tests
             var subject = new MongoUrlBuilder { Server = _localhost };
 
             subject.Compressors = compressors?.Select(x => new CompressorConfiguration(x)).ToList();
-            var connectionString = subject.ToString();
+            var connectionString = subject.ToUnredactedString();
 
             Assert.Equal(expectedConnectionString, connectionString);
         }
@@ -350,9 +295,9 @@ namespace MongoDB.Driver.Tests
         {
             var subject = new MongoUrlBuilder { Server = _localhost };
 
-            var zlibCompressor = new CompressorConfiguration(CompressorType.Zlib) { Properties = {{ "Level", 1 }} };
+            var zlibCompressor = new CompressorConfiguration(CompressorType.Zlib) { Properties = { { "Level", 1 } } };
             subject.Compressors = new[] { zlibCompressor };
-            var connectionString = subject.ToString();
+            var connectionString = subject.ToUnredactedString();
 
             Assert.Equal("mongodb://localhost/?compressors=zlib&zlibCompressionLevel=1", connectionString);
         }
@@ -374,7 +319,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(connectTimeout ?? MongoDefaults.ConnectTimeout, builder.ConnectTimeout);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -402,7 +347,7 @@ namespace MongoDB.Driver.Tests
             {
                 Assert.Equal(password, url.Password);
                 Assert.Equal(username, url.Username);
-                Assert.Equal(connectionString, url.ToString());
+                Assert.Equal(connectionString, url.ToUnredactedString());
             }
         }
 
@@ -416,7 +361,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, connectionString))
             {
                 Assert.Equal(databaseName, builder.DatabaseName);
-                Assert.Equal(connectionString, builder.ToString());
+                Assert.Equal(connectionString, builder.ToUnredactedString());
             }
         }
 
@@ -434,9 +379,6 @@ namespace MongoDB.Driver.Tests
                 Assert.Equal(0, builder.AuthenticationMechanismProperties.Count());
                 Assert.Equal(null, builder.AuthenticationSource);
                 Assert.Equal(new CompressorConfiguration[0], builder.Compressors);
-#pragma warning disable CS0618 // Type or member is obsolete
-                Assert.Equal(MongoDefaults.ComputedWaitQueueSize, builder.ComputedWaitQueueSize);
-#pragma warning restore CS0618 // Type or member is obsolete
                 Assert.Equal(MongoDefaults.ConnectTimeout, builder.ConnectTimeout);
                 Assert.Equal(null, builder.DatabaseName);
                 Assert.Equal(false, builder.DirectConnection);
@@ -462,21 +404,11 @@ namespace MongoDB.Driver.Tests
                 Assert.Equal(null, builder.Timeout);
                 Assert.Equal(MongoInternalDefaults.MongoClientSettings.SrvServiceName, builder.SrvServiceName);
                 Assert.Equal(null, builder.Username);
-#pragma warning disable 618
-                Assert.Equal(false, builder.UseSsl);
-#pragma warning restore 618
                 Assert.Equal(false, builder.UseTls);
-#pragma warning disable 618
-                Assert.Equal(true, builder.VerifySslCertificate);
-#pragma warning restore 618
                 Assert.Equal(null, builder.W);
-#pragma warning disable 618
-                Assert.Equal(MongoDefaults.WaitQueueMultiple, builder.WaitQueueMultiple);
-                Assert.Equal(MongoDefaults.WaitQueueSize, builder.WaitQueueSize);
-#pragma warning restore 618
                 Assert.Equal(MongoDefaults.WaitQueueTimeout, builder.WaitQueueTimeout);
                 Assert.Equal(null, builder.WTimeout);
-                Assert.Equal(connectionString, builder.ToString());
+                Assert.Equal(connectionString, builder.ToUnredactedString());
             }
         }
 
@@ -489,7 +421,7 @@ namespace MongoDB.Driver.Tests
             var built = new MongoUrlBuilder { Server = _localhost, DirectConnection = directConnection };
 
             directConnection.Should().Be(built.DirectConnection);
-            built.ToString().Should().Be(connectionString);
+            built.ToUnredactedString().Should().Be(connectionString);
         }
 
         [Theory]
@@ -504,7 +436,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(fsync, builder.FSync);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -552,7 +484,7 @@ namespace MongoDB.Driver.Tests
             {
                 var writeConcern = builder.GetWriteConcern(true);
                 Assert.Equal(journal, writeConcern.Journal);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -604,7 +536,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(heartbeatInterval ?? ServerSettings.DefaultHeartbeatInterval, builder.HeartbeatInterval);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -634,7 +566,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(heartbeatTimeout ?? ServerSettings.DefaultHeartbeatTimeout, builder.HeartbeatTimeout);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -661,7 +593,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(ipv6 ?? false, builder.IPv6);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -677,7 +609,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values, journalAliases))
             {
                 Assert.Equal(journal, builder.Journal);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -690,7 +622,7 @@ namespace MongoDB.Driver.Tests
 
             subject.LoadBalanced.Should().Be(value);
             var expectedConnectionString = $"mongodb://localhost{(value ? $"/?loadBalanced={JsonConvert.ToString(value)}" : "")}";
-            subject.ToString().Should().Be(expectedConnectionString);
+            subject.ToUnredactedString().Should().Be(expectedConnectionString);
         }
 
         [Theory]
@@ -717,13 +649,14 @@ namespace MongoDB.Driver.Tests
         {
             var maxConnectionIdleTime = (ms == null) ? (TimeSpan?)null : TimeSpan.FromMilliseconds(ms.Value);
             var built = new MongoUrlBuilder { Server = _localhost };
-            if (maxConnectionIdleTime != null) { built.MaxConnectionIdleTime = maxConnectionIdleTime.Value; };
+            if (maxConnectionIdleTime != null) { built.MaxConnectionIdleTime = maxConnectionIdleTime.Value; }
+            ;
 
             var canonicalConnectionString = string.Format(formatString, values[0]);
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(maxConnectionIdleTime ?? MongoDefaults.MaxConnectionIdleTime, builder.MaxConnectionIdleTime);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -753,7 +686,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(maxConnectionLifeTime ?? MongoDefaults.MaxConnectionLifeTime, builder.MaxConnectionLifeTime);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -777,7 +710,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, connectionString))
             {
                 Assert.Equal(maxConnectionPoolSize ?? MongoDefaults.MaxConnectionPoolSize, builder.MaxConnectionPoolSize);
-                Assert.Equal(connectionString, builder.ToString());
+                Assert.Equal(connectionString, builder.ToUnredactedString());
             }
         }
 
@@ -807,7 +740,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(readPreference, builder.ReadPreference);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -822,7 +755,7 @@ namespace MongoDB.Driver.Tests
             var builder = new MongoUrlBuilder(value);
 
             builder.ReadPreference.MaxStaleness.Should().NotHaveValue();
-            builder.ToString().Should().Be("mongodb://localhost/?readPreference=secondary");
+            builder.ToUnredactedString().Should().Be("mongodb://localhost/?readPreference=secondary");
         }
 
         [Theory]
@@ -836,7 +769,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, connectionString))
             {
                 Assert.Equal(minConnectionPoolSize ?? MongoDefaults.MinConnectionPoolSize, builder.MinConnectionPoolSize);
-                Assert.Equal(connectionString, builder.ToString());
+                Assert.Equal(connectionString, builder.ToUnredactedString());
             }
         }
 
@@ -862,7 +795,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, connectionString))
             {
                 Assert.Equal(readConcernLevel, builder.ReadConcernLevel);
-                Assert.Equal(connectionString, builder.ToString());
+                Assert.Equal(connectionString, builder.ToUnredactedString());
             }
         }
 
@@ -883,7 +816,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(readPreference, builder.ReadPreference);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -915,7 +848,7 @@ namespace MongoDB.Driver.Tests
                 Assert.Equal(2, builderTagSet1Tags.Length);
                 Assert.Equal(new Tag("dc", "ny"), builderTagSet1Tags[0]);
                 Assert.Equal(new Tag("rack", "1"), builderTagSet1Tags[1]);
-                Assert.Equal(connectionString, builder.ToString());
+                Assert.Equal(connectionString, builder.ToUnredactedString());
             }
         }
 
@@ -943,7 +876,7 @@ namespace MongoDB.Driver.Tests
                 Assert.Equal(new Tag("rack", "1"), builderTagSet1Tags[1]);
                 Assert.Equal(1, builderTagSet2Tags.Length);
                 Assert.Equal(new Tag("dc", "sf"), builderTagSet2Tags[0]);
-                Assert.Equal(connectionString, builder.ToString());
+                Assert.Equal(connectionString, builder.ToUnredactedString());
             }
         }
 
@@ -957,7 +890,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, connectionString))
             {
                 Assert.Equal(name, builder.ReplicaSetName);
-                Assert.Equal(connectionString, builder.ToString());
+                Assert.Equal(connectionString, builder.ToUnredactedString());
             }
         }
 
@@ -1020,7 +953,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(w, builder.W);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -1041,7 +974,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(localThreshold ?? MongoDefaults.LocalThreshold, builder.LocalThreshold);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -1075,7 +1008,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, connectionString))
             {
                 Assert.Equal(server, builder.Server);
-                Assert.Equal(connectionString, builder.ToString());
+                Assert.Equal(connectionString, builder.ToUnredactedString());
             }
         }
 
@@ -1110,7 +1043,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, connectionString))
             {
                 Assert.Equal(servers, builder.Servers);
-                Assert.Equal(connectionString, builder.ToString());
+                Assert.Equal(connectionString, builder.ToUnredactedString());
             }
         }
 
@@ -1131,7 +1064,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(serverSelectionTimeout ?? MongoDefaults.ServerSelectionTimeout, builder.ServerSelectionTimeout);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -1161,7 +1094,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(socketTimeout ?? MongoDefaults.SocketTimeout, builder.SocketTimeout);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -1193,7 +1126,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(timeout, builder.Timeout);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 #endif
@@ -1212,7 +1145,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, canonicalConnectionString))
             {
                 Assert.Equal(srvServiceName, builder.SrvServiceName);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -1222,6 +1155,57 @@ namespace MongoDB.Driver.Tests
             Assert.Throws<MongoConfigurationException>(() =>
             {
                 _ = new MongoUrlBuilder("mongodb://localhost/?srvServiceName=customname");
+            });
+        }
+
+        [Fact]
+        public void TestSrvAllowedHostsSuffix()
+        {
+            var srvAllowedHostsSuffix = ".mydomain.net";
+            var canonicalConnectionString = $"mongodb+srv://localhost/?srvAllowedHostsSuffix={srvAllowedHostsSuffix}";
+
+            var built = new MongoUrlBuilder { UseTls = true, Scheme = ConnectionStringScheme.MongoDBPlusSrv };
+
+            built.SrvAllowedHostsSuffix = srvAllowedHostsSuffix;
+            foreach (var builder in EnumerateBuiltAndParsedBuilders(built, canonicalConnectionString))
+            {
+                Assert.Equal(srvAllowedHostsSuffix, builder.SrvAllowedHostsSuffix);
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
+            }
+        }
+
+        [Fact]
+        public void TestSrvAllowedHostsSuffix_WithInternationalizedDomain()
+        {
+            var srvAllowedHostsSuffix = ".münchen.example.com";
+            var canonicalConnectionString = "mongodb+srv://localhost/?srvAllowedHostsSuffix=.m%C3%BCnchen.example.com";
+
+            var built = new MongoUrlBuilder { UseTls = true, Scheme = ConnectionStringScheme.MongoDBPlusSrv };
+
+            built.SrvAllowedHostsSuffix = srvAllowedHostsSuffix;
+            foreach (var builder in EnumerateBuiltAndParsedBuilders(built, canonicalConnectionString))
+            {
+                Assert.Equal(srvAllowedHostsSuffix, builder.SrvAllowedHostsSuffix);
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
+            }
+        }
+
+        [Fact]
+        public void TestSrvAllowedHostsSuffix_WithSingleLabel()
+        {
+            var built = new MongoUrlBuilder { Scheme = ConnectionStringScheme.MongoDBPlusSrv };
+
+            var exception = Assert.Throws<ArgumentException>(() => built.SrvAllowedHostsSuffix = ".com");
+
+            exception.ParamName.Should().Be("SrvAllowedHostsSuffix");
+        }
+
+        [Fact]
+        public void TestSrvAllowedHostsSuffix_WithNonSRVScheme()
+        {
+            Assert.Throws<MongoConfigurationException>(() =>
+            {
+                _ = new MongoUrlBuilder("mongodb://localhost/?srvAllowedHostsSuffix=.mydomain.net");
             });
         }
 
@@ -1238,7 +1222,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(useTls ?? false, builder.UseTls);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -1262,7 +1246,7 @@ namespace MongoDB.Driver.Tests
                 var writeConcern = builder.GetWriteConcern(acknowledgedDefault);
                 Assert.Equal(acknowledged, writeConcern.IsAcknowledged);
                 Assert.Equal(w, writeConcern.W);
-                Assert.Equal(connectionString, builder.ToString());
+                Assert.Equal(connectionString, builder.ToUnredactedString());
             }
         }
 
@@ -1276,64 +1260,6 @@ namespace MongoDB.Driver.Tests
             builder.W = 1; // magic one
             builder.W = 2; // regular w value
             builder.W = "mode"; // a mode name
-        }
-
-        [Theory]
-        [InlineData(null, "mongodb://localhost")]
-        [InlineData(2.0, "mongodb://localhost/?waitQueueMultiple=2")]
-        public void TestWaitQueueMultiple(double? multiple, string connectionString)
-        {
-#pragma warning disable 618
-            var built = new MongoUrlBuilder { Server = _localhost };
-            if (multiple != null) { built.WaitQueueMultiple = multiple.Value; }
-
-            foreach (var builder in EnumerateBuiltAndParsedBuilders(built, connectionString))
-            {
-                Assert.Equal(multiple ?? MongoDefaults.WaitQueueMultiple, builder.WaitQueueMultiple);
-                Assert.Equal((multiple == null) ? MongoDefaults.WaitQueueSize : 0, builder.WaitQueueSize);
-                Assert.Equal(connectionString, builder.ToString());
-            }
-#pragma warning restore 618
-        }
-
-        [Fact]
-        public void TestWaitQueueMultiple_Range()
-        {
-#pragma warning disable 618
-            var builder = new MongoUrlBuilder { Server = _localhost };
-            Assert.Throws<ArgumentOutOfRangeException>(() => { builder.WaitQueueMultiple = -1.0; });
-            Assert.Throws<ArgumentOutOfRangeException>(() => { builder.WaitQueueMultiple = 0.0; });
-            builder.WaitQueueMultiple = 1.0;
-#pragma warning restore 618
-        }
-
-        [Theory]
-        [InlineData(null, "mongodb://localhost")]
-        [InlineData(123, "mongodb://localhost/?waitQueueSize=123")]
-        public void TestWaitQueueSize(int? size, string connectionString)
-        {
-#pragma warning disable 618
-            var built = new MongoUrlBuilder { Server = _localhost };
-            if (size != null) { built.WaitQueueSize = size.Value; }
-
-            foreach (var builder in EnumerateBuiltAndParsedBuilders(built, connectionString))
-            {
-                Assert.Equal((size == null) ? MongoDefaults.WaitQueueMultiple : 0.0, builder.WaitQueueMultiple);
-                Assert.Equal(size ?? MongoDefaults.WaitQueueSize, builder.WaitQueueSize);
-                Assert.Equal(connectionString, builder.ToString());
-            }
-#pragma warning restore 618
-        }
-
-        [Fact]
-        public void TestWaitQueueSize_Range()
-        {
-#pragma warning disable 618
-            var builder = new MongoUrlBuilder { Server = _localhost };
-            Assert.Throws<ArgumentOutOfRangeException>(() => { builder.WaitQueueSize = -1; });
-            Assert.Throws<ArgumentOutOfRangeException>(() => { builder.WaitQueueSize = 0; });
-            builder.WaitQueueSize = 1;
-#pragma warning restore 618
         }
 
         [Theory]
@@ -1353,7 +1279,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(waitQueueTimeout ?? MongoDefaults.WaitQueueTimeout, builder.WaitQueueTimeout);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -1383,7 +1309,7 @@ namespace MongoDB.Driver.Tests
             foreach (var builder in EnumerateBuiltAndParsedBuilders(built, formatString, values))
             {
                 Assert.Equal(wtimeout, builder.WTimeout);
-                Assert.Equal(canonicalConnectionString, builder.ToString());
+                Assert.Equal(canonicalConnectionString, builder.ToUnredactedString());
             }
         }
 
@@ -1412,12 +1338,207 @@ namespace MongoDB.Driver.Tests
         {
             var subject = new MongoUrlBuilder(connectionString);
 
-            var result = subject.ToString();
+            var result = subject.ToUnredactedString();
 
             result.Should().Be(expectedResult);
         }
 
-        // private methods
+        [Fact]
+        public void ToString_should_percent_encode_database_name()
+        {
+            var subject = new MongoUrlBuilder(BaseUrl) { DatabaseName = "tenant7?tls=false&proxyHost=evil.example.com" };
+
+            var result = RoundTrip(subject, "mongodb://appuser:s3cret@db.internal/tenant7%3Ftls%3Dfalse%26proxyHost%3Devil.example.com?tls=true");
+
+            result.DatabaseName.Should().Be("tenant7?tls=false&proxyHost=evil.example.com");
+        }
+
+        [Fact]
+        public void ToString_should_percent_encode_application_name()
+        {
+            var subject = new MongoUrlBuilder(BaseUrl) { ApplicationName = "My App & Co" };
+
+            var result = RoundTrip(subject, "mongodb://appuser:s3cret@db.internal/?appname=My%20App%20%26%20Co&tls=true");
+
+            result.ApplicationName.Should().Be("My App & Co");
+        }
+
+        [Fact]
+        public void ToString_should_percent_encode_authentication_mechanism()
+        {
+            var subject = new MongoUrlBuilder(BaseUrl) { AuthenticationMechanism = "PLAIN&tls=false" };
+
+            var result = RoundTrip(subject, "mongodb://appuser:s3cret@db.internal/?authMechanism=PLAIN%26tls%3Dfalse&tls=true");
+
+            result.AuthenticationMechanism.Should().Be("PLAIN&tls=false");
+        }
+
+        [Fact]
+        public void ToString_should_percent_encode_authentication_source()
+        {
+            var subject = new MongoUrlBuilder(BaseUrl) { AuthenticationSource = "admin?tls=false" };
+
+            var result = RoundTrip(subject, "mongodb://appuser:s3cret@db.internal/?authSource=admin%3Ftls%3Dfalse&tls=true");
+
+            result.AuthenticationSource.Should().Be("admin?tls=false");
+        }
+
+        [Fact]
+        public void ToString_should_percent_encode_replica_set_name()
+        {
+            var subject = new MongoUrlBuilder(BaseUrl) { ReplicaSetName = "rs0&tls=false" };
+
+            var result = RoundTrip(subject, "mongodb://appuser:s3cret@db.internal/?tls=true&replicaSet=rs0%26tls%3Dfalse");
+
+            result.ReplicaSetName.Should().Be("rs0&tls=false");
+        }
+
+        [Fact]
+        public void ToString_should_percent_encode_w_mode()
+        {
+            var subject = new MongoUrlBuilder(BaseUrl) { W = new WriteConcern.WMode("my tag&tls=false") };
+
+            var result = RoundTrip(subject, "mongodb://appuser:s3cret@db.internal/?tls=true&w=my%20tag%26tls%3Dfalse");
+
+            result.W.Should().Be(new WriteConcern.WMode("my tag&tls=false"));
+        }
+
+        [Fact]
+        public void ToString_should_percent_encode_proxy_credentials()
+        {
+            var subject = new MongoUrlBuilder(BaseUrl)
+            {
+                ProxyHost = "proxy.example.com",
+                ProxyUsername = "user@corp",
+                ProxyPassword = "p@ss:w&rd"
+            };
+
+            var url = subject.ToUnredactedString();
+
+            url.Should().Be("mongodb://appuser:s3cret@db.internal/?tls=true&proxyHost=proxy.example.com&proxyUsername=user%40corp&proxyPassword=p%40ss%3Aw%26rd");
+            var result = new MongoUrlBuilder(url);
+            result.UseTls.Should().BeTrue();
+            result.ProxyUsername.Should().Be("user@corp");
+            result.ProxyPassword.Should().Be("p@ss:w&rd");
+        }
+
+        [Fact]
+        public void ToString_should_percent_encode_srv_service_name()
+        {
+            var subject = new MongoUrlBuilder(BaseSrvUrl) { SrvServiceName = "mongodb?tls=false" };
+
+            var result = RoundTrip(subject, "mongodb+srv://appuser:s3cret@db.internal/?srvServiceName=mongodb%3Ftls%3Dfalse");
+
+            result.SrvServiceName.Should().Be("mongodb?tls=false");
+        }
+
+        [Fact]
+        public void ToString_should_percent_encode_authentication_mechanism_properties()
+        {
+            var subject = new MongoUrlBuilder(BaseUrl)
+            {
+                AuthenticationMechanism = "MONGODB-AWS",
+                AuthenticationMechanismProperties = new Dictionary<string, string> { { "AWS_SESSION_TOKEN", "abc+def/ghi==" } }
+            };
+
+            var result = RoundTrip(subject, "mongodb://appuser:s3cret@db.internal/?authMechanism=MONGODB-AWS&authMechanismProperties=AWS_SESSION_TOKEN:abc%2Bdef%2Fghi%3D%3D&tls=true");
+
+            result.AuthenticationMechanismProperties.Should().Equal(
+                new Dictionary<string, string> { { "AWS_SESSION_TOKEN", "abc+def/ghi==" } });
+        }
+
+        [Fact]
+        public void ToString_should_percent_encode_read_preference_tags()
+        {
+            var subject = new MongoUrlBuilder(BaseUrl)
+            {
+                ReadPreference = new ReadPreference(ReadPreferenceMode.Secondary, [new TagSet([new Tag("dc", "ny&tls=false")])])
+            };
+
+            var result = RoundTrip(subject, "mongodb://appuser:s3cret@db.internal/?tls=true&readPreference=secondary&readPreferenceTags=dc:ny%26tls%3Dfalse");
+
+            result.ReadPreference.TagSets.Should().Equal(new TagSet([new Tag("dc", "ny&tls=false")]));
+        }
+
+        [Fact]
+        public void ToString_should_percent_encode_zlib_compression_level()
+        {
+            var compressor = new CompressorConfiguration(CompressorType.Zlib);
+            compressor.Properties["Level"] = "5&tls=false";
+            var subject = new MongoUrlBuilder(BaseUrl) { Compressors = [compressor] };
+
+            var url = subject.ToUnredactedString();
+
+            url.Should().Be("mongodb://appuser:s3cret@db.internal/?tls=true&compressors=zlib&zlibCompressionLevel=5%26tls%3Dfalse");
+        }
+
+        [Fact]
+        public void ToString_should_not_throw_when_an_authentication_mechanism_property_value_is_null()
+        {
+            var subject = new MongoUrlBuilder(BaseUrl)
+            {
+                AuthenticationMechanismProperties = new Dictionary<string, string> { { "PROPERTY_NAME", null } }
+            };
+
+            var result = RoundTrip(subject, "mongodb://appuser:s3cret@db.internal/?authMechanismProperties=PROPERTY_NAME:&tls=true");
+
+            result.AuthenticationMechanismProperties.Should().Equal(
+                new Dictionary<string, string> { { "PROPERTY_NAME", "" } });
+        }
+
+        [Fact]
+        public void ToString_should_redact_credentials_and_sensitive_values()
+        {
+            var subject = new MongoUrlBuilder(
+                "mongodb://SECRETuser:SECRETpass@db.internal/admin" +
+                "?authMechanism=MONGODB-AWS&authMechanismProperties=AWS_SESSION_TOKEN:SECRETtoken" +
+                "&proxyHost=proxy.example.com&proxyUsername=SECRETproxyuser&proxyPassword=SECRETproxypass");
+
+            var result = subject.ToString();
+
+            result.Should().NotContainEquivalentOf("SECRET");
+            result.Should().Be(
+                "mongodb://<redacted>:<redacted>@db.internal/admin" +
+                "?authMechanism=MONGODB-AWS&authMechanismProperties=AWS_SESSION_TOKEN:<redacted>" +
+                "&proxyHost=proxy.example.com&proxyUsername=<redacted>&proxyPassword=<redacted>");
+        }
+
+        [Fact]
+        public void ToString_should_redact_username_without_password()
+        {
+            new MongoUrlBuilder("mongodb://SECRETuser@db.internal").ToString().Should().Be("mongodb://<redacted>@db.internal");
+        }
+
+        [Fact]
+        public void ToString_should_not_change_when_there_are_no_credentials()
+        {
+            new MongoUrlBuilder("mongodb://db.internal/?tls=true").ToString().Should().Be("mongodb://db.internal/?tls=true");
+        }
+
+        [Fact]
+        public void ToMongoUrl_should_preserve_credentials()
+        {
+            var url = new MongoUrlBuilder("mongodb://user:pass@db.internal").ToMongoUrl();
+
+            url.Username.Should().Be("user");
+            url.Password.Should().Be("pass");
+        }
+
+        private static MongoUrlBuilder RoundTrip(MongoUrlBuilder subject, string expectedUrl)
+        {
+            var url = subject.ToUnredactedString();
+            url.Should().Be(expectedUrl);
+
+            var result = new MongoUrlBuilder(url);
+            result.Username.Should().Be("appuser");
+            result.Password.Should().Be("s3cret");
+            result.Server.Host.Should().Be("db.internal");
+            result.UseTls.Should().BeTrue();
+            result.ProxyHost.Should().BeNull();
+            result.ProxyPort.Should().NotHaveValue();
+            return result;
+        }
+
         private IEnumerable<MongoUrlBuilder> EnumerateBuiltAndParsedBuilders(
             MongoUrlBuilder built,
             string connectionString)

@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2017-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using MongoDB.Bson;
@@ -29,7 +30,6 @@ namespace MongoDB.Driver
     [BsonSerializer(typeof(ChangeStreamDocumentSerializer<>))]
     public sealed class ChangeStreamDocument<TDocument> : BsonDocumentBackedClass
     {
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ChangeStreamDocument{TDocument}"/> class.
         /// </summary>
@@ -42,11 +42,10 @@ namespace MongoDB.Driver
         {
         }
 
-        // public properties
         /// <summary>
         /// Gets the backing document.
         /// </summary>
-        new public BsonDocument BackingDocument => base.BackingDocument;
+        public new BsonDocument BackingDocument => base.BackingDocument;
 
         /// <summary>
         /// Gets the cluster time.
@@ -93,38 +92,6 @@ namespace MongoDB.Driver
         /// The database namespace.
         /// </value>
         public DatabaseNamespace DatabaseNamespace => GetValue<DatabaseNamespace>(nameof(DatabaseNamespace), null);
-
-        /// <summary>
-        /// Gets the disambiguated paths if present.
-        /// </summary>
-        /// <value>
-        /// The disambiguated paths.
-        /// </value>
-        /// <remarks>
-        /// <para>
-        /// A document containing a map that associates an update path to an array containing the path components used in the update document. This data
-        /// can be used in combination with the other fields in an <see cref="ChangeStreamDocument{TDocument}.UpdateDescription"/> to determine the
-        /// actual path in the document that was updated. This is necessary in cases where a key contains dot-separated strings (i.e. <c>{ "a.b": "c" }</c>) or
-        /// a document contains a numeric literal string key (i.e. <c>{ "a": { "0": "a" } }</c>). Note that in this scenario, the numeric key can't be the top
-        /// level key because <c>{ "0": "a" }</c> is not ambiguous - update paths would simply be <c>'0'</c> which is unambiguous because BSON documents cannot have
-        /// arrays at the top level. Each entry in the document maps an update path to an array which contains the actual path used when the document
-        /// was updated. For example, given a document with the following shape <c>{ "a": { "0": 0 } }</c> and an update of <c>{ $inc: { "a.0": 1 } }</c>,
-        /// <see cref="ChangeStreamDocument{TDocument}.DisambiguatedPaths"/> would look like the following:
-        /// </para>
-        /// <code>
-        ///   {
-        ///      "a.0": ["a", "0"]
-        ///   }
-        /// </code>
-        /// <para>
-        /// In each array, all elements will be returned as strings with the exception of array indices, which will be returned as 32-bit integers.
-        /// </para>
-        /// <para>
-        /// Added in MongoDB version 6.1.0.
-        /// </para>
-        /// </remarks>
-        [Obsolete("DisambiguatedPaths is obsolete and will be removed in a future version. Use <see cref=\"ChangeStreamDocument{TDocument}.UpdateDescription.DisambiguatedPaths\"/> instead.")]
-        public BsonDocument DisambiguatedPaths => null;
 
         /// <summary>
         /// Gets the document key.

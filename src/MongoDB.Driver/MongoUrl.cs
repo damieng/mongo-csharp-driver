@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -20,8 +21,8 @@ using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using MongoDB.Driver.Configuration;
 using MongoDB.Driver.Core.Configuration;
-using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.Servers;
 
 namespace MongoDB.Driver
@@ -32,11 +33,9 @@ namespace MongoDB.Driver
     [TypeConverter(typeof(MongoUrlTypeConverter))]
     public class MongoUrl : IEquatable<MongoUrl>
     {
-        // private static fields
-        private static object __staticLock = new object();
-        private static Dictionary<string, MongoUrl> __cache = new Dictionary<string, MongoUrl>();
+        private static readonly object __staticLock = new object();
+        private static readonly Dictionary<string, MongoUrl> __cache = new Dictionary<string, MongoUrl>();
 
-        // private fields
         private readonly bool _allowInsecureTls;
         private readonly string _applicationName;
         private readonly string _authenticationMechanism;
@@ -76,6 +75,7 @@ namespace MongoDB.Driver
         private readonly ServerMonitoringMode? _serverMonitoringMode;
         private readonly TimeSpan _serverSelectionTimeout;
         private readonly TimeSpan _socketTimeout;
+        private readonly string _srvAllowedHostsSuffix;
         private readonly int? _srvMaxHosts;
         private readonly string _srvServiceName;
         private readonly TimeSpan? _timeout;
@@ -83,14 +83,12 @@ namespace MongoDB.Driver
         private readonly string _username;
         private readonly bool _useTls;
         private readonly WriteConcern.WValue _w;
-        private readonly double _waitQueueMultiple;
-        private readonly int _waitQueueSize;
         private readonly TimeSpan _waitQueueTimeout;
         private readonly TimeSpan? _wTimeout;
         private readonly string _url;
+        private readonly string _redactedUrl;
         private readonly string _originalUrl;
 
-        // constructors
         /// <summary>
         /// Creates a new instance of MongoUrl.
         /// </summary>
@@ -141,6 +139,7 @@ namespace MongoDB.Driver
             _serverMonitoringMode = builder.ServerMonitoringMode;
             _serverSelectionTimeout = builder.ServerSelectionTimeout;
             _socketTimeout = builder.SocketTimeout;
+            _srvAllowedHostsSuffix = builder.SrvAllowedHostsSuffix;
             _srvMaxHosts = builder.SrvMaxHosts;
             _srvServiceName = builder.SrvServiceName;
             _timeout = builder.Timeout;
@@ -148,16 +147,12 @@ namespace MongoDB.Driver
             _username = builder.Username;
             _useTls = builder.UseTls;
             _w = builder.W;
-#pragma warning disable 618
-            _waitQueueMultiple = builder.WaitQueueMultiple;
-            _waitQueueSize = builder.WaitQueueSize;
-#pragma warning restore 618
             _waitQueueTimeout = builder.WaitQueueTimeout;
             _wTimeout = builder.WTimeout;
-            _url = builder.ToString(); // keep canonical form
+            _url = builder.ToUnredactedString(); // keep canonical form
+            _redactedUrl = builder.ToString(); // built from the parsed components, never by transforming _url
         }
 
-        // public properties
         /// <summary>
         /// Gets whether to relax TLS constraints as much as possible.
         /// </summary>
@@ -201,26 +196,6 @@ namespace MongoDB.Driver
         public IReadOnlyList<CompressorConfiguration> Compressors
         {
             get { return _compressors; }
-        }
-
-        /// <summary>
-        /// Gets the actual wait queue size (either WaitQueueSize or WaitQueueMultiple x MaxConnectionPoolSize).
-        /// </summary>
-        [Obsolete("This property will be removed in a later release.")]
-        public int ComputedWaitQueueSize
-        {
-            get
-            {
-                if (_waitQueueMultiple == 0.0)
-                {
-                    return _waitQueueSize;
-                }
-                else
-                {
-                    var effectiveMaxConnections = ConnectionStringConversions.GetEffectiveMaxConnections(_maxConnectionPoolSize);
-                    return ConnectionStringConversions.GetComputedWaitQueueSize(effectiveMaxConnections, _waitQueueMultiple);
-                }
-            }
         }
 
         /// <summary>
@@ -494,6 +469,18 @@ namespace MongoDB.Driver
         }
 
         /// <summary>
+        /// Gets the hostname suffix that hosts returned by an SRV lookup are validated against.
+        /// When set, it replaces the domain name that would otherwise be inferred from the SRV
+        /// hostname.
+        /// <para>
+        /// WARNING: Modifying the default SRV domain name validation can create vulnerabilities.
+        /// Prefer the narrowest suffix that covers the deployment: the broader it is, the more
+        /// hosts a forged SRV response could direct the driver to.
+        /// </para>
+        /// </summary>
+        public string SrvAllowedHostsSuffix => _srvAllowedHostsSuffix;
+
+        /// <summary>
         /// Limits the number of SRV records used to populate the seedlist
         /// during initial discovery, as well as the number of additional hosts
         /// that may be added during SRV polling.
@@ -521,7 +508,8 @@ namespace MongoDB.Driver
         public bool TlsDisableCertificateRevocationCheck => _tlsDisableCertificateRevocationCheck;
 
         /// <summary>
-        /// Gets the URL (in canonical form).
+        /// Gets the URL (in canonical form). The result includes the username, password and other sensitive
+        /// values in clear text, so it must not be logged. Use <see cref="ToString"/> for a redacted representation.
         /// </summary>
         public string Url
         {
@@ -537,21 +525,9 @@ namespace MongoDB.Driver
         }
 
         /// <summary>
-        /// Gets a value indicating whether to use SSL.
-        /// </summary>
-        [Obsolete("Use UseTls instead.")]
-        public bool UseSsl => _useTls;
-
-        /// <summary>
         /// Gets a value indicating whether to use TLS.
         /// </summary>
         public bool UseTls => _useTls;
-
-        /// <summary>
-        /// Gets a value indicating whether to verify an SSL certificate.
-        /// </summary>
-        [Obsolete("Use AllowInsecureTls instead.")]
-        public bool VerifySslCertificate => !_allowInsecureTls;
 
         /// <summary>
         /// Gets the W component of the write concern.
@@ -559,24 +535,6 @@ namespace MongoDB.Driver
         public WriteConcern.WValue W
         {
             get { return _w; }
-        }
-
-        /// <summary>
-        /// Gets the wait queue multiple (the actual wait queue size will be WaitQueueMultiple x MaxConnectionPoolSize).
-        /// </summary>
-        [Obsolete("This property will be removed in a later release.")]
-        public double WaitQueueMultiple
-        {
-            get { return _waitQueueMultiple; }
-        }
-
-        /// <summary>
-        /// Gets the wait queue size.
-        /// </summary>
-        [Obsolete("This property will be removed in a later release.")]
-        public int WaitQueueSize
-        {
-            get { return _waitQueueSize; }
         }
 
         /// <summary>
@@ -595,7 +553,6 @@ namespace MongoDB.Driver
             get { return _wTimeout; }
         }
 
-        // public operators
         /// <summary>
         /// Compares two MongoUrls.
         /// </summary>
@@ -618,7 +575,6 @@ namespace MongoDB.Driver
             return !(lhs == rhs);
         }
 
-        // public static methods
         /// <summary>
         /// Clears the URL cache. When a URL is parsed it is stored in the cache so that it doesn't have to be
         /// parsed again. There is rarely a need to call this method.
@@ -645,7 +601,7 @@ namespace MongoDB.Driver
                 if (!__cache.TryGetValue(url, out mongoUrl))
                 {
                     mongoUrl = new MongoUrl(url);
-                    var canonicalUrl = mongoUrl.ToString();
+                    var canonicalUrl = mongoUrl.Url;
                     if (canonicalUrl != url)
                     {
                         if (__cache.ContainsKey(canonicalUrl))
@@ -663,7 +619,6 @@ namespace MongoDB.Driver
             }
         }
 
-        // public methods
         /// <summary>
         /// Compares two MongoUrls.
         /// </summary>
@@ -797,12 +752,14 @@ namespace MongoDB.Driver
         }
 
         /// <summary>
-        /// Returns the canonical URL based on the settings in this MongoUrlBuilder.
+        /// Returns a redacted representation of this URL. The username, the password and the values of
+        /// sensitive parameters are replaced with a fixed marker, so the result is suitable for logging
+        /// but is not a usable connection string. Use <see cref="Url"/> to get the canonical URL.
         /// </summary>
-        /// <returns>The canonical URL.</returns>
+        /// <returns>The redacted URL.</returns>
         public override string ToString()
         {
-            return _url;
+            return _redactedUrl;
         }
     }
 }

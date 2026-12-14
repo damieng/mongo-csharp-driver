@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,6 +13,8 @@
  * limitations under the License.
  */
 
+#nullable disable
+
 using System.Collections.Generic;
 using System.Reflection;
 using MongoDB.Driver.Linq.Linq3Implementation.Misc;
@@ -22,7 +23,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
 {
     internal static class ISetMethod
     {
-        // public static methods
         public static bool IsSetEqualsMethod(MethodInfo method)
         {
             // many types implement a SetEquals method but the declaringType should always implement ISet<T>

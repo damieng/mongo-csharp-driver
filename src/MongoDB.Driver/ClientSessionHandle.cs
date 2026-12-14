@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Threading;
@@ -29,7 +30,6 @@ namespace MongoDB.Driver
     /// <seealso cref="MongoDB.Driver.IClientSessionHandle" />
     internal sealed class ClientSessionHandle : IClientSessionHandle, IClientSessionInternal
     {
-        // private fields
         private readonly IMongoClient _client;
         private readonly IClock _clock;
         private readonly ICoreSessionHandle _coreSession;
@@ -38,7 +38,6 @@ namespace MongoDB.Driver
         private readonly IRandom _random;
         private IServerSession _serverSession;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ClientSessionHandle" /> class.
         /// </summary>
@@ -59,7 +58,6 @@ namespace MongoDB.Driver
             _random = random;
         }
 
-        // public properties
         /// <inheritdoc />
         public IMongoClient Client => _client;
 
@@ -97,7 +95,6 @@ namespace MongoDB.Driver
         /// <inheritdoc />
         public ICoreSessionHandle WrappedCoreSession => _coreSession;
 
-        // public methods
         /// <inheritdoc />
         public void AbortTransaction(CancellationToken cancellationToken = default)
             => _coreSession.AbortTransaction(cancellationToken);

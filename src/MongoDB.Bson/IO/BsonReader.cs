@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -27,7 +27,6 @@ namespace MongoDB.Bson.IO
     /// </summary>
     public abstract class BsonReader : IBsonReader
     {
-        // private fields
         private bool _disposed = false;
         private BsonReaderSettings _settings;
         private BsonReaderState _state;
@@ -35,7 +34,6 @@ namespace MongoDB.Bson.IO
         private string? _currentName;
         private readonly Stack<BsonReaderSettings> _settingsStack = new Stack<BsonReaderSettings>();
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the BsonReader class.
         /// </summary>
@@ -51,7 +49,6 @@ namespace MongoDB.Bson.IO
             _state = BsonReaderState.Initial;
         }
 
-        // public properties
         /// <summary>
         /// Gets the current BsonType.
         /// </summary>
@@ -78,7 +75,6 @@ namespace MongoDB.Bson.IO
             protected set { _state = value; }
         }
 
-        // protected properties
         /// <summary>
         /// Gets the current name.
         /// </summary>
@@ -96,7 +92,6 @@ namespace MongoDB.Bson.IO
             get { return _disposed; }
         }
 
-        // public methods
         /// <summary>
         /// Closes the reader.
         /// </summary>
@@ -412,7 +407,6 @@ namespace MongoDB.Bson.IO
         /// </summary>
         public abstract void SkipValue();
 
-        // protected methods
         /// <summary>
         /// Disposes of any resources used by the reader.
         /// </summary>
@@ -458,7 +452,7 @@ namespace MongoDB.Bson.IO
         /// </summary>
         protected void ThrowObjectDisposedException()
         {
-            throw new ObjectDisposedException(this.GetType().Name);
+            throw new ObjectDisposedException(GetType().Name);
         }
 
         /// <summary>

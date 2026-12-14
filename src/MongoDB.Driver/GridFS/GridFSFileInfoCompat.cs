@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2015-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -31,7 +32,6 @@ namespace MongoDB.Driver.GridFS
     [BsonSerializer(typeof(GridFSFileInfoSerializer))]
     public sealed class GridFSFileInfo : BsonDocumentBackedClass
     {
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="GridFSFileInfo"/> class.
         /// </summary>
@@ -47,7 +47,7 @@ namespace MongoDB.Driver.GridFS
         /// <value>
         /// The backing document.
         /// </value>
-        new public BsonDocument BackingDocument
+        public new BsonDocument BackingDocument
         {
             get { return base.BackingDocument; }
         }
@@ -83,18 +83,6 @@ namespace MongoDB.Driver.GridFS
         public ObjectId Id
         {
             get { return GetValue<BsonValue>("IdAsBsonValue").AsObjectId; }
-        }
-
-        /// <summary>
-        /// Gets the identifier as a BsonValue.
-        /// </summary>
-        /// <value>
-        /// The identifier as a BsonValue.
-        /// </value>
-        [Obsolete("All new GridFS files should use an ObjectId as the Id.")]
-        public BsonValue IdAsBsonValue
-        {
-            get { return GetValue<BsonValue>("IdAsBsonValue"); }
         }
 
         /// <summary>

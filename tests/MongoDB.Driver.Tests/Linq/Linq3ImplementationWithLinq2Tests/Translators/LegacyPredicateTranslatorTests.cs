@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -22,6 +22,7 @@ using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Attributes;
+using MongoDB.Driver.Linq;
 using MongoDB.Driver.Linq.Linq3Implementation.Ast.Optimizers;
 using MongoDB.Driver.Linq.Linq3Implementation.Misc;
 using MongoDB.Driver.Linq.Linq3Implementation.Translators;
@@ -36,13 +37,13 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         private static IMongoDatabase __database;
         private static IMongoCollection<C> __collection;
         private static bool __oneTimeSetupHasRun = false;
-        private static object __oneTimeSetupLock = new object();
+        private static readonly object __oneTimeSetupLock = new object();
 
-        private ObjectId _id1 = ObjectId.GenerateNewId();
-        private ObjectId _id2 = ObjectId.GenerateNewId();
-        private ObjectId _id3 = ObjectId.GenerateNewId();
-        private ObjectId _id4 = ObjectId.GenerateNewId();
-        private ObjectId _id5 = ObjectId.GenerateNewId();
+        private readonly ObjectId _id1 = ObjectId.GenerateNewId();
+        private readonly ObjectId _id2 = ObjectId.GenerateNewId();
+        private readonly ObjectId _id3 = ObjectId.GenerateNewId();
+        private readonly ObjectId _id4 = ObjectId.GenerateNewId();
+        private readonly ObjectId _id5 = ObjectId.GenerateNewId();
 
         public LegacyPredicateTranslatorTests()
         {
@@ -682,6 +683,57 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         }
 
         [Fact]
+        public void TestWhereSIndexOfAnyEmptyEquals0()
+        {
+            Assert<C>(c => c.S.IndexOfAny(new char[] { }) == 0, 0, "{ \"_id\" : { \"$type\" : -1 } }");
+        }
+
+        [Fact]
+        public void TestWhereSIndexOfAnyEmptyEqualsMinus1()
+        {
+            Assert<C>(c => c.S.IndexOfAny(new char[] { }) == -1, 5, "{ \"$expr\" : { \"$eq\" : [-1, -1] } }");
+        }
+
+        [Fact]
+        public void TestWhereSIndexOfAnyEmptyGreaterThan5()
+        {
+            Assert<C>(c => c.S.IndexOfAny(new char[] { }) > 5, 0, "{ \"$expr\" : { \"$gt\" : [-1, 5] } }");
+        }
+
+        [Fact]
+        public void TestWhereSIndexOfAnyEmptyGreaterThanOrEquals0()
+        {
+            Assert<C>(c => c.S.IndexOfAny(new char[] { }) >= 0, 0, "{ \"$expr\" : { \"$gte\" : [-1, 0] } }");
+        }
+
+        [Fact]
+        public void TestWhereSIndexOfAnyEmptyLessThan0()
+        {
+            Assert<C>(c => c.S.IndexOfAny(new char[] { }) < 0, 5, "{ \"$expr\" : { \"$lt\" : [-1, 0] } }");
+        }
+
+        [Fact]
+        public void TestWhereSIndexOfAnyEmptyLessThanOrEqualsMinus1()
+        {
+            Assert<C>(c => c.S.IndexOfAny(new char[] { }) <= -1, 5, "{ \"$expr\" : { \"$lte\" : [-1, -1] } }");
+        }
+
+        [Fact]
+        public void TestWhereSIndexOfAnyEmptyNotEquals0()
+        {
+            Assert<C>(c => c.S.IndexOfAny(new char[] { }) != 0, 5, "{ }");
+        }
+
+        [Fact]
+        public void TestWhereSIndexOfAnyNullEquals0()
+        {
+            var exception = Record.Exception(() => Assert<C>(c => c.S.IndexOfAny(null) == 0, 0, null));
+
+            exception.Should().BeOfType<ExpressionNotSupportedException>();
+            exception.Message.Should().Contain("because anyOf should not be null");
+        }
+
+        [Fact]
         public void TestWhereSIndexOfBEquals1()
         {
             Assert<C>(c => c.S.IndexOf('b') == 1, 1, "{ \"s\" : /^[^b]{1}b/s }");
@@ -848,44 +900,44 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         [Fact]
         public void TestWhereSTrimContainsXyz()
         {
-            Assert<C>(c => c.S.Trim().Contains("xyz"), 1, "{ \"s\" : /^\\s*(?!\\s).*xyz.*(?<!\\s)\\s*$/s }");
+            Assert<C>(c => c.S.Trim().Contains("xyz"), 1, "{ \"s\" : /^(?:\\s*(?!\\s)|(?=\\s*$)).*xyz.*(?<!\\s)\\s*$/s }");
         }
 
         [Fact]
         public void TestWhereSTrimContainsXyzNot()
         {
-            Assert<C>(c => !c.S.Trim().Contains("xyz"), 4, "{ \"s\" : { \"$not\" : /^\\s*(?!\\s).*xyz.*(?<!\\s)\\s*$/s } }");
+            Assert<C>(c => !c.S.Trim().Contains("xyz"), 4, "{ \"s\" : { \"$not\" : /^(?:\\s*(?!\\s)|(?=\\s*$)).*xyz.*(?<!\\s)\\s*$/s } }");
         }
 
         [Fact]
         public void TestWhereSTrimEndsWithXyz()
         {
-            Assert<C>(c => c.S.Trim().EndsWith("xyz"), 1, "{ \"s\" : /^\\s*(?!\\s).*xyz(?<!\\s)\\s*$/s }");
+            Assert<C>(c => c.S.Trim().EndsWith("xyz"), 1, "{ \"s\" : /^(?:\\s*(?!\\s)|(?=\\s*$)).*xyz(?<!\\s)\\s*$/s }");
         }
 
         [Fact]
         public void TestWhereSTrimEndsWithXyzNot()
         {
-            Assert<C>(c => !c.S.Trim().EndsWith("xyz"), 4, "{ \"s\" : { \"$not\" : /^\\s*(?!\\s).*xyz(?<!\\s)\\s*$/s } }");
+            Assert<C>(c => !c.S.Trim().EndsWith("xyz"), 4, "{ \"s\" : { \"$not\" : /^(?:\\s*(?!\\s)|(?=\\s*$)).*xyz(?<!\\s)\\s*$/s } }");
         }
 
         [Fact]
         public void TestWhereSTrimStartsWithXyz()
         {
-            Assert<C>(c => c.S.Trim().StartsWith("xyz"), 1, "{ \"s\" : /^\\s*(?!\\s)xyz.*(?<!\\s)\\s*$/s }");
+            Assert<C>(c => c.S.Trim().StartsWith("xyz"), 1, "{ \"s\" : /^(?:\\s*(?!\\s)|(?=\\s*$))xyz.*(?<!\\s)\\s*$/s }");
         }
 
         [Fact]
         public void TestWhereSTrimStartsWithXyzNot()
         {
-            Assert<C>(c => !c.S.Trim().StartsWith("xyz"), 4, "{ \"s\" : { \"$not\" : /^\\s*(?!\\s)xyz.*(?<!\\s)\\s*$/s } }");
+            Assert<C>(c => !c.S.Trim().StartsWith("xyz"), 4, "{ \"s\" : { \"$not\" : /^(?:\\s*(?!\\s)|(?=\\s*$))xyz.*(?<!\\s)\\s*$/s } }");
         }
 
 #if NET472
         [Fact]
         public void TestWhereSTrimStartTrimEndToLowerContainsXyz()
         {
-            Assert<C>(c => c.S.TrimStart(' ', '.', '-', '\t').TrimEnd().ToLower().Contains("xyz"), 1, "{ \"s\" : /^[\\ \\.\\-\\t]*(?=[^\\ \\.\\-\\t]).*xyz.*(?<!\\s)\\s*$/is }");
+            Assert<C>(c => c.S.TrimStart(' ', '.', '-', '\t').TrimEnd().ToLower().Contains("xyz"), 1, "{ \"s\" : /^[\\ \\.\\-\\t]*(?![\\ \\.\\-\\t]).*xyz.*(?<!\\s)\\s*$/is }");
         }
 #endif
 
@@ -1182,9 +1234,10 @@ namespace MongoDB.Driver.Tests.Linq.Linq3ImplementationWithLinq2Tests.Translator
         {
             expression = (Expression<Func<TDocument, bool>>)LinqExpressionPreprocessor.Preprocess(expression);
 
+            var serializationDomain = BsonSerializer.DefaultSerializationDomain;
             var parameter = expression.Parameters.Single();
-            var serializer = BsonSerializer.LookupSerializer<TDocument>();
-            var context = TranslationContext.Create(expression, parameter, serializer, translationOptions: null);
+            var serializer = serializationDomain.LookupSerializer<TDocument>();
+            var context = TranslationContext.Create(serializationDomain, expression, parameter, serializer, translationOptions: null);
             var symbol = context.CreateSymbol(parameter, serializer, isCurrent: true);
             context = context.WithSymbol(symbol);
             var filterAst = ExpressionToFilterTranslator.Translate(context, expression.Body);

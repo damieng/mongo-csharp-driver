@@ -1,17 +1,17 @@
-/* Copyright 2018-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Threading;
@@ -30,7 +30,6 @@ namespace MongoDB.Driver.Core.TestHelpers
 {
     internal static class FailPointName
     {
-        // public constants
         public const string FailCommand = "failCommand";
         public const string MaxTimeAlwaysTimeout = "maxTimeAlwaysTimeOut";
     }
@@ -48,8 +47,9 @@ namespace MongoDB.Driver.Core.TestHelpers
         {
             cluster ??= DriverTestConfiguration.Client.GetClusterInternal();
             DriverTestConfiguration.WaitForAllServersToBeConnected(cluster);
-            var server = cluster.SelectServer(OperationContext.NoTimeout, serverSelector);
-            var binding = new SingleServerReadWriteBinding(server, NoCoreSession.NewHandle());
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+            var server = cluster.SelectServer(operationContext, serverSelector);
+            var binding = new SingleServerReadWriteBinding(server);
             if (withAsync.HasValue)
             {
                 MakeFailPointApplicationNameTestableIfConfigured(command, withAsync.Value);
@@ -58,7 +58,7 @@ namespace MongoDB.Driver.Core.TestHelpers
             var failpoint = new FailPoint(server, binding, command);
             try
             {
-                failpoint.Configure();
+                failpoint.Configure(operationContext);
                 return failpoint;
             }
             catch
@@ -84,7 +84,6 @@ namespace MongoDB.Driver.Core.TestHelpers
 
         public static string DecorateApplicationName(string applicationName, bool async) => $"{applicationName}{ApplicationNameTestableSuffix}{async}";
 
-        // private static methods
         private static void MakeFailPointApplicationNameTestableIfConfigured(BsonDocument command, bool async)
         {
             if (command.TryGetValue("data", out var dataBsonValue))
@@ -98,13 +97,11 @@ namespace MongoDB.Driver.Core.TestHelpers
         }
         #endregion
 
-        // private fields
         private readonly BsonDocument _command;
         private readonly IReadWriteBinding _binding;
         private bool _disposed;
         private readonly IServer _server;
 
-        // constructors
         /// <summary>
         /// Construct a new FailPoint with a specified name and custom arguments.
         /// </summary>
@@ -119,7 +116,6 @@ namespace MongoDB.Driver.Core.TestHelpers
             Ensure.That(command.GetElement(0).Name == "configureFailPoint", "Command name must be \"configureFailPoint\".", nameof(command));
         }
 
-        // public properties
         /// <summary>
         /// The binding used by the FailPoint and associated commands.
         /// </summary>
@@ -138,9 +134,8 @@ namespace MongoDB.Driver.Core.TestHelpers
             }
         }
 
-        // private methods
-        private void Configure()
-            => ExecuteCommand(_command, false);
+        private void Configure(OperationContext operationContext)
+            => ExecuteCommand(operationContext, _command, false);
 
         private void ConfigureOff()
         {
@@ -150,15 +145,16 @@ namespace MongoDB.Driver.Core.TestHelpers
                 { "configureFailPoint", name },
                 { "mode", "off" }
             };
-            ExecuteCommand(command, true);
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+            ExecuteCommand(operationContext, command, true);
         }
 
-        private void ExecuteCommand(BsonDocument command, bool waitForConnected)
+        private void ExecuteCommand(OperationContext operationContext, BsonDocument command, bool waitForConnected)
         {
             if (waitForConnected)
             {
                 // server can transition to unknown state during the test, wait until server is connected
-                if (!SpinWait.SpinUntil(() => _server.Description.State == ServerState.Connected, 1000))
+                if (!SpinWait.SpinUntil(() => _server.Description.State == ServerState.Connected, 5000))
                 {
                     throw new InvalidOperationException("Server is not connected.");
                 }
@@ -171,7 +167,7 @@ namespace MongoDB.Driver.Core.TestHelpers
                 BsonDocumentSerializer.Instance,
                 new MessageEncoderSettings());
 
-            operation.Execute(OperationContext.NoTimeout, _binding);
+            operation.Execute(operationContext, _binding);
         }
     }
 }

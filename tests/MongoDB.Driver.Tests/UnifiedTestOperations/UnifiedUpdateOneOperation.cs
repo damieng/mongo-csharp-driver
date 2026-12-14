@@ -1,17 +1,17 @@
-﻿/* Copyright 2021-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Linq;
@@ -25,7 +25,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
     {
         private readonly IMongoCollection<BsonDocument> _collection;
         private readonly FilterDefinition<BsonDocument> _filter;
-        private readonly UpdateOptions _options;
+        private readonly UpdateOptions<BsonDocument> _options;
         private readonly IClientSessionHandle _session;
         private readonly UpdateDefinition<BsonDocument> _update;
 
@@ -34,7 +34,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
             IMongoCollection<BsonDocument> collection,
             FilterDefinition<BsonDocument> filter,
             UpdateDefinition<BsonDocument> update,
-            UpdateOptions options)
+            UpdateOptions<BsonDocument> options)
         {
             _session = session;
             _collection = collection;

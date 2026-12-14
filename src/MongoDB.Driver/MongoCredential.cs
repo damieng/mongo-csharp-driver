@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -21,6 +22,7 @@ using System.Net;
 using System.Security;
 using MongoDB.Driver.Authentication;
 using MongoDB.Driver.Authentication.Oidc;
+using MongoDB.Driver.Authentication.Plain;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Shared;
 
@@ -31,13 +33,11 @@ namespace MongoDB.Driver
     /// </summary>
     public class MongoCredential : IEquatable<MongoCredential>
     {
-        // private fields
         private readonly MongoIdentityEvidence _evidence;
         private readonly MongoIdentity _identity;
         private readonly string _mechanism;
         private readonly Dictionary<string, object> _mechanismProperties;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="MongoCredential" /> class.
         /// </summary>
@@ -61,7 +61,6 @@ namespace MongoDB.Driver
             _mechanismProperties = new Dictionary<string, object>();
         }
 
-        // public properties
         /// <summary>
         /// Gets the evidence.
         /// </summary>
@@ -87,24 +86,6 @@ namespace MongoDB.Driver
         }
 
         /// <summary>
-        /// Gets the password.
-        /// </summary>
-        [Obsolete("Use Evidence instead.")]
-        public string Password
-        {
-            get
-            {
-                var passwordEvidence = _evidence as PasswordEvidence;
-                if (passwordEvidence != null)
-                {
-                    return SecureStringHelper.ToInsecureString(passwordEvidence.SecurePassword);
-                }
-
-                return null;
-            }
-        }
-
-        /// <summary>
         /// Gets the source.
         /// </summary>
         public string Source
@@ -120,7 +101,6 @@ namespace MongoDB.Driver
             get { return _identity.Username; }
         }
 
-        // public operators
         /// <summary>
         /// Compares two MongoCredentials.
         /// </summary>
@@ -143,7 +123,6 @@ namespace MongoDB.Driver
             return !(lhs == rhs);
         }
 
-        // public static methods
         /// <summary>
         /// Creates a default credential.
         /// </summary>
@@ -297,7 +276,6 @@ namespace MongoDB.Driver
                 new PasswordEvidence(password));
         }
 
-        // public methods
         /// <summary>
         /// Gets the mechanism property.
         /// </summary>
@@ -359,10 +337,7 @@ namespace MongoDB.Driver
         /// Returns a string representation of the credential.
         /// </summary>
         /// <returns>A string representation of the credential.</returns>
-        public override string ToString()
-        {
-            return string.Format("{0}@{1}", _identity.Username, _identity.Source);
-        }
+        public override string ToString() => "MongoCredential";
 
         /// <summary>
         /// Creates a new MongoCredential with the specified mechanism property.
@@ -381,7 +356,6 @@ namespace MongoDB.Driver
             return copy;
         }
 
-        // internal methods
         internal IAuthenticator ToAuthenticator(IReadOnlyList<EndPoint> endPoints, ServerApi serverApi)
         {
             if (_mechanism == MongoDBX509Authenticator.MechanismName && _identity.Source == "$external" && _evidence is ExternalEvidence)
@@ -402,7 +376,6 @@ namespace MongoDB.Driver
             throw new NotSupportedException("Unable to create an authenticator.");
         }
 
-        // internal static methods
         internal static MongoCredential CreateRawOidcCredential(string userName)
             => FromComponents(
                 mechanism: "MONGODB-OIDC",
@@ -422,12 +395,11 @@ namespace MongoDB.Driver
             return FromComponents(mechanism, source, databaseName, username, evidence);
         }
 
-        // private static methods
-        private static void EnsureNullOrExternalSource(string mechanism, string source)
+        private static void EnsureNullOrExternalSource(string source)
         {
             if (source != null && source != "$external")
             {
-                throw new ArgumentException($"A {mechanism} source must be $external.", nameof(source));
+                throw new ArgumentException("The source must be $external.", nameof(source));
             }
         }
 
@@ -443,7 +415,7 @@ namespace MongoDB.Driver
                     source = source ?? databaseName ?? "admin";
                     if (evidence == null || !(evidence is PasswordEvidence))
                     {
-                        var message = string.Format("A {0} credential must have a password.", defaultedMechanism);
+                        var message = "Credential must have a password.";
                         throw new ArgumentException(message);
                     }
 
@@ -453,7 +425,7 @@ namespace MongoDB.Driver
                         evidence);
                 case "MONGODB-AWS":
                     // MUST be "$external". Defaults to $external.
-                    EnsureNullOrExternalSource(mechanism, source);
+                    EnsureNullOrExternalSource(source);
                     if (username == null)
                     {
                         if (evidence is PasswordEvidence)
@@ -478,7 +450,7 @@ namespace MongoDB.Driver
                 case "MONGODB-OIDC":
                     {
                         // MUST be "$external". Defaults to $external.
-                        EnsureNullOrExternalSource(mechanism, source);
+                        EnsureNullOrExternalSource(source);
 
                         if (evidence is not ExternalEvidence)
                         {
@@ -493,7 +465,7 @@ namespace MongoDB.Driver
                     }
                 case "MONGODB-X509":
                     // MUST be "$external". Defaults to $external.
-                    EnsureNullOrExternalSource(mechanism, source);
+                    EnsureNullOrExternalSource(source);
                     if (evidence == null || !(evidence is ExternalEvidence))
                     {
                         throw new ArgumentException("A MONGODB-X509 does not support a password.");
@@ -505,18 +477,20 @@ namespace MongoDB.Driver
                         evidence);
                 case "GSSAPI":
                     // MUST be "$external". Defaults to $external.
-                    EnsureNullOrExternalSource(mechanism, source);
+                    EnsureNullOrExternalSource(source);
 
                     return new MongoCredential(
                         mechanism,
                         new MongoExternalIdentity(username),
                         evidence);
                 case "PLAIN":
-                    source = source ?? databaseName ?? "$external";
-                    if (evidence == null || !(evidence is PasswordEvidence))
+                    source ??= databaseName ?? "$external";
+                    if (evidence == null || evidence is not PasswordEvidence passwordEvidence)
                     {
                         throw new ArgumentException("A PLAIN credential must have a password.");
                     }
+
+                    PlainSaslMechanism.EnsureNoNulCharacters(username, passwordEvidence.ToInsecureString());
 
                     MongoIdentity identity;
                     if (source == "$external")
@@ -531,9 +505,9 @@ namespace MongoDB.Driver
                     return new MongoCredential(
                         mechanism,
                         identity,
-                        evidence);
+                        passwordEvidence);
                 default:
-                    throw new NotSupportedException(string.Format("Unsupported MongoAuthenticationMechanism {0}.", mechanism));
+                    throw new NotSupportedException("Unsupported MongoAuthenticationMechanism.");
             }
         }
     }

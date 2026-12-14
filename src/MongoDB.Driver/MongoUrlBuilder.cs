@@ -1,25 +1,27 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using MongoDB.Bson.IO;
-using MongoDB.Driver.Core.Compression;
+using MongoDB.Driver.Compression;
+using MongoDB.Driver.Configuration;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.Servers;
@@ -32,7 +34,8 @@ namespace MongoDB.Driver
     /// </summary>
     public class MongoUrlBuilder
     {
-        // private fields
+        internal const string RedactedMarker = "<redacted>";
+
         private bool _allowInsecureTls;
         private string _applicationName;
         private string _authenticationMechanism;
@@ -71,6 +74,7 @@ namespace MongoDB.Driver
         private ServerMonitoringMode? _serverMonitoringMode;
         private TimeSpan _serverSelectionTimeout;
         private TimeSpan _socketTimeout;
+        private string _srvAllowedHostsSuffix;
         private int? _srvMaxHosts;
         private string _srvServiceName;
         private TimeSpan? _timeout;
@@ -78,12 +82,9 @@ namespace MongoDB.Driver
         private string _username;
         private bool _useTls;
         private WriteConcern.WValue _w;
-        private double _waitQueueMultiple;
-        private int _waitQueueSize;
         private TimeSpan _waitQueueTimeout;
         private TimeSpan? _wTimeout;
 
-        // constructors
         /// <summary>
         /// Creates a new instance of MongoUrlBuilder.
         /// </summary>
@@ -127,16 +128,13 @@ namespace MongoDB.Driver
             _serverMonitoringMode = null;
             _serverSelectionTimeout = MongoDefaults.ServerSelectionTimeout;
             _socketTimeout = MongoDefaults.SocketTimeout;
+            _srvAllowedHostsSuffix = null;
             _srvMaxHosts = null;
             _srvServiceName = MongoInternalDefaults.MongoClientSettings.SrvServiceName;
             _timeout = null;
             _username = null;
             _useTls = false;
             _w = null;
-#pragma warning disable 618
-            _waitQueueMultiple = MongoDefaults.WaitQueueMultiple;
-            _waitQueueSize = MongoDefaults.WaitQueueSize;
-#pragma warning restore 618
             _waitQueueTimeout = MongoDefaults.WaitQueueTimeout;
             _wTimeout = null;
         }
@@ -157,7 +155,6 @@ namespace MongoDB.Driver
             InitializeFromConnectionString(connectionString);
         }
 
-        // public properties
         /// <summary>
         /// Gets or sets whether to relax TLS constraints as much as possible.
         /// </summary>
@@ -218,26 +215,6 @@ namespace MongoDB.Driver
         {
             get { return _compressors; }
             set { _compressors = value; }
-        }
-
-        /// <summary>
-        /// Gets the actual wait queue size (either WaitQueueSize or WaitQueueMultiple x MaxConnectionPoolSize).
-        /// </summary>
-        [Obsolete("This property will be removed in a later release.")]
-        public int ComputedWaitQueueSize
-        {
-            get
-            {
-                if (_waitQueueMultiple == 0.0)
-                {
-                    return _waitQueueSize;
-                }
-                else
-                {
-                    var effectiveMaxConnections = ConnectionStringConversions.GetEffectiveMaxConnections(_maxConnectionPoolSize);
-                    return ConnectionStringConversions.GetComputedWaitQueueSize(effectiveMaxConnections, _waitQueueMultiple);
-                }
-            }
         }
 
         /// <summary>
@@ -645,6 +622,29 @@ namespace MongoDB.Driver
         }
 
         /// <summary>
+        /// Gets or sets the hostname suffix that hosts returned by an SRV lookup are validated
+        /// against. When set, it replaces the domain name that would otherwise be inferred from
+        /// the SRV hostname.
+        /// <para>
+        /// WARNING: Modifying the default SRV domain name validation can create vulnerabilities.
+        /// Prefer the narrowest suffix that covers the deployment: the broader it is, the more
+        /// hosts a forged SRV response could direct the driver to.
+        /// </para>
+        /// </summary>
+        public string SrvAllowedHostsSuffix
+        {
+            get { return _srvAllowedHostsSuffix; }
+            set
+            {
+                if (value != null && !ConnectionString.TryNormalizeSrvAllowedHostsSuffix(value, out _, out var errorMessage))
+                {
+                    throw new ArgumentException(errorMessage, nameof(SrvAllowedHostsSuffix));
+                }
+                _srvAllowedHostsSuffix = value;
+            }
+        }
+
+        /// <summary>
         /// Limits the number of SRV records used to populate the seedlist
         /// during initial discovery, as well as the number of additional hosts
         /// that may be added during SRV polling.
@@ -707,32 +707,12 @@ namespace MongoDB.Driver
         }
 
         /// <summary>
-        /// Gets or sets a value indicating whether to use SSL.
-        /// </summary>
-        [Obsolete("Use UseTls instead.")]
-        public bool UseSsl
-        {
-            get { return _useTls; }
-            set { _useTls = value; }
-        }
-
-        /// <summary>
         /// Gets or sets a value indicating whether to use TLS.
         /// </summary>
         public bool UseTls
         {
             get => _useTls;
             set => _useTls = value;
-        }
-
-        /// <summary>
-        /// Gets or sets a value indicating whether to verify an SSL certificate.
-        /// </summary>
-        [Obsolete("Use AllowInsecureTls instead.")]
-        public bool VerifySslCertificate
-        {
-            get => !_allowInsecureTls;
-            set => _allowInsecureTls = !value;
         }
 
         /// <summary>
@@ -744,42 +724,6 @@ namespace MongoDB.Driver
             set
             {
                 _w = value;
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the wait queue multiple (the actual wait queue size will be WaitQueueMultiple x MaxConnectionPoolSize).
-        /// </summary>
-        [Obsolete("This property will be removed in a later release.")]
-        public double WaitQueueMultiple
-        {
-            get { return _waitQueueMultiple; }
-            set
-            {
-                if (value <= 0.0)
-                {
-                    throw new ArgumentOutOfRangeException("value", "WaitQueueMultiple must be greater than zero.");
-                }
-                _waitQueueMultiple = value;
-                _waitQueueSize = 0;
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the wait queue size.
-        /// </summary>
-        [Obsolete("This property will be removed in a later release.")]
-        public int WaitQueueSize
-        {
-            get { return _waitQueueSize; }
-            set
-            {
-                if (value <= 0)
-                {
-                    throw new ArgumentOutOfRangeException("value", "WaitQueueSize must be greater than zero.");
-                }
-                _waitQueueSize = value;
-                _waitQueueMultiple = 0.0;
             }
         }
 
@@ -815,7 +759,6 @@ namespace MongoDB.Driver
             }
         }
 
-        // public methods
         /// <summary>
         /// Returns a WriteConcern value based on this instance's settings and a default enabled value.
         /// </summary>
@@ -847,14 +790,30 @@ namespace MongoDB.Driver
         /// <returns>A new instance of MongoUrl.</returns>
         public MongoUrl ToMongoUrl()
         {
-            return MongoUrl.Create(ToString());
+            return MongoUrl.Create(ToUnredactedString());
         }
 
         /// <summary>
-        /// Returns the canonical URL based on the settings in this MongoUrlBuilder.
+        /// Returns a redacted representation of the URL based on the settings in this MongoUrlBuilder.
+        /// The username, the password and the values of sensitive parameters are replaced with a fixed marker,
+        /// so the result is suitable for logging, but it is not a usable connection string.
+        /// Use <see cref="ToMongoUrl"/> to obtain a usable <see cref="MongoUrl"/>.
         /// </summary>
-        /// <returns>The canonical URL.</returns>
+        /// <returns>The redacted URL.</returns>
         public override string ToString()
+        {
+            return BuildUrl(redact: true);
+        }
+
+        /// <summary>
+        /// Returns the canonical URL, including credentials and other sensitive values.
+        /// </summary>
+        internal string ToUnredactedString()
+        {
+            return BuildUrl(redact: false);
+        }
+
+        private string BuildUrl(bool redact)
         {
             StringBuilder url = new StringBuilder();
             if (_scheme == ConnectionStringScheme.MongoDB)
@@ -867,17 +826,17 @@ namespace MongoDB.Driver
             }
             if (!string.IsNullOrEmpty(_username))
             {
-                url.Append(Uri.EscapeDataString(_username));
+                url.Append(redact ? RedactedMarker : Uri.EscapeDataString(_username));
                 if (_password != null)
                 {
-                    url.AppendFormat(":{0}", Uri.EscapeDataString(_password));
+                    url.AppendFormat(":{0}", redact ? RedactedMarker : Uri.EscapeDataString(_password));
                 }
                 url.Append("@");
             }
             else if (_password != null)
             {
                 // this would be weird and we really shouldn't be here...
-                url.AppendFormat(":{0}@", _password);
+                url.AppendFormat(":{0}@", redact ? RedactedMarker : Uri.EscapeDataString(_password));
             }
             if (_servers != null)
             {
@@ -899,27 +858,27 @@ namespace MongoDB.Driver
             if (_databaseName != null)
             {
                 url.Append("/");
-                url.Append(_databaseName);
+                url.Append(Uri.EscapeDataString(_databaseName));
             }
             var query = new StringBuilder();
             if (_authenticationMechanism != null)
             {
-                query.AppendFormat("authMechanism={0}&", _authenticationMechanism);
+                query.AppendFormat("authMechanism={0}&", Uri.EscapeDataString(_authenticationMechanism));
             }
             if (_authenticationMechanismProperties.Any())
             {
                 query.AppendFormat(
                     "authMechanismProperties={0}&",
                     string.Join(",", _authenticationMechanismProperties
-                        .Select(x => string.Format("{0}:{1}", x.Key, x.Value)).ToArray()));
+                        .Select(x => string.Format("{0}:{1}", Uri.EscapeDataString(x.Key), redact ? RedactedMarker : Uri.EscapeDataString(x.Value ?? ""))).ToArray()));
             }
             if (_authenticationSource != null)
             {
-                query.AppendFormat("authSource={0}&", _authenticationSource);
+                query.AppendFormat("authSource={0}&", Uri.EscapeDataString(_authenticationSource));
             }
             if (_applicationName != null)
             {
-                query.AppendFormat("appname={0}&", _applicationName);
+                query.AppendFormat("appname={0}&", Uri.EscapeDataString(_applicationName));
             }
             if (_ipv6)
             {
@@ -967,7 +926,7 @@ namespace MongoDB.Driver
             }
             if (!string.IsNullOrEmpty(_replicaSetName))
             {
-                query.AppendFormat("replicaSet={0}&", _replicaSetName);
+                query.AppendFormat("replicaSet={0}&", Uri.EscapeDataString(_replicaSetName));
             }
             if (_readConcernLevel != null)
             {
@@ -980,7 +939,7 @@ namespace MongoDB.Driver
                 {
                     foreach (var tagSet in _readPreference.TagSets)
                     {
-                        query.AppendFormat("readPreferenceTags={0}&", string.Join(",", tagSet.Tags.Select(t => string.Format("{0}:{1}", t.Name, t.Value)).ToArray()));
+                        query.AppendFormat("readPreferenceTags={0}&", string.Join(",", tagSet.Tags.Select(t => string.Format("{0}:{1}", Uri.EscapeDataString(t.Name), Uri.EscapeDataString(t.Value))).ToArray()));
                     }
                 }
                 if (_readPreference.MaxStaleness.HasValue)
@@ -998,7 +957,7 @@ namespace MongoDB.Driver
             }
             if (_w != null)
             {
-                query.AppendFormat("w={0}&", _w);
+                query.AppendFormat("w={0}&", Uri.EscapeDataString(_w.ToString()));
             }
             if (_wTimeout != null)
             {
@@ -1064,18 +1023,6 @@ namespace MongoDB.Driver
             {
                 query.AppendFormat("timeout={0}&", _timeout == System.Threading.Timeout.InfiniteTimeSpan ? "0" : FormatTimeSpan(_timeout.Value));
             }
-#pragma warning disable 618
-            if (_waitQueueMultiple != 0.0 && _waitQueueMultiple != MongoDefaults.WaitQueueMultiple)
-#pragma warning restore 618
-            {
-                query.AppendFormat("waitQueueMultiple={0}&", _waitQueueMultiple);
-            }
-#pragma warning disable 618
-            if (_waitQueueSize != 0 && _waitQueueSize != MongoDefaults.WaitQueueSize)
-#pragma warning restore 618
-            {
-                query.AppendFormat("waitQueueSize={0}&", _waitQueueSize);
-            }
             if (_waitQueueTimeout != MongoDefaults.WaitQueueTimeout)
             {
                 query.AppendFormat("waitQueueTimeout={0}&", FormatTimeSpan(WaitQueueTimeout));
@@ -1088,9 +1035,9 @@ namespace MongoDB.Driver
             {
                 query.AppendFormat("retryWrites={0}&", JsonConvert.ToString(_retryWrites.Value));
             }
-            if(!string.IsNullOrEmpty(_proxyHost))
+            if (!string.IsNullOrEmpty(_proxyHost))
             {
-                query.AppendFormat("proxyHost={0}&", _proxyHost);
+                query.AppendFormat("proxyHost={0}&", Uri.EscapeDataString(_proxyHost));
             }
             if (_proxyPort.HasValue)
             {
@@ -1098,11 +1045,11 @@ namespace MongoDB.Driver
             }
             if (!string.IsNullOrEmpty(_proxyUsername))
             {
-                query.AppendFormat("proxyUsername={0}&", _proxyUsername);
+                query.AppendFormat("proxyUsername={0}&", redact ? RedactedMarker : Uri.EscapeDataString(_proxyUsername));
             }
             if (!string.IsNullOrEmpty(_proxyPassword))
             {
-                query.AppendFormat("proxyPassword={0}&", _proxyPassword);
+                query.AppendFormat("proxyPassword={0}&", redact ? RedactedMarker : Uri.EscapeDataString(_proxyPassword));
             }
             if (_srvMaxHosts.HasValue)
             {
@@ -1110,7 +1057,11 @@ namespace MongoDB.Driver
             }
             if (_srvServiceName != MongoInternalDefaults.MongoClientSettings.SrvServiceName)
             {
-                query.AppendFormat("srvServiceName={0}&", _srvServiceName);
+                query.AppendFormat("srvServiceName={0}&", Uri.EscapeDataString(_srvServiceName));
+            }
+            if (_srvAllowedHostsSuffix != null)
+            {
+                query.AppendFormat("srvAllowedHostsSuffix={0}&", Uri.EscapeDataString(_srvAllowedHostsSuffix));
             }
             if (query.Length != 0)
             {
@@ -1125,7 +1076,6 @@ namespace MongoDB.Driver
             return url.ToString();
         }
 
-        // private methods
         private void InitializeFromConnectionString(ConnectionString connectionString)
         {
             _allowInsecureTls = connectionString.TlsInsecure.GetValueOrDefault(false);
@@ -1173,6 +1123,7 @@ namespace MongoDB.Driver
             _serverMonitoringMode = connectionString.ServerMonitoringMode;
             _serverSelectionTimeout = connectionString.ServerSelectionTimeout.GetValueOrDefault(MongoDefaults.ServerSelectionTimeout);
             _socketTimeout = connectionString.SocketTimeout.GetValueOrDefault(MongoDefaults.SocketTimeout);
+            _srvAllowedHostsSuffix = connectionString.SrvAllowedHostsSuffix;
             _srvMaxHosts = connectionString.SrvMaxHosts;
             _srvServiceName = connectionString.SrvServiceName ?? MongoInternalDefaults.MongoClientSettings.SrvServiceName;
             _timeout = connectionString.Timeout;
@@ -1180,18 +1131,6 @@ namespace MongoDB.Driver
             _username = connectionString.Username;
             _useTls = connectionString.Tls.GetValueOrDefault(false);
             _w = connectionString.W;
-#pragma warning disable 618
-            if (connectionString.WaitQueueSize != null)
-            {
-                _waitQueueSize = connectionString.WaitQueueSize.Value;
-                _waitQueueMultiple = 0.0;
-            }
-            else if (connectionString.WaitQueueMultiple != null)
-            {
-                _waitQueueMultiple = connectionString.WaitQueueMultiple.Value;
-                _waitQueueSize = 0;
-            }
-#pragma warning restore 618
             _waitQueueTimeout = connectionString.WaitQueueTimeout.GetValueOrDefault(MongoDefaults.WaitQueueTimeout);
             _wTimeout = connectionString.WTimeout;
         }
@@ -1233,7 +1172,7 @@ namespace MongoDB.Driver
                     {
                         if (compressorConfiguration.Properties.TryGetValue("Level", out var zlibCompressionLevel))
                         {
-                            builder.AppendFormat("zlibCompressionLevel={0}&", zlibCompressionLevel);
+                            builder.AppendFormat("zlibCompressionLevel={0}&", Uri.EscapeDataString(zlibCompressionLevel?.ToString() ?? ""));
                         }
                     }
                     break;

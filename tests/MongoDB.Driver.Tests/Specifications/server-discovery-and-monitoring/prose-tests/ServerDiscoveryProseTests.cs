@@ -1,21 +1,21 @@
-﻿/* Copyright 2020-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Linq;
-using System.Net;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -28,6 +28,7 @@ using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.Servers;
 using MongoDB.Driver.Core.TestHelpers.Logging;
 using MongoDB.Driver.Core.TestHelpers.XunitExtensions;
+using MongoDB.Driver.Support;
 using MongoDB.TestHelpers.XunitExtensions;
 using Xunit;
 using Xunit.Abstractions;
@@ -37,13 +38,11 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring.pr
     [Trait("Category", "Integration")]
     public class ServerDiscoveryProseTests : LoggableTestClass
     {
-        // public constructors
         public ServerDiscoveryProseTests(ITestOutputHelper testOutputHelper)
             : base(testOutputHelper)
         {
         }
 
-        // public methods
         [Theory]
         [ParameterAttributeData]
         public void Topology_secondary_discovery_with_directConnection_false_should_work_as_expected([Values(false, true, null)] bool? directConnection)
@@ -78,9 +77,9 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring.pr
                 throw new Exception($"No connected secondary found despite RequireServer.ReplicaSetDataBearingMembers(2) guard. Cluster: {clusterDescription}.");
             }
 
-            var dnsEndpoint = (DnsEndPoint)secondary.EndPoint;
+            var serverAddress = secondary.EndPoint.ToMongoServerAddress();
             var replicaSetName = secondary.ReplicaSetConfig.Name;
-            var settings = MongoClientSettings.FromConnectionString(CreateConnectionString(dnsEndpoint, directConnection, replicaSetName));
+            var settings = MongoClientSettings.FromConnectionString(CreateConnectionString(serverAddress, directConnection, replicaSetName));
             settings.LoggingSettings = LoggingSettings;
 
             using (var client = new MongoClient(settings))
@@ -104,12 +103,13 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring.pr
         // https://github.com/mongodb/specifications/blob/a8d34be0df234365600a9269af5a463f581562fd/source/server-discovery-and-monitoring/server-discovery-and-monitoring-tests.md?plain=1#L176
         [Theory]
         [ParameterAttributeData]
-        public async Task Connection_Pool_Backpressure([Values(true, false)]bool async)
+        public async Task Connection_Pool_Backpressure([Values(true, false)] bool async)
         {
             RequireServer.Check().VersionGreaterThanOrEqualTo("7.0.23");
-#if MACOS
-            RequireServer.Check().VersionLessThan("8.99.99"); // Skip the test on MacOS, more details in CSHARP-6102
-#endif
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+            {
+                RequireServer.Check().VersionLessThan("8.99.99"); // Skip the test on MacOS, more details in CSHARP-6102
+            }
 
             var setupClient = DriverTestConfiguration.Client;
             var adminDatabase = setupClient.GetDatabase(DatabaseNamespace.Admin.DatabaseName);
@@ -160,10 +160,9 @@ namespace MongoDB.Driver.Tests.Specifications.server_discovery_and_monitoring.pr
             }
         }
 
-        // private methods
-        private string CreateConnectionString(DnsEndPoint endpoint, bool? directConnection, string replicaSetName)
+        private string CreateConnectionString(MongoServerAddress address, bool? directConnection, string replicaSetName)
         {
-            var connectionString = $"mongodb://{endpoint.Host}:{endpoint.Port}/?replicaSet={replicaSetName}";
+            var connectionString = $"mongodb://{address.Host}:{address.Port}/?replicaSet={replicaSetName}";
             if (directConnection.HasValue)
             {
                 connectionString += $"&directConnection={directConnection.Value}";

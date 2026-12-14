@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -58,7 +58,6 @@ namespace MongoDB.Driver.Tests.Specifications.bson_corpus
             }
         }
 
-        // private methods
         private void AssertException(Exception exception)
         {
             exception
@@ -251,7 +250,6 @@ namespace MongoDB.Driver.Tests.Specifications.bson_corpus
             return unescaped;
         }
 
-        // nested types
         private class TestCaseFactory : JsonDrivenTestCaseFactory
         {
             #region static
@@ -272,10 +270,8 @@ namespace MongoDB.Driver.Tests.Specifications.bson_corpus
             };
             #endregion
 
-            // protected properties
             protected override string PathPrefix => "MongoDB.Driver.Tests.Specifications.bson_corpus.tests.";
 
-            // protected methods
             protected override IEnumerable<JsonDrivenTestCase> CreateTestCases(BsonDocument document)
             {
                 var shared = document;
@@ -297,7 +293,6 @@ namespace MongoDB.Driver.Tests.Specifications.bson_corpus
                 }
             }
 
-            // private methods
             private IEnumerable<JsonDrivenTestCase> CreateTestCases(BsonDocument shared, BsonElement testSection)
             {
                 var tests = testSection.Value.AsBsonArray.Cast<BsonDocument>().ToList();

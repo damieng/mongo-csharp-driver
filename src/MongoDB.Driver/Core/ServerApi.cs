@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2021-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Text;
@@ -26,12 +27,10 @@ namespace MongoDB.Driver
     /// </summary>
     public class ServerApi : IEquatable<ServerApi>
     {
-        // fields
         private readonly bool? _deprecationErrors;
         private readonly bool? _strict;
         private readonly ServerApiVersion _version;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ServerApi" /> class.
         /// </summary>
@@ -45,7 +44,6 @@ namespace MongoDB.Driver
             _deprecationErrors = deprecationErrors.WithDefault(null);
         }
 
-        // operators
         /// <summary>
         /// Returns true if the two values are not equal.
         /// </summary>
@@ -68,7 +66,6 @@ namespace MongoDB.Driver
             return object.Equals(lhs, rhs);
         }
 
-        // properties
         /// <summary>
         /// Gets the deprecation errors flag.
         /// </summary>
@@ -84,7 +81,6 @@ namespace MongoDB.Driver
         /// </summary>
         public ServerApiVersion Version => _version;
 
-        // methods
         /// <inheritdoc/>
         public bool Equals(ServerApi other)
         {

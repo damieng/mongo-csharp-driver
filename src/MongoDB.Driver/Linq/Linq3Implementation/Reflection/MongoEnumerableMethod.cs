@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -22,7 +23,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
 {
     internal static class MongoEnumerableMethod
     {
-        // private static fields
         private static readonly MethodInfo __allElements;
         private static readonly MethodInfo __allMatchingElements;
         private static readonly MethodInfo __firstMatchingElement;
@@ -108,7 +108,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
         private static readonly MethodInfo __standardDeviationSampleSingleWithSelector;
         private static readonly MethodInfo __whereWithLimit;
 
-        // sets of methods
         private static readonly IReadOnlyMethodInfoSet __medianOverloads;
         private static readonly IReadOnlyMethodInfoSet __medianWithSelectorOverloads;
         private static readonly IReadOnlyMethodInfoSet __percentileOverloads;
@@ -116,7 +115,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
         private static readonly IReadOnlyMethodInfoSet __standardDeviationOverloads;
         private static readonly IReadOnlyMethodInfoSet __standardDeviationWithSelectorOverloads;
 
-        // static constructor
         static MongoEnumerableMethod()
         {
             // initialize methods before sets of methods
@@ -351,7 +349,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
             ]);
         }
 
-        // public properties
         public static MethodInfo AllElements => __allElements;
         public static MethodInfo AllMatchingElements => __allMatchingElements;
         public static MethodInfo FirstMatchingElement => __firstMatchingElement;
@@ -437,7 +434,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
         public static MethodInfo StandardDeviationSampleSingleWithSelector => __standardDeviationSampleSingleWithSelector;
         public static MethodInfo WhereWithLimit => __whereWithLimit;
 
-        // sets of methods
         public static IReadOnlyMethodInfoSet MedianOverloads => __medianOverloads;
         public static IReadOnlyMethodInfoSet MedianWithSelectorOverloads => __medianWithSelectorOverloads;
         public static IReadOnlyMethodInfoSet PercentileOverloads => __percentileOverloads;

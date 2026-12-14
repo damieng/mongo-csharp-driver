@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -35,13 +36,14 @@ namespace MongoDB.Driver.Core.Operations
     {
         #region static
 
-        private static IBsonSerializer<BsonDocument> __getMoreCommandResultSerializer = new PartiallyRawBsonDocumentSerializer(
+        private static readonly IBsonSerializer<BsonDocument> __getMoreCommandResultSerializer = new PartiallyRawBsonDocumentSerializer(
             "cursor", new PartiallyRawBsonDocumentSerializer(
                 "nextBatch", new RawBsonArraySerializer()));
         #endregion
 
         private readonly int? _batchSize;
         private readonly CollectionNamespace _collectionNamespace;
+        private ICoreSessionHandle _session;
         private IChannelSource _channelSource;
         private bool _closed;
         private readonly BsonValue _comment;
@@ -63,6 +65,7 @@ namespace MongoDB.Driver.Core.Operations
 
         public AsyncCursor(
             IChannelSource channelSource,
+            ICoreSessionHandle session,
             CollectionNamespace collectionNamespace,
             BsonValue comment,
             IReadOnlyList<TDocument> firstBatch,
@@ -77,6 +80,7 @@ namespace MongoDB.Driver.Core.Operations
             bool enableOverloadRetargeting)
             : this(
                 channelSource,
+                session,
                 collectionNamespace,
                 comment,
                 firstBatch,
@@ -95,6 +99,7 @@ namespace MongoDB.Driver.Core.Operations
 
         public AsyncCursor(
             IChannelSource channelSource,
+            ICoreSessionHandle session,
             CollectionNamespace collectionNamespace,
             BsonValue comment,
             IReadOnlyList<TDocument> firstBatch,
@@ -111,6 +116,7 @@ namespace MongoDB.Driver.Core.Operations
         {
             _operationId = EventContext.OperationId;
             _channelSource = channelSource;
+            _session = Ensure.IsNotNull(session, nameof(session));
             _comment = comment;
             _collectionNamespace = Ensure.IsNotNull(collectionNamespace, nameof(collectionNamespace));
             _firstBatch = Ensure.IsNotNull(firstBatch, nameof(firstBatch));
@@ -185,7 +191,7 @@ namespace MongoDB.Driver.Core.Operations
             }
             finally
             {
-                Dispose();
+                await DisposeAsync().ConfigureAwait(false);
             }
         }
 
@@ -228,15 +234,12 @@ namespace MongoDB.Driver.Core.Operations
             return command;
         }
 
-        private CursorBatch<TDocument> ExecuteGetMoreCommand(IChannelHandle channel, CancellationToken cancellationToken)
+        private CursorBatch<TDocument> ExecuteGetMoreCommand(OperationContext operationContext, IChannelHandle channel)
         {
             var command = CreateGetMoreCommand(channel.ConnectionDescription);
             BsonDocument result;
             try
             {
-                // TODO: CSOT: Implement operation context support for Cursors
-                var operationContext = new OperationContext(null, cancellationToken);
-
                 var operation = new ReadCommandOperation<BsonDocument>(
                     _collectionNamespace.DatabaseNamespace,
                     command,
@@ -251,8 +254,7 @@ namespace MongoDB.Driver.Core.Operations
 
                 using var channelBinding = new ChannelReadWriteBinding(
                     _channelSource.Server,
-                    channel,
-                    _channelSource.Session.Fork());
+                    channel);
                 result = operation.Execute(operationContext, channelBinding);
             }
             catch (MongoCommandException ex) when (IsMongoCursorNotFoundException(ex))
@@ -263,15 +265,12 @@ namespace MongoDB.Driver.Core.Operations
             return CreateCursorBatch(result);
         }
 
-        private async Task<CursorBatch<TDocument>> ExecuteGetMoreCommandAsync(IChannelHandle channel, CancellationToken cancellationToken)
+        private async Task<CursorBatch<TDocument>> ExecuteGetMoreCommandAsync(OperationContext operationContext, IChannelHandle channel)
         {
             var command = CreateGetMoreCommand(channel.ConnectionDescription);
             BsonDocument result;
             try
             {
-                // TODO: CSOT: Implement operation context support for Cursors
-                var operationContext = new OperationContext(null, cancellationToken);
-
                 var operation = new ReadCommandOperation<BsonDocument>(
                     _collectionNamespace.DatabaseNamespace,
                     command,
@@ -286,8 +285,7 @@ namespace MongoDB.Driver.Core.Operations
 
                 using var channelBinding = new ChannelReadWriteBinding(
                     _channelSource.Server,
-                    channel,
-                    _channelSource.Session.Fork());
+                    channel);
                 result = await operation.ExecuteAsync(operationContext, channelBinding).ConfigureAwait(false);
             }
             catch (MongoCommandException ex) when (IsMongoCursorNotFoundException(ex))
@@ -303,7 +301,6 @@ namespace MongoDB.Driver.Core.Operations
             var command = CreateKillCursorsCommand();
             var result = channel.Command(
                 operationContext,
-                _channelSource.Session,
                 null, // readPreference
                 _collectionNamespace.DatabaseNamespace,
                 command,
@@ -321,7 +318,6 @@ namespace MongoDB.Driver.Core.Operations
             var command = CreateKillCursorsCommand();
             var result = await channel.CommandAsync(
                 operationContext,
-                _channelSource.Session,
                 null, // readPreference
                 _collectionNamespace.DatabaseNamespace,
                 command,
@@ -347,18 +343,28 @@ namespace MongoDB.Driver.Core.Operations
             {
                 if (!_disposed)
                 {
-                    CloseIfNotAlreadyClosedFromDispose();
-
-                    if (_channelSource != null)
-                    {
-                        _channelSource.Dispose();
-                    }
                     _disposed = true;
+                    CloseIfNotAlreadyClosedFromDispose();
+                    _channelSource?.Dispose();
+                    _session?.Dispose();
                 }
             }
         }
 
-        private void CloseIfNotAlreadyClosed(CancellationToken cancellationToken)
+        public async ValueTask DisposeAsync()
+        {
+            if (!_disposed)
+            {
+                _disposed = true;
+                await CloseIfNotAlreadyClosedFromDisposeAsync().ConfigureAwait(false);
+
+                _channelSource?.Dispose();
+                _session?.Dispose();
+            }
+            GC.SuppressFinalize(this);
+        }
+
+        private void CloseIfNotAlreadyClosed(CancellationToken cancellationToken = default)
         {
             if (!_closed)
             {
@@ -368,7 +374,8 @@ namespace MongoDB.Driver.Core.Operations
                     {
                         try
                         {
-                            KillCursors(cancellationToken);
+                            using var operationContext = new OperationContext(_session, cancellationToken: cancellationToken);
+                            KillCursors(operationContext);
                         }
                         catch
                         {
@@ -383,7 +390,7 @@ namespace MongoDB.Driver.Core.Operations
             }
         }
 
-        private async Task CloseIfNotAlreadyClosedAsync(CancellationToken cancellationToken)
+        private async Task CloseIfNotAlreadyClosedAsync(CancellationToken cancellationToken = default)
         {
             if (!_closed)
             {
@@ -393,7 +400,8 @@ namespace MongoDB.Driver.Core.Operations
                     {
                         try
                         {
-                            await KillCursorsAsync(cancellationToken).ConfigureAwait(false);
+                            using var operationContext = new OperationContext(_session, cancellationToken: cancellationToken);
+                            await KillCursorsAsync(operationContext).ConfigureAwait(false);
                         }
                         catch
                         {
@@ -412,7 +420,19 @@ namespace MongoDB.Driver.Core.Operations
         {
             try
             {
-                CloseIfNotAlreadyClosed(CancellationToken.None);
+                CloseIfNotAlreadyClosed();
+            }
+            catch
+            {
+                // ignore any exceptions from CloseIfNotAlreadyClosed when called from Dispose
+            }
+        }
+
+        private async Task CloseIfNotAlreadyClosedFromDisposeAsync()
+        {
+            try
+            {
+                await CloseIfNotAlreadyClosedAsync().ConfigureAwait(false);
             }
             catch
             {
@@ -427,27 +447,29 @@ namespace MongoDB.Driver.Core.Operations
                 _channelSource.Dispose();
                 _channelSource = null;
             }
-        }
 
-        private CursorBatch<TDocument> GetNextBatch(CancellationToken cancellationToken)
-        {
-            // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
-            using (EventContext.BeginOperation(_operationId))
-            using (var channel = _channelSource.GetChannel(operationContext))
+            if (_session != null && _cursorId == 0)
             {
-                return ExecuteGetMoreCommand(channel, cancellationToken);
+                _session.Dispose();
+                _session = null;
             }
         }
 
-        private async Task<CursorBatch<TDocument>> GetNextBatchAsync(CancellationToken cancellationToken)
+        private CursorBatch<TDocument> GetNextBatch(OperationContext operationContext)
         {
-            // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using (EventContext.BeginOperation(_operationId))
+            using (var channel = _channelSource.GetChannel(operationContext))
+            {
+                return ExecuteGetMoreCommand(operationContext, channel);
+            }
+        }
+
+        private async Task<CursorBatch<TDocument>> GetNextBatchAsync(OperationContext operationContext)
+        {
             using (EventContext.BeginOperation(_operationId))
             using (var channel = await _channelSource.GetChannelAsync(operationContext).ConfigureAwait(false))
             {
-                return await ExecuteGetMoreCommandAsync(channel, cancellationToken).ConfigureAwait(false);
+                return await ExecuteGetMoreCommandAsync(operationContext, channel).ConfigureAwait(false);
             }
         }
 
@@ -456,34 +478,36 @@ namespace MongoDB.Driver.Core.Operations
             return exception.Code == (int)ServerErrorCode.CursorNotFound;
         }
 
-        private void KillCursors(CancellationToken cancellationToken)
+        private void KillCursors(OperationContext operationContext)
         {
-            // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            // note for 10s timeout on killCursorGetChannelOperationContext:
+            // not mandated by spec, but we bound the connection checkout (not the killCursors command) so a
+            // saturated pool can't stall Close()/Dispose() for up to WaitQueueTimeout (2 min default).
             using (EventContext.BeginOperation(_operationId))
             using (EventContext.BeginKillCursors(_collectionNamespace))
-            using (var killCursorOperationContext = operationContext.WithTimeout(TimeSpan.FromSeconds(10)))
-            using (var channel = _channelSource.GetChannel(killCursorOperationContext))
+            using (var killCursorGetChannelOperationContext = operationContext.WithTimeout(TimeSpan.FromSeconds(10)))
+            using (var channel = _channelSource.GetChannel(killCursorGetChannelOperationContext))
             {
                 if (!channel.Connection.IsExpired)
                 {
-                    ExecuteKillCursorsCommand(killCursorOperationContext, channel);
+                    ExecuteKillCursorsCommand(operationContext, channel);
                 }
             }
         }
 
-        private async Task KillCursorsAsync(CancellationToken cancellationToken)
+        private async Task KillCursorsAsync(OperationContext operationContext)
         {
-            // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            // note for 10s timeout on killCursorGetChannelOperationContext:
+            // not mandated by spec, but we bound the connection checkout (not the killCursors command) so a
+            // saturated pool can't stall Close()/Dispose() for up to WaitQueueTimeout (2 min default).
             using (EventContext.BeginOperation(_operationId))
             using (EventContext.BeginKillCursors(_collectionNamespace))
-            using (var killCursorOperationContext = operationContext.WithTimeout(TimeSpan.FromSeconds(10)))
-            using (var channel = await _channelSource.GetChannelAsync(killCursorOperationContext).ConfigureAwait(false))
+            using (var killCursorGetChannelOperationContext = operationContext.WithTimeout(TimeSpan.FromSeconds(10)))
+            using (var channel = await _channelSource.GetChannelAsync(killCursorGetChannelOperationContext).ConfigureAwait(false))
             {
                 if (!channel.Connection.IsExpired)
                 {
-                    await ExecuteKillCursorsCommandAsync(killCursorOperationContext, channel).ConfigureAwait(false);
+                    await ExecuteKillCursorsCommandAsync(operationContext, channel).ConfigureAwait(false);
                 }
             }
         }
@@ -499,7 +523,10 @@ namespace MongoDB.Driver.Core.Operations
                 return hasMore;
             }
 
-            var batch = GetNextBatch(cancellationToken);
+
+            // TODO: CSOT implement proper way to obtain the operationContext
+            using var operationContext = new OperationContext(_session, cancellationToken: cancellationToken);
+            var batch = GetNextBatch(operationContext);
             SaveBatch(batch);
             return true;
         }
@@ -515,7 +542,9 @@ namespace MongoDB.Driver.Core.Operations
                 return hasMore;
             }
 
-            var batch = await GetNextBatchAsync(cancellationToken).ConfigureAwait(false);
+            // TODO: CSOT implement proper way to obtain the operationContext
+            using var operationContext = new OperationContext(_session, cancellationToken: cancellationToken);
+            var batch = await GetNextBatchAsync(operationContext).ConfigureAwait(false);
             SaveBatch(batch);
             return true;
         }

@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -26,8 +26,7 @@ namespace MongoDB.Bson
     /// </summary>
     public abstract class BsonValue : IComparable<BsonValue>, IConvertible, IEquatable<BsonValue>
     {
-        // private static fields
-        private static Dictionary<BsonType, int> __bsonTypeSortOrder = new Dictionary<BsonType, int>
+        private static readonly Dictionary<BsonType, int> __bsonTypeSortOrder = new Dictionary<BsonType, int>
         {
             { BsonType.MinKey, 1 },
             { BsonType.Undefined, 2 },
@@ -51,7 +50,6 @@ namespace MongoDB.Bson
             { BsonType.MaxKey, 15 }
         };
 
-        // public properties
         /// <summary>
         /// Casts the BsonValue to a Boolean (throws an InvalidCastException if the cast is not valid).
         /// </summary>
@@ -592,7 +590,6 @@ namespace MongoDB.Bson
             get { return false; }
         }
 
-        // public operators
         /// <summary>
         /// Casts a BsonValue to a bool.
         /// </summary>
@@ -1121,7 +1118,6 @@ namespace MongoDB.Bson
             return !(lhs < rhs);
         }
 
-        // public indexers
         /// <summary>
         /// Gets or sets a value by position (only applies to BsonDocument and BsonArray).
         /// </summary>
@@ -1131,12 +1127,12 @@ namespace MongoDB.Bson
         {
             get
             {
-                var message = string.Format("{0} does not support indexing by position (only BsonDocument and BsonArray do).", this.GetType().Name);
+                var message = string.Format("{0} does not support indexing by position (only BsonDocument and BsonArray do).", GetType().Name);
                 throw new NotSupportedException(message);
             }
             set
             {
-                var message = string.Format("{0} does not support indexing by position (only BsonDocument and BsonArray do).", this.GetType().Name);
+                var message = string.Format("{0} does not support indexing by position (only BsonDocument and BsonArray do).", GetType().Name);
                 throw new NotSupportedException(message);
             }
         }
@@ -1150,17 +1146,16 @@ namespace MongoDB.Bson
         {
             get
             {
-                var message = string.Format("{0} does not support indexing by name (only BsonDocument does).", this.GetType().Name);
+                var message = string.Format("{0} does not support indexing by name (only BsonDocument does).", GetType().Name);
                 throw new NotSupportedException(message);
             }
             set
             {
-                var message = string.Format("{0} does not support indexing by name (only BsonDocument does).", this.GetType().Name);
+                var message = string.Format("{0} does not support indexing by name (only BsonDocument does).", GetType().Name);
                 throw new NotSupportedException(message);
             }
         }
 
-        // public static methods
         /// <summary>
         /// Creates a new instance of the BsonValue class.
         /// </summary>
@@ -1207,7 +1202,6 @@ namespace MongoDB.Bson
             }
         }
 
-        // public methods
         /// <summary>
         /// Creates a shallow clone of the BsonValue (see also DeepClone).
         /// </summary>
@@ -1283,7 +1277,7 @@ namespace MongoDB.Bson
         /// <returns>A Decimal.</returns>
         public virtual decimal ToDecimal()
         {
-            var message = string.Format("{0} does not support ToDecimal.", this.GetType().Name);
+            var message = string.Format("{0} does not support ToDecimal.", GetType().Name);
             throw new NotSupportedException(message);
         }
 
@@ -1293,7 +1287,7 @@ namespace MongoDB.Bson
         /// <returns>A Decimal128.</returns>
         public virtual Decimal128 ToDecimal128()
         {
-            var message = string.Format("{0} does not support ToDecimal128.", this.GetType().Name);
+            var message = string.Format("{0} does not support ToDecimal128.", GetType().Name);
             throw new NotSupportedException(message);
         }
 
@@ -1303,7 +1297,7 @@ namespace MongoDB.Bson
         /// <returns>A Double.</returns>
         public virtual double ToDouble()
         {
-            var message = string.Format("{0} does not support ToDouble.", this.GetType().Name);
+            var message = string.Format("{0} does not support ToDouble.", GetType().Name);
             throw new NotSupportedException(message);
         }
 
@@ -1313,7 +1307,7 @@ namespace MongoDB.Bson
         /// <returns>An Int32.</returns>
         public virtual int ToInt32()
         {
-            var message = string.Format("{0} does not support ToInt32.", this.GetType().Name);
+            var message = string.Format("{0} does not support ToInt32.", GetType().Name);
             throw new NotSupportedException(message);
         }
 
@@ -1323,7 +1317,7 @@ namespace MongoDB.Bson
         /// <returns>An Int64.</returns>
         public virtual long ToInt64()
         {
-            var message = string.Format("{0} does not support ToInt64.", this.GetType().Name);
+            var message = string.Format("{0} does not support ToInt64.", GetType().Name);
             throw new NotSupportedException(message);
         }
 
@@ -1333,7 +1327,7 @@ namespace MongoDB.Bson
         /// <returns>A DateTime.</returns>
         public virtual DateTime ToLocalTime()
         {
-            var message = string.Format("{0} does not support ToLocalTime.", this.GetType().Name);
+            var message = string.Format("{0} does not support ToLocalTime.", GetType().Name);
             throw new NotSupportedException(message);
         }
 
@@ -1343,7 +1337,7 @@ namespace MongoDB.Bson
         /// <returns>A DateTime?.</returns>
         public virtual DateTime? ToNullableLocalTime()
         {
-            var message = string.Format("{0} does not support ToNullableLocalTime.", this.GetType().Name);
+            var message = string.Format("{0} does not support ToNullableLocalTime.", GetType().Name);
             throw new NotSupportedException(message);
         }
 
@@ -1353,7 +1347,7 @@ namespace MongoDB.Bson
         /// <returns>A DateTime?.</returns>
         public virtual DateTime? ToNullableUniversalTime()
         {
-            var message = string.Format("{0} does not support ToNullableUniversalTime.", this.GetType().Name);
+            var message = string.Format("{0} does not support ToNullableUniversalTime.", GetType().Name);
             throw new NotSupportedException(message);
         }
 
@@ -1363,11 +1357,10 @@ namespace MongoDB.Bson
         /// <returns>A DateTime.</returns>
         public virtual DateTime ToUniversalTime()
         {
-            var message = string.Format("{0} does not support ToUniversalTime.", this.GetType().Name);
+            var message = string.Format("{0} does not support ToUniversalTime.", GetType().Name);
             throw new NotSupportedException(message);
         }
 
-        // protected methods
         /// <summary>
         /// Implementation of the IConvertible GetTypeCode method.
         /// </summary>
@@ -1545,7 +1538,6 @@ namespace MongoDB.Bson
             return Equals(rhs); // default implementation of == is to call Equals
         }
 
-        // explicit IConvertible implementation
         TypeCode IConvertible.GetTypeCode()
         {
             return IConvertibleGetTypeCodeImplementation();
@@ -1620,14 +1612,14 @@ namespace MongoDB.Bson
 
             switch (BsonType)
             {
-                case BsonType.Boolean: return Convert.ChangeType(this.AsBoolean, conversionType, provider);
-                case BsonType.DateTime: return Convert.ChangeType(this.ToUniversalTime(), conversionType, provider);
-                case BsonType.Decimal128: return Convert.ChangeType(this.AsDecimal128, conversionType, provider);
-                case BsonType.Double: return Convert.ChangeType(this.AsDouble, conversionType, provider);
-                case BsonType.Int32: return Convert.ChangeType(this.AsInt32, conversionType, provider);
-                case BsonType.Int64: return Convert.ChangeType(this.AsInt64, conversionType, provider);
-                case BsonType.ObjectId: return Convert.ChangeType(this.AsObjectId, conversionType, provider);
-                case BsonType.String: return Convert.ChangeType(this.AsString, conversionType, provider);
+                case BsonType.Boolean: return Convert.ChangeType(AsBoolean, conversionType, provider);
+                case BsonType.DateTime: return Convert.ChangeType(ToUniversalTime(), conversionType, provider);
+                case BsonType.Decimal128: return Convert.ChangeType(AsDecimal128, conversionType, provider);
+                case BsonType.Double: return Convert.ChangeType(AsDouble, conversionType, provider);
+                case BsonType.Int32: return Convert.ChangeType(AsInt32, conversionType, provider);
+                case BsonType.Int64: return Convert.ChangeType(AsInt64, conversionType, provider);
+                case BsonType.ObjectId: return Convert.ChangeType(AsObjectId, conversionType, provider);
+                case BsonType.String: return Convert.ChangeType(AsString, conversionType, provider);
                 default: throw new InvalidCastException();
             }
         }

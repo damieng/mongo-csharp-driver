@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Linq;
@@ -24,21 +24,28 @@ namespace MongoDB.Bson.Serialization.Conventions
     /// <summary>
     /// Represents the object discriminator convention.
     /// </summary>
-    public class ObjectDiscriminatorConvention : IDiscriminatorConvention
+    public class ObjectDiscriminatorConvention : IDiscriminatorConvention, IHasSerializationDomain
     {
-        // private static fields
-        private static ObjectDiscriminatorConvention __instance = new ObjectDiscriminatorConvention("_t");
+        private static readonly ObjectDiscriminatorConvention __instance = new ObjectDiscriminatorConvention("_t");
 
-        // private fields
-        private string _elementName;
+        private readonly string _elementName;
+        private readonly IBsonSerializationDomain _serializationDomain;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the ObjectDiscriminatorConvention class.
         /// </summary>
         /// <param name="elementName">The element name.</param>
         public ObjectDiscriminatorConvention(string elementName)
+            : this(BsonSerializationDomain.Default, elementName)
         {
+        }
+
+        internal ObjectDiscriminatorConvention(IBsonSerializationDomain serializationDomain, string elementName)
+        {
+            if (serializationDomain == null)
+            {
+                throw new ArgumentNullException("serializationDomain");
+            }
             if (elementName == null)
             {
                 throw new ArgumentNullException("elementName");
@@ -47,10 +54,11 @@ namespace MongoDB.Bson.Serialization.Conventions
             {
                 throw new ArgumentException("Element names cannot contain nulls.", "elementName");
             }
+
+            _serializationDomain = serializationDomain;
             _elementName = elementName;
         }
 
-        // public static properties
         /// <summary>
         /// Gets an instance of the ObjectDiscriminatorConvention.
         /// </summary>
@@ -59,7 +67,6 @@ namespace MongoDB.Bson.Serialization.Conventions
             get { return __instance; }
         }
 
-        // public properties
         /// <summary>
         /// Gets the discriminator element name.
         /// </summary>
@@ -68,7 +75,8 @@ namespace MongoDB.Bson.Serialization.Conventions
             get { return _elementName; }
         }
 
-        // public methods
+        IBsonSerializationDomain IHasSerializationDomain.SerializationDomain => _serializationDomain;
+
         /// <inheritdoc/>
         public override bool Equals(object? obj)
         {
@@ -135,7 +143,7 @@ namespace MongoDB.Bson.Serialization.Conventions
                     {
                         discriminator = discriminator.AsBsonArray.Last(); // last item is leaf class discriminator
                     }
-                    actualType = BsonSerializer.LookupActualType(nominalType, discriminator);
+                    actualType = _serializationDomain.LookupActualType(nominalType, discriminator);
                 }
                 bsonReader.ReturnToBookmark(bookmark);
                 return actualType;

@@ -1,24 +1,22 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
-using System;
+#nullable disable
+
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Security;
-using System.Security.Cryptography;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Shared;
 
@@ -29,15 +27,13 @@ namespace MongoDB.Driver
     /// </summary>
     public sealed class PasswordEvidence : MongoIdentityEvidence
     {
-        // private fields
         private readonly SecureString _securePassword;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="PasswordEvidence" /> class.
         /// Less secure when used in conjunction with SCRAM-SHA-256, due to the need to store the password in a managed
         /// string in order to SaslPrep it.
-        /// See <a href="https://github.com/mongodb/specifications/blob/master/source/auth/auth.rst#scram-sha-256">Driver Authentication: SCRAM-SHA-256</a>
+        /// See <a href="https://github.com/mongodb/specifications/blob/master/source/auth/auth.md#scram-sha-256">Driver Authentication: SCRAM-SHA-256</a>
         /// for additional details.
         /// </summary>
         /// <param name="password">The password.</param>
@@ -58,7 +54,6 @@ namespace MongoDB.Driver
             _securePassword = CreateSecureString(password);
         }
 
-        // public properties
         /// <summary>
         /// Gets the password.
         /// </summary>
@@ -67,7 +62,6 @@ namespace MongoDB.Driver
             get { return _securePassword; }
         }
 
-        // public methods
         /// <summary>
         /// Determines whether the specified <see cref="System.Object" /> is equal to this instance.
         /// </summary>
@@ -108,7 +102,6 @@ namespace MongoDB.Driver
             return SecureStringHelper.ToInsecureString(_securePassword);
         }
 
-        // private static methods
         private static SecureString CreateSecureString(string value)
         {
             var secureString = new SecureString();
@@ -118,24 +111,6 @@ namespace MongoDB.Driver
             }
             secureString.MakeReadOnly();
             return secureString;
-        }
-
-        private static byte[] ComputeHash(HashAlgorithm algorithm, byte[] prefixBytes, byte[] passwordBytes)
-        {
-            var buffer = new byte[prefixBytes.Length + passwordBytes.Length];
-            var bufferHandle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
-            try
-            {
-                Buffer.BlockCopy(prefixBytes, 0, buffer, 0, prefixBytes.Length);
-                Buffer.BlockCopy(passwordBytes, 0, buffer, prefixBytes.Length, passwordBytes.Length);
-
-                return algorithm.ComputeHash(buffer);
-            }
-            finally
-            {
-                Array.Clear(buffer, 0, buffer.Length);
-                bufferHandle.Free();
-            }
         }
     }
 }

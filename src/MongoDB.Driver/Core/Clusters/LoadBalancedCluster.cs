@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -111,7 +112,6 @@ namespace MongoDB.Driver.Core.Clusters
 
         public event EventHandler<ClusterDescriptionChangedEventArgs> DescriptionChanged;
 
-        // public methods
         public ICoreServerSession AcquireServerSession()
         {
             ThrowIfDisposed();
@@ -189,7 +189,7 @@ namespace MongoDB.Driver.Core.Clusters
                     // _server will be created after srv resolving
                     var dnsEndPoint = (DnsEndPoint)endPoint;
                     var lookupDomainName = dnsEndPoint.Host;
-                    var monitor = _dnsMonitorFactory.CreateDnsMonitor(this, _settings.SrvServiceName, lookupDomainName, _dnsMonitorCancellationTokenSource.Token);
+                    var monitor = _dnsMonitorFactory.CreateDnsMonitor(this, _settings.SrvServiceName, lookupDomainName, _settings.SrvAllowedHostsSuffix, _dnsMonitorCancellationTokenSource.Token);
                     _dnsMonitorThread = monitor.Start();
                 }
 
@@ -289,7 +289,6 @@ namespace MongoDB.Driver.Core.Clusters
             return new CoreSessionHandle(session);
         }
 
-        // private method
         private void InitializeServer(IClusterableServer server)
         {
             ThrowIfDisposed();
@@ -369,7 +368,6 @@ namespace MongoDB.Driver.Core.Clusters
 
         bool IDnsMonitoringCluster.ShouldDnsMonitorStop() => true;  // we need only one successful attempt
 
-        // nested type
         private static class State
         {
             public const int Initial = 0;

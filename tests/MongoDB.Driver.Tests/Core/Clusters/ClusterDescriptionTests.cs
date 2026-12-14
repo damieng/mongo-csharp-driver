@@ -1,4 +1,4 @@
-﻿/* Copyright 2013-present MongoDB Inc.
+/* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -27,7 +27,6 @@ namespace MongoDB.Driver.Core.Clusters
     public class ClusterDescriptionTests
     {
         #region static
-        // static fields
         private static readonly ClusterId __clusterId;
         private static readonly DnsEndPoint __endPoint1;
         private static readonly DnsEndPoint __endPoint2;
@@ -36,7 +35,6 @@ namespace MongoDB.Driver.Core.Clusters
         private static readonly ServerId __serverId1;
         private static readonly ServerId __serverId2;
 
-        // static constructor
         static ClusterDescriptionTests()
         {
             __clusterId = new ClusterId();
@@ -297,7 +295,7 @@ namespace MongoDB.Driver.Core.Clusters
         [Fact]
         public void ToString_should_return_string_representation()
         {
-            var subject = new ClusterDescription(new ClusterId(1), directConnection: false, null, ClusterType.Standalone, [ __serverDescription1 ]);
+            var subject = new ClusterDescription(new ClusterId(1), directConnection: false, null, ClusterType.Standalone, [__serverDescription1]);
             var expected = string.Format("{{ ClusterId : \"1\", Type : \"Standalone\", State : \"Disconnected\", Servers : [{0}] }}",
                 __serverDescription1.ToString());
             subject.ToString().Should().Be(expected);
@@ -307,7 +305,7 @@ namespace MongoDB.Driver.Core.Clusters
         [ParameterAttributeData]
         public void ToString_with_directConnection_should_return_string_representation([Values(true, false)] bool directConnection)
         {
-            var subject = new ClusterDescription(new ClusterId(1), directConnection, dnsMonitorException: null, ClusterType.Standalone, [__serverDescription1 ]);
+            var subject = new ClusterDescription(new ClusterId(1), directConnection, dnsMonitorException: null, ClusterType.Standalone, [__serverDescription1]);
             var directConnectionString = directConnection ? $", DirectConnection : \"true\"" : string.Empty;
             var expected = string.Format("{{ ClusterId : \"1\"{1}, Type : \"Standalone\", State : \"Disconnected\", Servers : [{0}] }}",
                 __serverDescription1.ToString(),

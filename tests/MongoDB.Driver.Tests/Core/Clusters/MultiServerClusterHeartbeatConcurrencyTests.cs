@@ -1,17 +1,17 @@
-﻿/* Copyright 2021-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -22,6 +22,7 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.TestHelpers;
+using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Clusters.ServerSelectors;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.ConnectionPools;
@@ -41,13 +42,13 @@ namespace MongoDB.Driver.Core.Clusters
     // Regression test for CSHARP-3302.
     public class MultiServerClusterHeartbeatConcurrencyTests : LoggableTestClass
     {
-        private readonly static ClusterId __clusterId = new ClusterId();
-        private readonly static bool __directConnection = false;
-        private readonly static EndPoint __endPoint1 = new DnsEndPoint("localhost", 27017);
-        private readonly static EndPoint __endPoint2 = new DnsEndPoint("localhost", 27018);
-        private readonly static TimeSpan __heartbeatInterval = TimeSpan.FromMilliseconds(200);
-        private readonly static ServerId __serverId1 = new ServerId(__clusterId, __endPoint1);
-        private readonly static ServerId __serverId2 = new ServerId(__clusterId, __endPoint2);
+        private static readonly ClusterId __clusterId = new ClusterId();
+        private static readonly bool __directConnection = false;
+        private static readonly EndPoint __endPoint1 = new DnsEndPoint("localhost", 27017);
+        private static readonly EndPoint __endPoint2 = new DnsEndPoint("localhost", 27018);
+        private static readonly TimeSpan __heartbeatInterval = TimeSpan.FromMilliseconds(200);
+        private static readonly ServerId __serverId1 = new ServerId(__clusterId, __endPoint1);
+        private static readonly ServerId __serverId2 = new ServerId(__clusterId, __endPoint2);
 
         public MultiServerClusterHeartbeatConcurrencyTests(ITestOutputHelper output) : base(output)
         {
@@ -86,10 +87,7 @@ namespace MongoDB.Driver.Core.Clusters
 
             using (var cluster = new MultiServerCluster(clusterSettings, serverFactoryMock.Object, new EventCapturer(), LoggerFactory, new ClientMetadata(null, null)))
             {
-                cluster._minHeartbeatInterval(TimeSpan.FromMilliseconds(10));
-
-                // _minHeartbeatInterval validation might not be necessary, and can be reconsidered along with Reflector testing
-                cluster._minHeartbeatInterval().Should().Be(TimeSpan.FromMilliseconds(10));
+                cluster._rapidHeartbeatInterval(TimeSpan.FromMilliseconds(10));
 
                 ForceClusterId(cluster, __clusterId);
 
@@ -97,7 +95,7 @@ namespace MongoDB.Driver.Core.Clusters
 
                 // Trigger Cluster._rapidHeartbeatTimer
                 using var cancellationTokenSource = new CancellationTokenSource();
-                var operationContext = new OperationContext(Timeout.InfiniteTimeSpan, cancellationTokenSource.Token);
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle(), Timeout.InfiniteTimeSpan, cancellationTokenSource.Token);
                 cluster.SelectServerAsync(operationContext, CreateWritableServerAndEndPointSelector(__endPoint1))
                     .IgnoreExceptions();
 
@@ -147,13 +145,14 @@ namespace MongoDB.Driver.Core.Clusters
                     server.DescriptionChanged += ProcessServerDescriptionChanged;
                 }
 
-                var selectedServer = cluster.SelectServer(OperationContext.NoTimeout, CreateWritableServerAndEndPointSelector(__endPoint1));
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle(), Timeout.InfiniteTimeSpan);
+                var selectedServer = cluster.SelectServer(operationContext, CreateWritableServerAndEndPointSelector(__endPoint1));
                 initialSelectedEndpoint = selectedServer.EndPoint;
                 initialSelectedEndpoint.Should().Be(__endPoint1);
 
                 // Change primary
                 currentPrimaries.Add(__serverId2);
-                selectedServer = cluster.SelectServer(OperationContext.NoTimeout, CreateWritableServerAndEndPointSelector(__endPoint2));
+                selectedServer = cluster.SelectServer(operationContext, CreateWritableServerAndEndPointSelector(__endPoint2));
                 selectedServer.EndPoint.Should().Be(__endPoint2);
 
                 // Ensure stalling happened
@@ -176,7 +175,6 @@ namespace MongoDB.Driver.Core.Clusters
             }
         }
 
-        // private methods
         private IConnectionPoolFactory CreateAndSetupConnectionPoolFactory(params (ServerId ServerId, EndPoint Endpoint)[] serverInfoCollection)
         {
             var mockConnectionPoolFactory = new Mock<IConnectionPoolFactory>();

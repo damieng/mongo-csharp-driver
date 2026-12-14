@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2017-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using MongoDB.Bson.IO;
@@ -27,14 +28,12 @@ namespace MongoDB.Driver.Core.Misc
     /// <typeparam name="TItem">The type of the items.</typeparam>
     public class SizeLimitingBatchableSourceSerializer<TItem> : SerializerBase<BatchableSource<TItem>>
     {
-        // private fields
         private readonly IElementNameValidator _itemElementNameValidator;
         private readonly IBsonSerializer<TItem> _itemSerializer;
         private readonly int _maxBatchCount;
         private readonly int _maxBatchSize;
         private readonly int _maxItemSize;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="SizeLimitingBatchableSourceSerializer{TItem}" /> class.
         /// </summary>
@@ -57,7 +56,6 @@ namespace MongoDB.Driver.Core.Misc
             _maxBatchSize = Ensure.IsGreaterThanZero(maxBatchSize, nameof(maxBatchSize));
         }
 
-        // public methods
         /// <inheritdoc/>
         public override bool Equals(object obj)
         {

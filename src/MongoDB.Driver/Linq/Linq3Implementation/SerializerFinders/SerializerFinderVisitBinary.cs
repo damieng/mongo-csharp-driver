@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 using System;
 using System.Linq.Expressions;
@@ -43,7 +44,7 @@ internal partial class SerializerFinderVisitor
         if (IsSymmetricalBinaryOperator(@operator))
         {
             // expr1 op expr2 => expr1: expr2Serializer or expr2: expr1Serializer
-           DeduceSerializers(leftExpression, rightExpression);
+            DeduceSerializers(leftExpression, rightExpression);
         }
 
         if (@operator == ExpressionType.ArrayIndex)

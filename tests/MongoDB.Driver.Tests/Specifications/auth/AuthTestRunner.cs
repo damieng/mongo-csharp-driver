@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -26,7 +26,6 @@ using MongoDB.Driver.Authentication.Oidc;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.TestHelpers.Core;
 using MongoDB.TestHelpers.XunitExtensions;
-using Moq;
 using Xunit;
 using Xunit.Sdk;
 using Reflector = MongoDB.Bson.TestHelpers.Reflector;
@@ -119,9 +118,8 @@ namespace MongoDB.Driver.Tests.Specifications.auth
             {
                 JsonDrivenHelper.EnsureAllFieldsAreValid(expectedCredential, "username", "password", "source", "mechanism", "mechanism_properties");
                 mongoCredential.Username.Should().Be(ValueToString(expectedCredential["username"]));
-#pragma warning disable 618
-                mongoCredential.Password.Should().Be(ValueToString(expectedCredential["password"]));
-#pragma warning restore 618
+                var actualPassword = (mongoCredential.Evidence as PasswordEvidence)?.ToInsecureString();
+                actualPassword.Should().Be(ValueToString(expectedCredential["password"]));
                 mongoCredential.Source.Should().Be(ValueToString(expectedCredential["source"]));
                 mongoCredential.Mechanism.Should().Be(ValueToString(expectedCredential["mechanism"]));
 
@@ -214,7 +212,6 @@ namespace MongoDB.Driver.Tests.Specifications.auth
             return value == BsonNull.Value ? null : value.ToString();
         }
 
-        // nested types
         private class TestCaseFactory : JsonDrivenTestCaseFactory
         {
             protected override string PathPrefix => "MongoDB.Driver.Tests.Specifications.auth.tests.legacy";

@@ -1,17 +1,17 @@
-﻿/* Copyright 2021-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -38,16 +38,16 @@ namespace MongoDB.Driver.Tests.Specifications.server_selection
 
         private enum ServerTypeTest
         {
-           RSPrimary = ServerType.ReplicaSetPrimary,
-           RSSecondary = ServerType.ReplicaSetSecondary,
-           RSArbiter = ServerType.ReplicaSetArbiter,
-           RSGhost = ServerType.ReplicaSetGhost,
-           RSOther = ServerType.ReplicaSetOther,
-           Mongos = ServerType.ShardRouter,
-           Standalone = ServerType.Standalone,
-           Unknown = ServerType.Unknown,
-           PossiblePrimary = ServerType.Unknown,
-           LoadBalancer = ServerType.LoadBalanced
+            RSPrimary = ServerType.ReplicaSetPrimary,
+            RSSecondary = ServerType.ReplicaSetSecondary,
+            RSArbiter = ServerType.ReplicaSetArbiter,
+            RSGhost = ServerType.ReplicaSetGhost,
+            RSOther = ServerType.ReplicaSetOther,
+            Mongos = ServerType.ShardRouter,
+            Standalone = ServerType.Standalone,
+            Unknown = ServerType.Unknown,
+            PossiblePrimary = ServerType.Unknown,
+            LoadBalancer = ServerType.LoadBalanced
         }
 
         public enum ServerTagTest
@@ -96,7 +96,6 @@ namespace MongoDB.Driver.Tests.Specifications.server_selection
             return new ClusterDescription(clusterId, false, null, clusterType, servers);
         }
 
-        // private methods
         private static ClusterType GetClusterType(TopologyDescription topologyDescription) =>
             topologyDescription.type switch
             {
@@ -129,7 +128,6 @@ namespace MongoDB.Driver.Tests.Specifications.server_selection
 
             var maxWireVersion = serverData.maxWireVersion ?? 9;
             var wireVersionRange = new Range<int>(0, maxWireVersion);
-            var serverVersion = new SemanticVersion(4, 4, 0);
 
             var serverId = new ServerId(clusterId, endPoint);
             return new ServerDescription(
@@ -141,7 +139,6 @@ namespace MongoDB.Driver.Tests.Specifications.server_selection
                 lastWriteTimestamp: lastWriteTimestamp,
                 heartbeatInterval: heartbeatInterval,
                 wireVersionRange: wireVersionRange,
-                version: serverVersion,
                 tags: tagSet,
                 state: ServerState.Connected);
         }

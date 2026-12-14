@@ -1,17 +1,17 @@
-/* Copyright 2016-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing,.Setup software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -451,7 +451,7 @@ namespace MongoDB.Driver.Core.Servers
             }
 
             var sentMessages = connection.GetSentMessages();
-            MessageHelper.ToCommandPayload(sentMessages[0]).Should().Be("{ hello : 1, helloOk: true, topologyVersion : { processId : ObjectId('000000000000000000000000'), counter : NumberLong(0) }, maxAwaitTimeMS : NumberLong(86400000), backpressure : true, $db : 'admin', apiVersion : '1' }");
+            MessageHelper.ToCommandPayload(sentMessages[0]).Should().Be("{ hello : 1, helloOk: true, topologyVersion : { processId : ObjectId('000000000000000000000000'), counter : NumberLong(0) }, maxAwaitTimeMS : NumberLong(86400000), backpressure : '2', $db : 'admin', apiVersion : '1' }");
         }
 
         [Fact]
@@ -470,7 +470,7 @@ namespace MongoDB.Driver.Core.Servers
             }
 
             var sentMessages = connection.GetSentMessages();
-            MessageHelper.ToCommandPayload(sentMessages[0]).Should().Be($"{{ {OppressiveLanguageConstants.LegacyHelloCommandName} : 1, helloOk : true, topologyVersion : {{ processId : ObjectId('000000000000000000000000'), counter : NumberLong(0) }}, maxAwaitTimeMS : NumberLong(86400000), backpressure : true, $db : 'admin' }}");
+            MessageHelper.ToCommandPayload(sentMessages[0]).Should().Be($"{{ {OppressiveLanguageConstants.LegacyHelloCommandName} : 1, helloOk : true, topologyVersion : {{ processId : ObjectId('000000000000000000000000'), counter : NumberLong(0) }}, maxAwaitTimeMS : NumberLong(86400000), backpressure : '2', $db : 'admin' }}");
         }
 
         [Fact]
@@ -489,7 +489,7 @@ namespace MongoDB.Driver.Core.Servers
             }
 
             var sentMessages = connection.GetSentMessages();
-            MessageHelper.ToCommandPayload(sentMessages[0]).Should().Be("{ hello : 1, helloOk: true, topologyVersion : { processId : ObjectId('000000000000000000000000'), counter : NumberLong(0) }, maxAwaitTimeMS : NumberLong(86400000), loadBalanced: true, backpressure : true, $db : 'admin' }");
+            MessageHelper.ToCommandPayload(sentMessages[0]).Should().Be("{ hello : 1, helloOk: true, topologyVersion : { processId : ObjectId('000000000000000000000000'), counter : NumberLong(0) }, maxAwaitTimeMS : NumberLong(86400000), loadBalanced: true, backpressure : '2', $db : 'admin' }");
         }
 
         [Theory]
@@ -526,7 +526,6 @@ namespace MongoDB.Driver.Core.Servers
             capturedEvents.Next().Should().BeOfType<ServerHeartbeatSucceededEvent>().Subject.Awaited.Should().Be(false);
         }
 
-        // private methods
         private ServerMonitor CreateSubject(
             out MockConnection connection,
             out Mock<IConnectionFactory> mockConnectionFactory,
@@ -541,7 +540,7 @@ namespace MongoDB.Driver.Core.Servers
             mockRoundTripTimeMonitor = new Mock<IRoundTripTimeMonitor>();
 
             var isRttStarted = false;
-            mockRoundTripTimeMonitor.Setup(m => m.Start()).Callback(() => { isRttStarted = true; }) ;
+            mockRoundTripTimeMonitor.Setup(m => m.Start()).Callback(() => { isRttStarted = true; });
             mockRoundTripTimeMonitor.SetupGet(m => m.IsStarted).Returns(() => isRttStarted);
 
             if (captureConnectionEvents)

@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2015-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -30,7 +31,6 @@ namespace MongoDB.Driver.GridFS
 {
     internal class GridFSSeekableDownloadStream<TFileId> : GridFSDownloadStreamBase<TFileId>
     {
-        // private fields
         private byte[] _chunk;
         private readonly BsonValue _idAsBsonValue;
         private long _n = -1;
@@ -39,19 +39,17 @@ namespace MongoDB.Driver.GridFS
         private int _maxAdaptiveRetries = Core.Operations.RetryabilityHelper.OperationRetryBackpressureConstants.DefaultMaxRetries;
         private bool _enableOverloadRetargeting;
 
-        // constructors
         public GridFSSeekableDownloadStream(
             GridFSBucket<TFileId> bucket,
             IReadBinding binding,
             GridFSFileInfo<TFileId> fileInfo)
             : base(bucket, binding, fileInfo)
         {
-            var idSerializer = bucket.Options.SerializerRegistry.GetSerializer<TFileId>();
+            var idSerializer = bucket.Database.Client.Settings.SerializationDomain.SerializerRegistry.GetSerializer<TFileId>();
             var idSerializationInfo = new BsonSerializationInfo("_id", idSerializer, typeof(TFileId));
             _idAsBsonValue = idSerializationInfo.SerializeValue(fileInfo.Id);
         }
 
-        // public properties
         public override bool CanSeek
         {
             get { return true; }
@@ -88,7 +86,6 @@ namespace MongoDB.Driver.GridFS
             set => _enableOverloadRetargeting = value;
         }
 
-        // methods
         public override int Read(byte[] buffer, int offset, int count)
         {
             Ensure.IsNotNull(buffer, nameof(buffer));
@@ -159,18 +156,11 @@ namespace MongoDB.Driver.GridFS
             return newPosition;
         }
 
-        // private methods
         private FindOperation<BsonDocument> CreateGetChunkOperation(long n)
         {
             var chunksCollectionNamespace = Bucket.GetChunksCollectionNamespace();
             var messageEncoderSettings = Bucket.GetMessageEncoderSettings();
-#pragma warning disable 618
-            var filter = new BsonDocument
-            {
-                { "files_id", _idAsBsonValue },
-                { "n", n }
-            };
-#pragma warning restore
+            var filter = GridFSIdFilter.Create("files_id", _idAsBsonValue).Add("n", n);
 
             return new FindOperation<BsonDocument>(
                 chunksCollectionNamespace,
@@ -190,7 +180,8 @@ namespace MongoDB.Driver.GridFS
         {
             var operation = CreateGetChunkOperation(n);
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             using (var cursor = operation.Execute(operationContext, Binding))
             {
                 var documents = cursor.ToList();
@@ -203,7 +194,8 @@ namespace MongoDB.Driver.GridFS
         {
             var operation = CreateGetChunkOperation(n);
             // TODO: CSOT implement proper way to obtain the operationContext
-            var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             using (var cursor = await operation.ExecuteAsync(operationContext, Binding).ConfigureAwait(false))
             {
                 var documents = await cursor.ToListAsync().ConfigureAwait(false);

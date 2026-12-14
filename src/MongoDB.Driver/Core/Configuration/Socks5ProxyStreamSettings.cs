@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,6 +13,8 @@
  * limitations under the License.
  */
 
+#nullable disable
+
 using MongoDB.Driver.Core.Connections;
 
 namespace MongoDB.Driver.Core.Configuration;
@@ -23,7 +24,7 @@ namespace MongoDB.Driver.Core.Configuration;
 /// </summary>
 public sealed class Socks5ProxyStreamSettings
 {
-    private Socks5ProxySettings _socks5ProxySettings;
+    private readonly Socks5ProxySettings _socks5ProxySettings;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Socks5ProxyStreamSettings"/> class.

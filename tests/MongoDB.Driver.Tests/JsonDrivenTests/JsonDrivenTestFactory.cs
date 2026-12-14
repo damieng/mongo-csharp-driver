@@ -1,17 +1,17 @@
-﻿/* Copyright 2018-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -39,7 +39,6 @@ namespace MongoDB.Driver.Tests.JsonDrivenTests
 
     internal sealed class JsonDrivenTestFactory
     {
-        // private fields
         private readonly string _bucketName;
         private readonly IMongoClient _client;
         private readonly string _databaseName;
@@ -49,7 +48,6 @@ namespace MongoDB.Driver.Tests.JsonDrivenTests
         private readonly EventCapturer _eventCapturer;
         private readonly JsonDrivenTestsStateHolder _stateHolder;
 
-        // public constructors
         public JsonDrivenTestFactory(IMongoClient client, string databaseName, string collectionName, string bucketName, Dictionary<string, object> objectMap)
             : this(client, databaseName, collectionName, bucketName, objectMap, null)
         {
@@ -77,7 +75,6 @@ namespace MongoDB.Driver.Tests.JsonDrivenTests
             _stateHolder = new JsonDrivenTestsStateHolder();
         }
 
-        // public methods
         public JsonDrivenTest CreateTest(string receiver, string name)
         {
             IMongoDatabase database;
@@ -153,7 +150,6 @@ namespace MongoDB.Driver.Tests.JsonDrivenTests
                     {
                         case "aggregate": return new JsonDrivenAggregateTest(collection, _objectMap);
                         case "bulkWrite": return new JsonDrivenBulkWriteTest(collection, _objectMap);
-                        case "count": return new JsonDrivenCountTest(collection, _objectMap);
                         case "countDocuments": return new JsonDrivenCountDocumentsTest(collection, _objectMap);
                         case "createIndex": return new JsonDrivenCreateIndexTest(collection, _objectMap);
                         case "deleteMany": return new JsonDrivenDeleteManyTest(collection, _objectMap);

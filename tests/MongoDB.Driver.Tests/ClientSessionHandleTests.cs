@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Diagnostics;
@@ -21,12 +21,12 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.TestHelpers;
-using MongoDB.TestHelpers.XunitExtensions;
 using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Clusters;
 using MongoDB.Driver.Core.Misc;
 using MongoDB.Driver.Core.Operations;
 using MongoDB.Driver.Core.TestHelpers;
+using MongoDB.TestHelpers.XunitExtensions;
 using Moq;
 using Xunit;
 
@@ -462,6 +462,35 @@ namespace MongoDB.Driver.Tests
 
         [Theory]
         [ParameterAttributeData]
+        public async Task WithTransaction_callback_with_a_TransientTransactionError_and_infinite_timeout_should_be_retried([Values(true, false)] bool async)
+        {
+            var mockClock = CreateClockMock(DateTime.UtcNow, TimeSpan.FromSeconds(CalculateTime(true)));
+            var options = new ClientSessionOptions { DefaultTransactionOptions = new TransactionOptions(Timeout.InfiniteTimeSpan) };
+            var mockCoreSession = CreateCoreSessionMock(options: options.ToCore());
+            var subject = CreateSubject(options: options, coreSession: mockCoreSession.Object, clock: mockClock.Object);
+            var attempts = 0;
+
+            var result = async ?
+                await subject.WithTransactionAsync((_, _) => Task.FromResult(Callback())) :
+                subject.WithTransaction((_, _) => Callback());
+
+            result.Should().BeTrue();
+            mockCoreSession.As<ICoreSessionInternal>().Verify(handle => handle.StartTransaction(It.IsAny<TransactionOptions>(), It.IsAny<bool>()), Times.Exactly(2));
+
+            bool Callback()
+            {
+                attempts++;
+                if (attempts == 1)
+                {
+                    throw PrepareException(WithTransactionErrorState.TransientTransactionError);
+                }
+
+                return true;
+            }
+        }
+
+        [Theory]
+        [ParameterAttributeData]
         public void WithTransaction_callback_with_a_UnknownTransactionCommitResult_should_not_be_retried([Values(true, false)] bool hasTimedOut)
         {
             var mockClock = CreateClockMock(DateTime.UtcNow, TimeSpan.FromSeconds(CalculateTime(hasTimedOut)));
@@ -653,7 +682,7 @@ namespace MongoDB.Driver.Tests
             var noBackoffTimeMs = await ExecuteWithTransactionAsync(0);
             var backoffTimeMs = await ExecuteWithTransactionAsync(1);
 
-            backoffTimeMs.Should().BeApproximately(noBackoffTimeMs + 1800, 150);
+            backoffTimeMs.Should().BeApproximately(noBackoffTimeMs + 2280, 150);
 
             async Task<double> ExecuteWithTransactionAsync(double randomValue)
             {
@@ -684,7 +713,6 @@ namespace MongoDB.Driver.Tests
             }
         }
 
-        // private methods
         private Mock<ICoreSessionHandle> CreateCoreSessionMock(
             ICoreServerSession serverSession = null,
             CoreSessionOptions options = null)

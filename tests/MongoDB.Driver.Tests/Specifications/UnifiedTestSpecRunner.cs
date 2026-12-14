@@ -1,21 +1,22 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using FluentAssertions;
 using MongoDB.Bson.TestHelpers.JsonDrivenTests;
 using MongoDB.Driver.Core.Clusters;
@@ -55,6 +56,7 @@ namespace MongoDB.Driver.Tests.Specifications
         [UnifiedTestsTheory("client_side_operations_timeout.tests")]
         public void ClientSideOperationsTimeout(JsonDrivenTestCase testCase)
         {
+            SkipNotSupportedTestCases(testCase, "count on collection"); // .NET/C# driver does not implement a Count helper
             SkipNotSupportedTestCases(testCase, "dropIndexes");
             SkipNotSupportedTestCases(testCase, "findOne");
             SkipNotSupportedTestCases(testCase, "listIndexNames");
@@ -178,8 +180,8 @@ namespace MongoDB.Driver.Tests.Specifications
 #if DEBUG
             RequirePlatform
                 .Check()
-                .SkipWhen(SupportedOperatingSystem.Linux)
-                .SkipWhen(SupportedOperatingSystem.MacOS);
+                .SkipWhen(OSPlatform.Linux)
+                .SkipWhen(OSPlatform.OSX);
             // Make sure that LB is started. "nginx" is a LB we use for windows testing
             RequireEnvironment.Check().ProcessStarted("nginx");
             Environment.SetEnvironmentVariable("MONGODB_URI", "mongodb://localhost:17017?loadBalanced=true");
@@ -196,11 +198,11 @@ namespace MongoDB.Driver.Tests.Specifications
             // EG currently supports LB only for Ubuntu
             RequirePlatform
                 .Check()
-                .SkipWhen(SupportedOperatingSystem.Windows)
-                .SkipWhen(SupportedOperatingSystem.MacOS);
+                .SkipWhen(OSPlatform.Windows)
+                .SkipWhen(OSPlatform.OSX);
 #endif
 
-           Run(testCase);
+            Run(testCase);
         }
 
         [UnifiedTestsTheory("mongodb_handshake.tests.unified")]
@@ -228,6 +230,17 @@ namespace MongoDB.Driver.Tests.Specifications
         [Category("SupportLoadBalancing")]
         [UnifiedTestsTheory("read_write_concern.tests.operation")]
         public void ReadWriteConcern(JsonDrivenTestCase testCase) => Run(testCase);
+
+        [Category("SupportLoadBalancing")]
+        [UnifiedTestsTheory("read_write_concern.tests.write_concern_errors")]
+        public void ReadWriteConcernWriteConcernErrors(JsonDrivenTestCase testCase)
+        {
+            // GridFS bucket-level deleteByName and renameByName are not implemented by the driver.
+            SkipNotSupportedTestCases(testCase, "deleteByName");
+            SkipNotSupportedTestCases(testCase, "renameByName");
+
+            Run(testCase);
+        }
 
         [Category("SupportLoadBalancing")]
         [UnifiedTestsTheory("retryable_reads.tests.unified")]
@@ -371,9 +384,6 @@ namespace MongoDB.Driver.Tests.Specifications
         /// </summary>
         private static readonly HashSet<string> __ignoredTests = new(
         [
-            // CMAP
-            "waitQueueMultiple should be included in connection pool created message when specified",
-
             // commandLogging
             // .NET driver has a fallback logic to get a server connectionId based on an additional getLastError call which is not expected by the spec.
             "command log messages do not include server connection id",
@@ -384,6 +394,17 @@ namespace MongoDB.Driver.Tests.Specifications
             "hello without speculative authenticate is not redacted",
             "legacy hello with speculative authenticate",
             "legacy hello without speculative authenticate is not redacted",
+
+            // crud
+            // .NET/C# driver does not implement a Count helper. These files also cover CountDocuments and
+            // EstimatedDocumentCount, so only the Count test cases are excluded.
+            "Deprecated count without a filter",
+            "Deprecated count with a filter",
+            "Deprecated count with skip and limit",
+            "Deprecated count with empty collection",
+            "Deprecated count with collation",
+            "Deprecated count with rawData option",
+            "Deprecated count with rawData option on less than 8.2.0 - ignore argument",
 
             // retryableReads
             "collection.findOne succeeds after retryable handshake network error",
@@ -418,12 +439,17 @@ namespace MongoDB.Driver.Tests.Specifications
             "findOne.json",
             "findOne-serverErrors.json",
             "listCollectionObjects.json",
-            "listCollectionObjects.json",
             "listCollectionObjects-serverErrors.json",
             "listDatabaseObjects.json",
             "listDatabaseObjects-serverErrors.json",
             "listIndexNames.json",
-            "listIndexNames-serverErrors.json"
+            "listIndexNames-serverErrors.json",
+
+            // .NET/C# driver does not implement a Count helper.
+            // Qualified by resource namespace because other specs have files of the same name that must keep running.
+            "retryable_reads.tests.unified.count.json",
+            "retryable_reads.tests.unified.count-serverErrors.json",
+            "transactions.tests.unified.count.json"
         ]);
 
         #region CMAP helpers
@@ -452,7 +478,7 @@ namespace MongoDB.Driver.Tests.Specifications
                "Received"
             });
 
-        private static string __connectionCategoryName = LogCategoryHelper.GetCategoryName<LogCategories.Connection>();
+        private static readonly string __connectionCategoryName = LogCategoryHelper.GetCategoryName<LogCategories.Connection>();
 
         private static bool IsCmapLogValid(LogEntry logEntry) =>
             logEntry.Category != __connectionCategoryName ||
@@ -513,7 +539,7 @@ namespace MongoDB.Driver.Tests.Specifications
                "Stopping topology monitoring"
           });
 
-        private static string __sdamCategoryName = LogCategoryHelper.GetCategoryName<LogCategories.SDAM>();
+        private static readonly string __sdamCategoryName = LogCategoryHelper.GetCategoryName<LogCategories.SDAM>();
 
         private static bool IsSdamLogValid(LogEntry logEntry) =>
             logEntry.Category != __sdamCategoryName ||

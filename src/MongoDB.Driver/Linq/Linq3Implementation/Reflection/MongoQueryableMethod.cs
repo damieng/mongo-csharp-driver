@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -26,7 +27,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
 {
     internal static class MongoQueryableMethod
     {
-        // private static fields
         private static readonly MethodInfo __anyAsync;
         private static readonly MethodInfo __anyWithPredicateAsync;
         private static readonly MethodInfo __appendStage;
@@ -181,7 +181,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
         private static readonly MethodInfo __sumSingleWithSelectorAsync;
         private static readonly MethodInfo __takeWithLong;
 
-        // sets of methods
         private static readonly IReadOnlyMethodInfoSet __averageOverloads;
         private static readonly IReadOnlyMethodInfoSet __averageWithSelectorOverloads;
         private static readonly IReadOnlyMethodInfoSet __countOverloads;
@@ -207,7 +206,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
         private static readonly IReadOnlyMethodInfoSet __sumOverloads;
         private static readonly IReadOnlyMethodInfoSet __sumWithSelectorOverloads;
 
-        // static constructor
         static MongoQueryableMethod()
         {
             // initialize methods before sets of methods
@@ -512,9 +510,9 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
                 __takeWithLong
             ]);
 
-             __standardDeviationOverloads = MethodInfoSet.Create(
-            [
-                __standardDeviationPopulationDecimal,
+            __standardDeviationOverloads = MethodInfoSet.Create(
+           [
+               __standardDeviationPopulationDecimal,
                 __standardDeviationPopulationDecimalAsync,
                 __standardDeviationPopulationDecimalWithSelector,
                 __standardDeviationPopulationDecimalWithSelectorAsync,
@@ -594,7 +592,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
                 __standardDeviationSampleSingleAsync,
                 __standardDeviationSampleSingleWithSelector,
                 __standardDeviationSampleSingleWithSelectorAsync
-            ]);
+           ]);
 
             __standardDeviationNullableOverloads = MethodInfoSet.Create(
             [
@@ -765,9 +763,8 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
                 __sumNullableSingleWithSelectorAsync,
                 __sumSingleWithSelectorAsync
             ]);
-       }
+        }
 
-        // public properties
         public static MethodInfo AnyAsync => __anyAsync;
         public static MethodInfo AnyWithPredicateAsync => __anyWithPredicateAsync;
         public static MethodInfo AppendStage => __appendStage;
@@ -922,7 +919,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
         public static MethodInfo SumSingleWithSelectorAsync => __sumSingleWithSelectorAsync;
         public static MethodInfo TakeWithLong => __takeWithLong;
 
-        // sets of methods
         public static IReadOnlyMethodInfoSet AverageOverloads => __averageOverloads;
         public static IReadOnlyMethodInfoSet AverageWithSelectorOverloads => __averageWithSelectorOverloads;
         public static IReadOnlyMethodInfoSet CountOverloads => __countOverloads;

@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using MongoDB.Bson;
@@ -22,18 +23,14 @@ namespace MongoDB.Driver.Core.Operations
 {
     internal sealed class CreateIndexRequest
     {
-        // constructors
         public CreateIndexRequest(BsonDocument keys)
         {
             Keys = Ensure.IsNotNull(keys, nameof(keys));
         }
 
-        // properties
         public BsonDocument AdditionalOptions { get; set; }
         public bool? Background { get; set; }
         public int? Bits { get; set; }
-        [Obsolete("GeoHaystack indexes were deprecated in server version 4.4.")]
-        public double? BucketSize { get; set; }
         public Collation Collation { get; set; }
         public string DefaultLanguage { get; set; }
         public TimeSpan? ExpireAfter { get; set; }
@@ -53,7 +50,6 @@ namespace MongoDB.Driver.Core.Operations
         public BsonDocument Weights { get; set; }
         public BsonDocument WildcardProjection { get; set; }
 
-        // public methods
         public string GetIndexName()
         {
             if (Name != null)
@@ -73,7 +69,6 @@ namespace MongoDB.Driver.Core.Operations
             return IndexNameHelper.GetIndexName(Keys);
         }
 
-        // methods
         public BsonDocument CreateIndexDocument()
         {
             var document = new BsonDocument
@@ -82,9 +77,6 @@ namespace MongoDB.Driver.Core.Operations
                 { "name", GetIndexName() },
                 { "background", () => Background.Value, Background.HasValue },
                 { "bits", () => Bits.Value, Bits.HasValue },
-#pragma warning disable CS0618 // Type or member is obsolete
-                { "bucketSize", () => BucketSize.Value, BucketSize.HasValue },
-#pragma warning restore CS0618 // Type or member is obsolete
                 { "collation", () => Collation.ToBsonDocument(), Collation != null },
                 { "default_language", () => DefaultLanguage, DefaultLanguage != null },
                 { "expireAfterSeconds", () => ExpireAfter.Value.TotalSeconds, ExpireAfter.HasValue },

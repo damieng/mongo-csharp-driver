@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Concurrent;
@@ -33,7 +34,6 @@ namespace MongoDB.Driver
 {
     internal sealed class CoreServerSessionPool : ICoreServerSessionPool
     {
-        // private fields
         private readonly ICluster _cluster;
         private readonly ILogger<LogCategories.Client> _logger;
         private readonly ConcurrentStack<ICoreServerSession> _pool = new();
@@ -43,7 +43,6 @@ namespace MongoDB.Driver
         private long _sessionsAcquired;
         private long _sessionsReturned;
 
-        // constructors
         public CoreServerSessionPool(ICluster cluster, ILogger<LogCategories.Client> logger)
         {
             _logger = logger;
@@ -128,11 +127,11 @@ namespace MongoDB.Driver
                     }
 
                     var endSessionCommand = new BsonDocument("endSessions", new BsonArray(batch.Take(batchSize).Select(s => s.Id)));
-                    var operationContext = OperationContext.NoTimeout;
+                    using var session = NoCoreSession.NewHandle();
+                    using var operationContext = new OperationContext(session);
                     using var channel = server.GetChannel(operationContext);
                     channel.Command(
                         operationContext,
-                        NoCoreSession.Instance,
                         ReadPreference.PrimaryPreferred,
                         DatabaseNamespace.Admin,
                         endSessionCommand,
@@ -150,7 +149,7 @@ namespace MongoDB.Driver
                     }
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 _logger?.LogError(ex, "Error closing server session pool for {clusterId}.", _cluster.ClusterId);
             }
@@ -162,7 +161,6 @@ namespace MongoDB.Driver
             }
         }
 
-        // private methods
         private bool IsAboutToExpire(ICoreServerSession session)
         {
             var logicalSessionTimeout = _cluster.Description.LogicalSessionTimeout;
@@ -197,20 +195,16 @@ namespace MongoDB.Driver
             }
         }
 
-        // nested types
         internal sealed class ReleaseOnDisposeCoreServerSession : WrappingCoreServerSession
         {
-            // private fields
             private readonly ICoreServerSessionPool _pool;
 
-            // constructors
             public ReleaseOnDisposeCoreServerSession(ICoreServerSession wrapped, ICoreServerSessionPool pool)
                 : base(wrapped, ownsWrapped: false)
             {
                 _pool = Ensure.IsNotNull(pool, nameof(pool));
             }
 
-            // protected methods
             protected override void Dispose(bool disposing)
             {
                 if (!_disposed)

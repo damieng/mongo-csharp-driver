@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Linq.Expressions;
@@ -23,13 +23,13 @@ namespace MongoDB.Bson.Serialization
     /// <summary>
     /// Represents the mapping between a field or property and a BSON element.
     /// </summary>
-    public class BsonMemberMap
+    public class BsonMemberMap : IHasSerializationDomain
     {
-        // private fields
         private readonly BsonClassMap _classMap;
         private readonly MemberInfo _memberInfo;
         private readonly Type _memberType;
         private readonly bool _memberTypeIsBsonValue;
+        private readonly IBsonSerializationDomain _serializationDomain;
 
         private string? _elementName;
         private bool _frozen; // once a class map has been frozen no further changes are allowed
@@ -46,14 +46,19 @@ namespace MongoDB.Bson.Serialization
         private Func<object>? _defaultValueCreator;
         private bool _defaultValueSpecified;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the BsonMemberMap class.
         /// </summary>
         /// <param name="classMap">The class map this member map belongs to.</param>
         /// <param name="memberInfo">The member info.</param>
         public BsonMemberMap(BsonClassMap classMap, MemberInfo memberInfo)
+            : this(classMap.SerializationDomain, classMap, memberInfo)
         {
+        }
+
+        internal BsonMemberMap(IBsonSerializationDomain serializationDomain, BsonClassMap classMap, MemberInfo memberInfo)
+        {
+            _serializationDomain = serializationDomain;
             _classMap = classMap;
             _memberInfo = memberInfo;
             _memberType = BsonClassMap.GetMemberInfoType(memberInfo);
@@ -62,7 +67,6 @@ namespace MongoDB.Bson.Serialization
             Reset();
         }
 
-        // public properties
         /// <summary>
         /// Gets the class map that this member map belongs to.
         /// </summary>
@@ -133,6 +137,8 @@ namespace MongoDB.Bson.Serialization
                 return _getter;
             }
         }
+
+        IBsonSerializationDomain IHasSerializationDomain.SerializationDomain => _serializationDomain;
 
         /// <summary>
         /// Gets the setter function.
@@ -224,8 +230,8 @@ namespace MongoDB.Bson.Serialization
             {
                 if (_memberInfo is FieldInfo)
                 {
-                    var field = (FieldInfo)_memberInfo;
-                    return field.IsInitOnly || field.IsLiteral;
+                    var fieldInfo = (FieldInfo)_memberInfo;
+                    return fieldInfo.IsInitOnly || fieldInfo.IsLiteral;
                 }
                 else if (_memberInfo is PropertyInfo)
                 {
@@ -243,7 +249,8 @@ namespace MongoDB.Bson.Serialization
             }
         }
 
-        // public methods
+        internal IBsonSerializationDomain SerializationDomain => _serializationDomain;
+
         /// <summary>
         /// Applies the default value to the member of an object.
         /// </summary>
@@ -252,7 +259,7 @@ namespace MongoDB.Bson.Serialization
         {
             if (_defaultValueSpecified)
             {
-                this.Setter(obj, DefaultValue);
+                Setter(obj, DefaultValue);
             }
         }
 
@@ -301,7 +308,7 @@ namespace MongoDB.Bson.Serialization
                 // return special serializer for BsonValue members that handles the _csharpnull representation
                 if (_memberTypeIsBsonValue)
                 {
-                    var wrappedSerializer = BsonSerializer.LookupSerializer(_memberType);
+                    var wrappedSerializer = _serializationDomain.LookupSerializer(_memberType);
                     var isBsonArraySerializer = wrappedSerializer is IBsonArraySerializer;
                     var isBsonDocumentSerializer = wrappedSerializer is IBsonDocumentSerializer;
 
@@ -329,7 +336,7 @@ namespace MongoDB.Bson.Serialization
                 }
                 else
                 {
-                    _serializer = BsonSerializer.LookupSerializer(_memberType);
+                    _serializer = _serializationDomain.LookupSerializer(_memberType);
                 }
             }
             return _serializer!;
@@ -552,7 +559,6 @@ namespace MongoDB.Bson.Serialization
             return true;
         }
 
-        // private methods
         private static object GetDefaultValue(Type type)
         {
             var typeInfo = type.GetTypeInfo();

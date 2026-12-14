@@ -1,4 +1,4 @@
-﻿/* Copyright 2010-present MongoDB Inc.
+/* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -56,7 +56,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
             public int[] B { get; set; }
         }
 
-        public sealed class ClassFixture :  MongoCollectionFixture<C, BsonDocument>
+        public sealed class ClassFixture : MongoCollectionFixture<C, BsonDocument>
         {
             protected override IEnumerable<BsonDocument> InitialData =>
             [

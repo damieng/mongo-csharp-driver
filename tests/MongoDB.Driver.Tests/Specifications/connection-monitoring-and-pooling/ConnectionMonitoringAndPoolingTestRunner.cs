@@ -1,17 +1,17 @@
-﻿/* Copyright 2019-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Concurrent;
@@ -26,6 +26,7 @@ using MongoDB.Bson;
 using MongoDB.Bson.TestHelpers;
 using MongoDB.Bson.TestHelpers.JsonDrivenTests;
 using MongoDB.Driver.Core;
+using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Clusters;
 using MongoDB.Driver.Core.Clusters.ServerSelectors;
 using MongoDB.Driver.Core.Configuration;
@@ -71,30 +72,30 @@ namespace MongoDB.Driver.Tests.Specifications.connection_monitoring_and_pooling
 
         private static class Schema
         {
-            public readonly static string _path = nameof(_path);
-            public readonly static string version = nameof(version);
-            public readonly static string style = nameof(style);
-            public readonly static string description = nameof(description);
-            public readonly static string poolOptions = nameof(poolOptions);
-            public readonly static string operations = nameof(operations);
-            public readonly static string error = nameof(error);
-            public readonly static string events = nameof(events);
-            public readonly static string ignore = nameof(ignore);
-            public readonly static string async = nameof(async);
+            public static readonly string _path = nameof(_path);
+            public static readonly string version = nameof(version);
+            public static readonly string style = nameof(style);
+            public static readonly string description = nameof(description);
+            public static readonly string poolOptions = nameof(poolOptions);
+            public static readonly string operations = nameof(operations);
+            public static readonly string error = nameof(error);
+            public static readonly string events = nameof(events);
+            public static readonly string ignore = nameof(ignore);
+            public static readonly string async = nameof(async);
 
             public static class Intergration
             {
-                public readonly static string runOn = nameof(runOn);
-                public readonly static string failPoint = nameof(failPoint);
+                public static readonly string runOn = nameof(runOn);
+                public static readonly string failPoint = nameof(failPoint);
             }
 
             public static class Styles
             {
-                public readonly static string unit = nameof(unit);
-                public readonly static string integration = nameof(integration);
+                public static readonly string unit = nameof(unit);
+                public static readonly string integration = nameof(integration);
             }
 
-            public readonly static string[] AllFields = new[]
+            public static readonly string[] AllFields = new[]
             {
                 _path,
                 version,
@@ -154,7 +155,6 @@ namespace MongoDB.Driver.Tests.Specifications.connection_monitoring_and_pooling
             AssertEvents(test, eventCapturer, eventsFilter);
         }
 
-        // private methods
         private void AssertError(BsonDocument test, Exception ex)
         {
             var containsErrorNode = test.Contains("error");
@@ -402,9 +402,10 @@ namespace MongoDB.Driver.Tests.Specifications.connection_monitoring_and_pooling
 
             void CheckOut(BsonDocument op, IConnectionPool cp, ConcurrentDictionary<string, IConnection> cm)
             {
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle());
                 var conn = async ?
-                    cp.AcquireConnectionAsync(OperationContext.NoTimeout).GetAwaiter().GetResult() :
-                    cp.AcquireConnection(OperationContext.NoTimeout);
+                    cp.AcquireConnectionAsync(operationContext).GetAwaiter().GetResult() :
+                    cp.AcquireConnection(operationContext);
 
                 if (op.TryGetValue("label", out var label))
                 {
@@ -664,7 +665,8 @@ namespace MongoDB.Driver.Tests.Specifications.connection_monitoring_and_pooling
                         connectionIdLocalValueProvider: connectionIdProvider))
                     .Subscribe(eventCapturer));
 
-                var server = cluster.SelectServer(OperationContext.NoTimeout, WritableServerSelector.Instance);
+                using var operationContext = new OperationContext(NoCoreSession.NewHandle());
+                var server = cluster.SelectServer(operationContext, WritableServerSelector.Instance);
                 connectionPool = server._connectionPool();
 
                 if (test.TryGetValue(Schema.Intergration.failPoint, out var failPointDocument))
@@ -782,7 +784,6 @@ namespace MongoDB.Driver.Tests.Specifications.connection_monitoring_and_pooling
             }
         }
 
-        // nested types
         private class TestCaseFactory : JsonDrivenTestCaseFactory
         {
             protected override string PathPrefix => "MongoDB.Driver.Tests.Specifications.connection_monitoring_and_pooling.tests.cmap_format.";

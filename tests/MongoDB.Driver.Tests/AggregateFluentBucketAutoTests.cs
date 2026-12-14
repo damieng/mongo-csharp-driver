@@ -1,17 +1,17 @@
-﻿/* Copyright 2016-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Linq;
@@ -31,12 +31,10 @@ namespace MongoDB.Driver.Tests
     public class AggregateFluentBucketAutoTests : Linq3IntegrationTest
     {
         #region static
-        // private static fields
-        private static string __collectionName;
-        private static IMongoDatabase __database;
-        private static Lazy<bool> __ensureTestData;
+        private static readonly string __collectionName;
+        private static readonly IMongoDatabase __database;
+        private static readonly Lazy<bool> __ensureTestData;
 
-        // static constructor
         static AggregateFluentBucketAutoTests()
         {
             var databaseNamespace = DriverTestConfiguration.DatabaseNamespace;
@@ -45,7 +43,6 @@ namespace MongoDB.Driver.Tests
             __ensureTestData = new Lazy<bool>(CreateTestData);
         }
 
-        // private static methods
         private static bool CreateTestData()
         {
             __database.DropCollection(__collectionName);
@@ -69,7 +66,6 @@ namespace MongoDB.Driver.Tests
 
         #endregion
 
-        // public methods
         [Fact]
         public void BucketAuto_should_add_expected_stage()
         {
@@ -263,7 +259,6 @@ namespace MongoDB.Driver.Tests
             results.Select(r => r.Count).Should().Equal(1, 1, 1, 1);
         }
 
-        // nested types
         private class Exhibit
         {
             [BsonId]

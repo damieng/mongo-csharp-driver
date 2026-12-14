@@ -1,13 +1,13 @@
 ---
 area: Connection & Transport (SDAM)
-scope: ["src/MongoDB.Driver/Core/Clusters/**/*.cs", "src/MongoDB.Driver/Core/Servers/**/*.cs", "src/MongoDB.Driver/Core/Connections/**/*.cs", "src/MongoDB.Driver/Core/ConnectionPools/**/*.cs", "src/MongoDB.Driver/Core/WireProtocol/**/*.cs", "src/MongoDB.Driver/Core/Compression/**/*.cs", "src/MongoDB.Driver/Core/Configuration/**/*.cs", "src/MongoDB.Driver/Core/Misc/**/*.cs"]
+scope: ["src/MongoDB.Driver/Core/Clusters/**/*.cs", "src/MongoDB.Driver/Core/Servers/**/*.cs", "src/MongoDB.Driver/Core/Connections/**/*.cs", "src/MongoDB.Driver/Core/ConnectionPools/**/*.cs", "src/MongoDB.Driver/Core/WireProtocol/**/*.cs", "src/MongoDB.Driver/Compression/**/*.cs", "src/MongoDB.Driver/Core/Configuration/**/*.cs", "src/MongoDB.Driver/Core/Misc/**/*.cs"]
 reviewer-agent: transport-reviewer
 adjacent-areas: [Core/Operations, Core/Events, Core/Logging, Driver/Authentication]
 ---
 
 # MongoDB.Driver / Core — AGENTS.md (Connection & Transport / SDAM)
 
-This file covers the **Server Discovery And Monitoring (SDAM)** topology layer, connection pooling, wire protocol, and supporting infrastructure under `src/MongoDB.Driver/Core/`. Scoped subdirectories: `Clusters/`, `Servers/`, `Connections/`, `ConnectionPools/`, `WireProtocol/`, `Compression/`, `Configuration/`, `Misc/`. (`Core/Authentication/` and `Core/Bindings/` also live under `Core/` but are out of scope for this reviewer — see the auth-area and operations-area AGENTS.md.)
+This file covers the **Server Discovery And Monitoring (SDAM)** topology layer, connection pooling, wire protocol, and supporting infrastructure under `src/MongoDB.Driver/Core/`. Scoped subdirectories: `Clusters/`, `Servers/`, `Connections/`, `ConnectionPools/`, `WireProtocol/`, `Configuration/`, `Misc/`, plus wire compression, which lives outside `Core/` at `src/MongoDB.Driver/Compression/` (namespace `MongoDB.Driver.Compression`) but is still owned by this reviewer. (`Core/Authentication/` and `Core/Bindings/` also live under `Core/` but are out of scope for this reviewer — see the auth-area and operations-area AGENTS.md.)
 
 **Ownership boundary:** the Operations layer (`Core/Operations/`, `Core/Bindings/`) sits above this and owns retry, session attachment, and cursor lifecycle. Events and Logging have their own `AGENTS.md` files. Authentication mechanisms live in `Authentication/` — but this layer drives the auth handshake during connection establishment.
 
@@ -38,13 +38,12 @@ This file covers the **Server Discovery And Monitoring (SDAM)** topology layer, 
   - `WritableServerSelector` — returns only writable servers (Primaries in RS, all in Standalone/Sharded).
   - `LatencyLimitingServerSelector` — filters servers within `LocalThreshold` of the fastest server, reducing tail latency.
   - `EndPointServerSelector` — filters a specific server by endpoint (used internally for pinned connections).
-  - `DeprioritizedServersServerSelector` — deprioritizes known bad servers.
-  - `PriorityServerSelector` — `[Obsolete]`. The public, legacy form of the deprioritization filter: a standalone `public sealed` selector that takes a `deprioritizedServers` collection and removes those endpoints from the candidate set on sharded clusters. The internal replacement is `DeprioritizedServersServerSelector` (an `internal sealed` *composing* selector that wraps another `IServerSelector` and filters its output). Neither is related to replica-set priorities; `PriorityServerSelector` is slated for removal in a future release.
+  - `DeprioritizedServersServerSelector` — deprioritizes known bad servers. An `internal sealed` *composing* selector: it wraps another `IServerSelector` and filters that selector's output, removing deprioritized endpoints on sharded clusters. Despite the name, it has nothing to do with replica-set priorities.
   - `OperationsCountServerSelector` — load-balances by operation count (for load-balanced deployments).
   - `RandomServerSelector` — random tie-breaker when multiple servers are equally good.
   - `DelegateServerSelector` — wraps an arbitrary `Func<…>` for ad-hoc selection logic (rarely used in production code; useful for tests and bespoke deployments).
 
-**Selection flow:** `SelectServer(selector, timeout)` blocks until a suitable server is found or timeout expires. Internally it waits on the cluster's `DescriptionChanged` event (via an internal `TaskCompletionSource`) and re-runs the selector each time topology changes. (The `MaxServerSelectionWaitQueueSize` setting on `ClusterSettings` bounds the number of waiters, but there is no public `ServerSelectionWaitQueue` type.)
+**Selection flow:** `SelectServer(selector, timeout)` blocks until a suitable server is found or timeout expires. Internally it waits on the cluster's `DescriptionChanged` event (via an internal `TaskCompletionSource`) and re-runs the selector each time topology changes. Waiters are tracked by the private `Cluster.ServerSelectionWaitQueue`, which is **unbounded** — there is no limit on the number of concurrent waiters. While at least one waiter is present, the queue runs a rapid-heartbeat timer (every 500 ms) that requests immediate heartbeats; the waiter counter and the timer start/stop are updated together under a lock, so a thread leaving the queue cannot stop the timer just after another thread entered and started it.
 
 ### SDAM state machine and monitoring loop
 
@@ -121,7 +120,7 @@ This file covers the **Server Discovery And Monitoring (SDAM)** topology layer, 
 - During connection initialization, the driver sends a list of supported compressors.
 - The server responds with its preference.
 - Both sides agree on a single compressor type; messages are compressed after that point.
-- See also `Compression/` subdirectory.
+- See also the `src/MongoDB.Driver/Compression/` directory (section 6).
 
 ### Stream factories and TLS/SOCKS5
 
@@ -164,23 +163,23 @@ This file covers the **Server Discovery And Monitoring (SDAM)** topology layer, 
 
 ### Settings
 
-- **`ConnectionPoolSettings`:** `MaxConnections`, `MaxConnecting`, `MinConnections`, `MaintenanceInterval`, `WaitQueueTimeout`, `WaitQueueSize` (only `WaitQueueSize` is `[Obsolete]`). Note: `MaxIdleTime` is on `ConnectionSettings`, not `ConnectionPoolSettings` — the pool reads it from each connection during maintenance.
+- **`ConnectionPoolSettings`:** `MaxConnections`, `MaxConnecting`, `MinConnections`, `MaintenanceInterval`, `WaitQueueTimeout`. The number of callers waiting for a connection is not capped — they are bounded only by `WaitQueueTimeout` / the operation's CSOT deadline. Note: `MaxIdleTime` is on `ConnectionSettings`, not `ConnectionPoolSettings` — the pool reads it from each connection during maintenance.
 - The maintenance loop in `MaintenanceHelper` proactively brings the pool up to `MinConnections` on each maintenance tick (the actual min-size top-up runs via private helpers — there is no public `EnsureMinSize` API). Warm-up runs on the background maintenance thread, not at client construction: if the first checkout happens before maintenance has caught up, that checkout still synchronously creates a connection (subject to the `MaxConnecting` semaphore).
 
 ---
 
 ## 5. WireProtocol / OP_MSG and command messaging
 
-**Files:** `CommandWireProtocol.cs`, `CommandUsingCommandMessageWireProtocol.cs`, `CursorBatch.cs`, `Messages/`, `WireProtocolMessageEncoders/`.
+**Files:** `CommandWireProtocol.cs`, `CursorBatch.cs`, `Messages/`, `WireProtocolMessageEncoders/`.
 
 ### Command wire protocol layers
 
 - **`IWireProtocol<TResult>`** — abstract interface for a single request–response exchange.
-- **`CommandWireProtocol<T>`** — thin caching wrapper that always delegates to `CommandUsingCommandMessageWireProtocol` (OP_MSG). The legacy OP_QUERY path was removed when the minimum supported server version exceeded 3.6.
+- **`CommandWireProtocol<T>`** — sends commands as OP_MSG. It also owns the streamable state (`_moreToCome` / `_previousRequestId`) for exhaust/streaming responses, resetting it when executed against a different connection. The legacy OP_QUERY path was removed when the minimum supported server version exceeded 3.6, and the former `CommandUsingCommandMessageWireProtocol` was merged into this single class.
 
 ### OP_MSG
 
-- **`CommandUsingCommandMessageWireProtocol`** — sends commands as OP_MSG (opcode 2013).
+- **`CommandWireProtocol`** — sends commands as OP_MSG (opcode 2013).
 - **Message format:**
   - Header: flag bits, opcode, message length, request ID.
   - Payload sections:
@@ -211,14 +210,18 @@ This file covers the **Server Discovery And Monitoring (SDAM)** topology layer, 
 
 ## 6. Compression / Wire compression
 
+**Location:** `src/MongoDB.Driver/Compression/` (namespace `MongoDB.Driver.Compression`; moved out of `Core/` for the next major version).
+
 **Files:** `ICompressor.cs`, `SnappyCompressor.cs`, `ZlibCompressor.cs`, `ZstandardCompressor.cs`, `NoopCompressor.cs`, `CompressorSource.cs`, `CompressorTypeMapper.cs`.
 
 ### Compressor types
 
-- **`CompressorType`** enum: `Noop` (0), `Snappy` (1), `Zlib` (2), `ZStandard` (3).
+- **`CompressorType`** public enum (`CompressorType.cs`): `Noop` (0), `Snappy` (1), `Zlib` (2), `ZStandard` (3).
 - Each type has a numeric wire protocol ID (as defined in the spec).
 
 ### ICompressor interface
+
+`ICompressor` and all the compressor implementations are `internal`; only `CompressorType` is public.
 
 - `Type` property: the compressor type.
 - `Compress(Stream input, Stream output)` — compress input to output.
@@ -227,7 +230,7 @@ This file covers the **Server Discovery And Monitoring (SDAM)** topology layer, 
 ### Compressor implementations
 
 - **`SnappyCompressor`** — wraps the Snappier library (`using Snappier;`).
-- **`ZlibCompressor`** — wraps `SharpCompress.Compressors.Deflate.ZlibStream`.
+- **`ZlibCompressor`** — wraps `System.IO.Compression.ZLibStream` on net6.0 and later, and `SharpCompress.Compressors.Deflate.ZlibStream` on net472 (the `SharpCompress` package reference is net472-only). Compression levels: net10.0 uses `ZLibCompressionOptions` and honors the exact level 0–9 (-1 means 6); net6.0/net8.0 only have the native `CompressionLevel` enum, so levels are mapped to the nearest of 0 (`NoCompression`), 1 (`Fastest`), 6 (`Optimal`) and 9 (`SmallestSize`).
 - **`ZstandardCompressor`** — wraps the ZstdSharp library.
 - **`NoopCompressor`** — pass-through (for testing or no compression).
 
@@ -247,6 +250,7 @@ This file covers the **Server Discovery And Monitoring (SDAM)** topology layer, 
 
 - **`ConnectionString`** — parses `mongodb://` and `mongodb+srv://` URIs.
 - Supports query parameters: `heartbeatIntervalMS`, `serverSelectionTimeoutMS`, `maxPoolSize`, `tls`, `tlsInsecure`, `tlsDisableCertificateRevocationCheck`, `compressors`, `loadBalanced`, `directConnection`, `srvMaxHosts`, `srvServiceName`, among others. (Note: `tlsCertificateKeyFile` is **not** parsed by the C# driver — supply client certificates programmatically via `SslSettings.ClientCertificates`.)
+- Unrecognized options are collected as unknown options and ignored rather than rejected.
 - Performs DNS-SRV resolution for `mongodb+srv://` (see `DnsClientWrapper` in `Misc/`).
 - Returns a normalized list of endpoints and a dictionary of options.
 
@@ -269,7 +273,7 @@ This file covers the **Server Discovery And Monitoring (SDAM)** topology layer, 
 
 1. **`ClusterSettings`** — cluster-wide: `LoadBalanced`, `ReplicaSetName`, `DirectConnection`, `EndPoints`, heartbeat intervals, etc.
 2. **`ServerSettings`** — per-server defaults for heartbeat timeout.
-3. **`ConnectionPoolSettings`** — per-pool: `MaxConnections`, `MaxConnecting`, `MinConnections`, `MaintenanceInterval`, `WaitQueueTimeout`, and the `[Obsolete]` `WaitQueueSize`.
+3. **`ConnectionPoolSettings`** — per-pool: `MaxConnections`, `MaxConnecting`, `MinConnections`, `MaintenanceInterval`, `WaitQueueTimeout`.
 4. **`ConnectionSettings`** — per-connection: `MaxIdleTime`, compressors, application name, server API version, max BSON size negotiation.
 5. **`TcpStreamSettings`** — socket-level: `AddressFamily`, `ConnectTimeout`, `ReadTimeout`, `WriteTimeout`, `ReceiveBufferSize`, `SendBufferSize`, `SocketConfigurator` (callback for arbitrary `Socket` tuning, e.g. setting keep-alive or `NoDelay`).
 6. **`SslStreamSettings`** — TLS: certificate validation, SNI, client certificate.
@@ -288,7 +292,7 @@ This file covers the **Server Discovery And Monitoring (SDAM)** topology layer, 
 - **`Ensure`** — precondition checks (NotNull, IsGreaterThanZero, etc.).
 - **`DnsClientWrapper`** — async DNS resolver. The implementation uses the `DnsClient` NuGet package (not `System.Net.Dns`) so SRV/TXT queries work consistently across platforms. Both `IDnsResolver` and `DnsClientWrapper` are `internal`; there is no public seam for plugging in a custom resolver. The interface exists so in-assembly tests (via `InternalsVisibleTo`) can substitute a fake — production code always goes through `DnsClientWrapper` from `DnsMonitor`. Past versions of this file claimed users could substitute a custom `IDnsResolver`; do not re-introduce that claim.
 - **`ExceptionMapper`** — classifies wire exceptions (network error, timeout, server error) into semantic types.
-- **`Feature`** — checks server version for feature availability (e.g., "does this server support transactions?").
+- **`Feature`** — checks server version for feature availability (e.g., "does this server support client bulk write?"). Only features whose support varies across the server versions this driver supports belong here; once the driver's minimum server version passes a feature's floor, the entry is removed rather than left as a tautology.
 - **`EnvironmentVariableProvider`** — abstraction over `Environment.GetEnvironmentVariable` for testing.
 
 ---
@@ -392,8 +396,8 @@ JSON-driven SDAM and CMAP spec runners under `tests/MongoDB.Driver.Tests/Specifi
 | Server selection | `Clusters/ServerSelectors/*.cs` |
 | DNS-SRV & load balancing | `Clusters/DnsMonitor.cs`, `Clusters/LoadBalancedCluster.cs` |
 | Connection lifecycle | `Connections/BinaryConnection.cs`, `Connections/ConnectionInitializer.cs` |
-| Wire messages | `WireProtocol/CommandUsingCommandMessageWireProtocol.cs`, `WireProtocol/Messages/*.cs` |
+| Wire messages | `WireProtocol/CommandWireProtocol.cs`, `WireProtocol/Messages/*.cs` |
 | Connection pooling | `ConnectionPools/ExclusiveConnectionPool.cs` |
-| Compression | `Compression/ICompressor.cs`, `Compression/*Compressor.cs` |
+| Compression | `../Compression/ICompressor.cs`, `../Compression/*Compressor.cs` (relative to `Core/`; i.e. `src/MongoDB.Driver/Compression/`) |
 | Settings & parsing | `Configuration/ConnectionString.cs`, `Configuration/ClusterBuilder.cs` |
 

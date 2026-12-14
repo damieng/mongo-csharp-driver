@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Reflection;
@@ -37,34 +37,45 @@ namespace MongoDB.Bson.Serialization.Serializers
     public sealed class DiscriminatedInterfaceSerializer<TInterface> :
         SerializerBase<TInterface>,
         IBsonDocumentSerializer,
-        IDiscriminatedInterfaceSerializer
-            // where TInterface is an interface
+        IDiscriminatedInterfaceSerializer,
+        IHasSerializationDomain
+    // where TInterface is an interface
     {
         #region static
         private static IBsonSerializer<TInterface> CreateInterfaceSerializer()
         {
+            return CreateInterfaceSerializer(BsonSerializationDomain.Default);
+        }
+
+        internal static IBsonSerializer<TInterface> CreateInterfaceSerializer(IBsonSerializationDomain serializationDomain)
+        {
             var classMapDefinition = typeof(BsonClassMap<>);
             var classMapType = classMapDefinition.MakeGenericType(typeof(TInterface));
-            var classMap = (BsonClassMap)Activator.CreateInstance(classMapType)!;
-            classMap!.AutoMap();
-            classMap.SetDiscriminatorConvention(BsonSerializer.LookupDiscriminatorConvention(typeof(TInterface)));
+            var bindingAttr = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+            var classMap = (BsonClassMap)Activator.CreateInstance(classMapType, bindingAttr, binder: null, args: [serializationDomain], culture: null)!;
+            classMap.AutoMap();
+            classMap.SetDiscriminatorConvention(serializationDomain.LookupDiscriminatorConvention(typeof(TInterface)));
             classMap.Freeze();
-            return new BsonClassMapSerializer<TInterface>(classMap);
+            return new BsonClassMapSerializer<TInterface>(serializationDomain, classMap);
         }
         #endregion
 
-        // private fields
         private readonly Type _interfaceType;
         private readonly IDiscriminatorConvention _discriminatorConvention;
         private readonly IBsonSerializer<TInterface> _interfaceSerializer;
         private readonly IBsonSerializer<object> _objectSerializer;
+        private readonly IBsonSerializationDomain _serializationDomain;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="DiscriminatedInterfaceSerializer{TInterface}" /> class.
         /// </summary>
         public DiscriminatedInterfaceSerializer()
-            : this(discriminatorConvention: null!)
+            : this(BsonSerializationDomain.Default)
+        {
+        }
+
+        internal DiscriminatedInterfaceSerializer(IBsonSerializationDomain serializationDomain)
+            : this(serializationDomain, discriminatorConvention: null!)
         {
         }
 
@@ -75,7 +86,12 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <exception cref="System.ArgumentException">interfaceType</exception>
         /// <exception cref="System.ArgumentNullException">interfaceType</exception>
         public DiscriminatedInterfaceSerializer(IDiscriminatorConvention discriminatorConvention)
-            : this(discriminatorConvention, CreateInterfaceSerializer(), objectSerializer: null!)
+            : this(BsonSerializationDomain.Default, discriminatorConvention)
+        {
+        }
+
+        internal DiscriminatedInterfaceSerializer(IBsonSerializationDomain serializationDomain, IDiscriminatorConvention discriminatorConvention)
+            : this(serializationDomain, discriminatorConvention, CreateInterfaceSerializer(serializationDomain), objectSerializer: null!)
         {
         }
 
@@ -87,7 +103,12 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <exception cref="System.ArgumentException">interfaceType</exception>
         /// <exception cref="System.ArgumentNullException">interfaceType</exception>
         public DiscriminatedInterfaceSerializer(IDiscriminatorConvention discriminatorConvention, IBsonSerializer<TInterface> interfaceSerializer)
-            : this(discriminatorConvention, interfaceSerializer, objectSerializer: null!)
+            : this(BsonSerializationDomain.Default, discriminatorConvention, interfaceSerializer)
+        {
+        }
+
+        internal DiscriminatedInterfaceSerializer(IBsonSerializationDomain serializationDomain, IDiscriminatorConvention discriminatorConvention, IBsonSerializer<TInterface> interfaceSerializer)
+            : this(serializationDomain, discriminatorConvention, interfaceSerializer, objectSerializer: null!)
         {
         }
 
@@ -100,6 +121,11 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <exception cref="System.ArgumentException">interfaceType</exception>
         /// <exception cref="System.ArgumentNullException">interfaceType</exception>
         public DiscriminatedInterfaceSerializer(IDiscriminatorConvention discriminatorConvention, IBsonSerializer<TInterface> interfaceSerializer, IBsonSerializer<object> objectSerializer)
+            : this(BsonSerializationDomain.Default, discriminatorConvention, interfaceSerializer, objectSerializer)
+        {
+        }
+
+        internal DiscriminatedInterfaceSerializer(IBsonSerializationDomain serializationDomain, IDiscriminatorConvention discriminatorConvention, IBsonSerializer<TInterface> interfaceSerializer, IBsonSerializer<object> objectSerializer)
         {
             var interfaceTypeInfo = typeof(TInterface).GetTypeInfo();
             if (!interfaceTypeInfo.IsInterface)
@@ -109,12 +135,13 @@ namespace MongoDB.Bson.Serialization.Serializers
             }
 
             _interfaceType = typeof(TInterface);
+            _serializationDomain = serializationDomain;
             _discriminatorConvention = discriminatorConvention ?? interfaceSerializer.GetDiscriminatorConvention();
             _interfaceSerializer = interfaceSerializer;
 
             if (objectSerializer == null)
             {
-                objectSerializer = BsonSerializer.LookupSerializer<object>();
+                objectSerializer = _serializationDomain.LookupSerializer<object>();
                 if (objectSerializer is ObjectSerializer standardObjectSerializer)
                 {
                     Func<Type, bool> allowedTypes = (Type type) => typeof(TInterface).IsAssignableFrom(type);
@@ -131,7 +158,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             _objectSerializer = objectSerializer;
         }
 
-        // public properties
         /// <summary>
         /// Gets the interface serializer.
         /// </summary>
@@ -139,7 +165,8 @@ namespace MongoDB.Bson.Serialization.Serializers
 
         IBsonSerializer IDiscriminatedInterfaceSerializer.InterfaceSerializer => _interfaceSerializer;
 
-        // public methods
+        IBsonSerializationDomain IHasSerializationDomain.SerializationDomain => _serializationDomain;
+
         /// <summary>
         /// Deserializes a value.
         /// </summary>
@@ -165,7 +192,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     throw new FormatException(message);
                 }
 
-                var serializer = BsonSerializer.LookupSerializer(actualType);
+                var serializer = this.LookupSerializerInSameDomain(actualType);
                 return (TInterface)serializer.Deserialize(context, args);
             }
         }

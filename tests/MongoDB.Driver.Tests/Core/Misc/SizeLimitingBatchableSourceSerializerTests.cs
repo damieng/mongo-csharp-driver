@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using FluentAssertions;
@@ -29,14 +29,14 @@ namespace MongoDB.Driver.Core.Tests.Core.Misc
     {
         private static readonly IBsonSerializer<int> __itemSerializer1 = new Int32Serializer(BsonType.Int32);
         private static readonly IBsonSerializer<int> __itemSerializer2 = new Int32Serializer(BsonType.String);
-        private static IElementNameValidator __itemElementNameValidator1 = new NoOpElementNameValidator();
-        private static IElementNameValidator __itemElementNameValidator2 = new UpdateElementNameValidator();
-        private static int __maxBatchCount1 = 1;
-        private static int __maxBatchCount2 = 2;
-        private static int __maxBatchSize1 = 1;
-        private static int __maxBatchSize2 = 2;
-        private static int __maxItemSize1 = 1;
-        private static int __maxItemSize2 = 2;
+        private static readonly IElementNameValidator __itemElementNameValidator1 = new NoOpElementNameValidator();
+        private static readonly IElementNameValidator __itemElementNameValidator2 = new UpdateElementNameValidator();
+        private static readonly int __maxBatchCount1 = 1;
+        private static readonly int __maxBatchCount2 = 2;
+        private static readonly int __maxBatchSize1 = 1;
+        private static readonly int __maxBatchSize2 = 2;
+        private static readonly int __maxItemSize1 = 1;
+        private static readonly int __maxItemSize2 = 2;
 
         [Fact]
         public void Equals_derived_should_return_false()

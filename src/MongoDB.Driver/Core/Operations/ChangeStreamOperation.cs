@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2017-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -90,7 +91,6 @@ namespace MongoDB.Driver.Core.Operations
             _collectionNamespace = Ensure.IsNotNull(collectionNamespace, nameof(collectionNamespace));
         }
 
-        // public properties
         /// <summary>
         /// Gets or sets the size of the batch.
         /// </summary>
@@ -270,7 +270,6 @@ namespace MongoDB.Driver.Core.Operations
             set { _startAtOperationTime = value; }
         }
 
-        // public methods
         /// <inheritdoc />
         public IChangeStreamCursor<TResult> Execute(OperationContext operationContext, IReadBinding binding)
         {
@@ -288,7 +287,7 @@ namespace MongoDB.Driver.Core.Operations
             {
                 cursor = ExecuteAggregateOperation(operationContext, context);
                 cursorBatchInfo = (ICursorBatchInfo)cursor;
-                initialOperationTime = GetInitialOperationTimeIfRequired(context, cursorBatchInfo);
+                initialOperationTime = GetInitialOperationTimeIfRequired(operationContext, context, cursorBatchInfo);
 
                 var postBatchResumeToken = GetInitialPostBatchResumeTokenIfRequired(cursorBatchInfo);
 
@@ -296,6 +295,7 @@ namespace MongoDB.Driver.Core.Operations
                     cursor,
                     _resultSerializer,
                     bindingHandle.Fork(),
+                    operationContext.Session.Fork(),
                     this,
                     postBatchResumeToken,
                     initialOperationTime,
@@ -323,7 +323,7 @@ namespace MongoDB.Driver.Core.Operations
             {
                 cursor = await ExecuteAggregateOperationAsync(operationContext, context).ConfigureAwait(false);
                 cursorBatchInfo = (ICursorBatchInfo)cursor;
-                initialOperationTime = GetInitialOperationTimeIfRequired(context, cursorBatchInfo);
+                initialOperationTime = GetInitialOperationTimeIfRequired(operationContext, context, cursorBatchInfo);
 
                 var postBatchResumeToken = GetInitialPostBatchResumeTokenIfRequired(cursorBatchInfo);
 
@@ -331,6 +331,7 @@ namespace MongoDB.Driver.Core.Operations
                     cursor,
                     _resultSerializer,
                     bindingHandle.Fork(),
+                    operationContext.Session.Fork(),
                     this,
                     postBatchResumeToken,
                     initialOperationTime,
@@ -359,7 +360,6 @@ namespace MongoDB.Driver.Core.Operations
             }
         }
 
-        // private methods
         private AggregateOperation<RawBsonDocument> CreateAggregateOperation()
         {
             var changeStreamStage = CreateChangeStreamStage();
@@ -436,7 +436,7 @@ namespace MongoDB.Driver.Core.Operations
             return cursorBatchInfo.WasFirstBatchEmpty ? cursorBatchInfo.PostBatchResumeToken : null;
         }
 
-        private BsonTimestamp GetInitialOperationTimeIfRequired(RetryableReadContext context, ICursorBatchInfo cursorBatchInfo)
+        private BsonTimestamp GetInitialOperationTimeIfRequired(OperationContext operationContext, RetryableReadContext context, ICursorBatchInfo cursorBatchInfo)
         {
             if (_startAtOperationTime == null && _resumeAfter == null && _startAfter == null)
             {
@@ -445,7 +445,7 @@ namespace MongoDB.Driver.Core.Operations
                 {
                     if (cursorBatchInfo.PostBatchResumeToken == null && cursorBatchInfo.WasFirstBatchEmpty)
                     {
-                        return context.Binding.Session.OperationTime;
+                        return operationContext.Session.OperationTime;
                     }
                 }
             }

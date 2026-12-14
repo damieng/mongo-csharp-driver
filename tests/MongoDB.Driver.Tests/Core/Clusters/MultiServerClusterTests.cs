@@ -1,4 +1,4 @@
-/* Copyright 2013-present MongoDB Inc.
+/* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -38,13 +38,13 @@ namespace MongoDB.Driver.Core.Clusters
 {
     public class MultiServerClusterTests : LoggableTestClass
     {
-        private EventCapturer _capturedEvents;
-        private MockClusterableServerFactory _serverFactory;
+        private readonly EventCapturer _capturedEvents;
+        private readonly MockClusterableServerFactory _serverFactory;
         private ClusterSettings _settings;
-        private EndPoint _firstEndPoint = new DnsEndPoint("localhost", 27017);
-        private EndPoint _secondEndPoint = new DnsEndPoint("localhost", 27018);
-        private EndPoint _thirdEndPoint = new DnsEndPoint("localhost", 27019);
-        private IEqualityComparer<ServerDescription> _serverDescriptionComparer = ServerDescriptionWithSimilarLastUpdateTimestampEqualityComparer.Instance;
+        private readonly EndPoint _firstEndPoint = new DnsEndPoint("localhost", 27017);
+        private readonly EndPoint _secondEndPoint = new DnsEndPoint("localhost", 27018);
+        private readonly EndPoint _thirdEndPoint = new DnsEndPoint("localhost", 27019);
+        private readonly IEqualityComparer<ServerDescription> _serverDescriptionComparer = ServerDescriptionWithSimilarLastUpdateTimestampEqualityComparer.Instance;
 
         public MultiServerClusterTests(ITestOutputHelper output) : base(output)
         {
@@ -1173,12 +1173,11 @@ namespace MongoDB.Driver.Core.Clusters
             _capturedEvents.Any().Should().BeFalse();
         }
 
-        // private methods
         private Mock<IDnsMonitorFactory> CreateMockDnsMonitorFactory()
         {
             var mockDnsMonitorFactory = new Mock<IDnsMonitorFactory>();
             mockDnsMonitorFactory
-                .Setup(m => m.CreateDnsMonitor(It.IsAny<IDnsMonitoringCluster>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Setup(m => m.CreateDnsMonitor(It.IsAny<IDnsMonitoringCluster>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
                 .Returns(Mock.Of<IDnsMonitor>());
             return mockDnsMonitorFactory;
         }
@@ -1231,7 +1230,6 @@ namespace MongoDB.Driver.Core.Clusters
                 state: ServerState.Connected,
                 tags: null,
                 type: serverType,
-                version: new SemanticVersion(3, 6, 0),
                 wireVersionRange: new Range<int>(0, int.MaxValue));
 
             var currentClusterDescription = cluster.Description;

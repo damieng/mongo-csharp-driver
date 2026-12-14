@@ -1,12 +1,10 @@
-﻿#nullable disable
-/*
- * Copyright 2019–present MongoDB, Inc.
+/* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *   http://www.apache.org/licenses/LICENSE-2.0
+ * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -35,7 +35,7 @@ namespace MongoDB.Driver.Encryption
         {
             if (!Environment.Is64BitProcess)
             {
-                throw new PlatformNotSupportedException($"{this.GetType().Namespace} needs to be run in a 64-bit process.");
+                throw new PlatformNotSupportedException($"{GetType().Namespace} needs to be run in a 64-bit process.");
             }
 
             // Windows:
@@ -184,7 +184,7 @@ namespace MongoDB.Driver.Encryption
 
                 var runtimeSuffix = IsAlpine() ? $"musl-{osArchitecture}" : $"{osArchitecture}";
 
-                __suffixPaths = new []{
+                __suffixPaths = new[]{
                     $"../../runtimes/linux-{runtimeSuffix}/native/",
                     $"runtimes/linux-{runtimeSuffix}/native/",
                     string.Empty
@@ -228,7 +228,7 @@ namespace MongoDB.Driver.Encryption
 
                 if (File.Exists(osRealesePath))
                 {
-                    foreach(var line in File.ReadAllLines(osRealesePath))
+                    foreach (var line in File.ReadAllLines(osRealesePath))
                     {
                         if (line.StartsWith(prettyName))
                         {

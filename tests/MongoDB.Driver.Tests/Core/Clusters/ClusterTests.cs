@@ -1,17 +1,17 @@
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -65,7 +65,7 @@ namespace MongoDB.Driver.Core.Clusters
         {
             var result = Cluster.SupportedWireVersionRange;
 
-            result.Should().Be(new Range<int>(9, 29));
+            result.Should().Be(new Range<int>(9, 30));
         }
 
         [Fact]
@@ -127,10 +127,11 @@ namespace MongoDB.Driver.Core.Clusters
         {
             var selector = new Mock<IServerSelector>().Object;
             var subject = CreateSubject();
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
 
             var exception = async ?
-                await Record.ExceptionAsync(() => subject.SelectServerAsync(OperationContext.NoTimeout, selector)) :
-                Record.Exception(() => subject.SelectServer(OperationContext.NoTimeout, selector));
+                await Record.ExceptionAsync(() => subject.SelectServerAsync(operationContext, selector)) :
+                Record.Exception(() => subject.SelectServer(operationContext, selector));
 
             exception.Should().BeOfType<InvalidOperationException>();
         }
@@ -145,9 +146,10 @@ namespace MongoDB.Driver.Core.Clusters
             var subject = CreateSubject();
             subject.Dispose();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => subject.SelectServerAsync(OperationContext.NoTimeout, selector)) :
-                Record.Exception(() => subject.SelectServer(OperationContext.NoTimeout, selector));
+                await Record.ExceptionAsync(() => subject.SelectServerAsync(operationContext, selector)) :
+                Record.Exception(() => subject.SelectServer(operationContext, selector));
 
             exception.Should().BeOfType<ObjectDisposedException>();
         }
@@ -161,9 +163,10 @@ namespace MongoDB.Driver.Core.Clusters
             var subject = CreateSubject();
             subject.Initialize();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => subject.SelectServerAsync(OperationContext.NoTimeout, null)) :
-                Record.Exception(() => subject.SelectServer(OperationContext.NoTimeout, null));
+                await Record.ExceptionAsync(() => subject.SelectServerAsync(operationContext, null)) :
+                Record.Exception(() => subject.SelectServer(operationContext, null));
 
             exception.Should().BeOfType<ArgumentNullException>();
         }
@@ -183,9 +186,10 @@ namespace MongoDB.Driver.Core.Clusters
 
             var selector = new DelegateServerSelector((c, s) => s);
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var result = async ?
-                await subject.SelectServerAsync(OperationContext.NoTimeout, selector) :
-                subject.SelectServer(OperationContext.NoTimeout, selector);
+                await subject.SelectServerAsync(operationContext, selector) :
+                subject.SelectServer(operationContext, selector);
 
             result.Should().NotBeNull();
 
@@ -213,9 +217,10 @@ namespace MongoDB.Driver.Core.Clusters
 
             var selector = new DelegateServerSelector((c, s) => s);
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var result = async ?
-                await subject.SelectServerAsync(OperationContext.NoTimeout, selector) :
-                subject.SelectServer(OperationContext.NoTimeout, selector);
+                await subject.SelectServerAsync(operationContext, selector) :
+                subject.SelectServer(operationContext, selector);
 
 
             result.Should().NotBeNull();
@@ -241,9 +246,10 @@ namespace MongoDB.Driver.Core.Clusters
 
             var selector = new DelegateServerSelector((c, s) => Enumerable.Empty<ServerDescription>());
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => subject.SelectServerAsync(OperationContext.NoTimeout, selector)) :
-                Record.Exception(() => subject.SelectServer(OperationContext.NoTimeout, selector));
+                await Record.ExceptionAsync(() => subject.SelectServerAsync(operationContext, selector)) :
+                Record.Exception(() => subject.SelectServer(operationContext, selector));
 
             exception.Should().BeOfType<TimeoutException>();
 
@@ -269,9 +275,10 @@ namespace MongoDB.Driver.Core.Clusters
 
             var selector = new DelegateServerSelector((c, s) => s);
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => subject.SelectServerAsync(OperationContext.NoTimeout, selector)) :
-                Record.Exception(() => subject.SelectServer(OperationContext.NoTimeout, selector));
+                await Record.ExceptionAsync(() => subject.SelectServerAsync(operationContext, selector)) :
+                Record.Exception(() => subject.SelectServer(operationContext, selector));
 
             exception.Should().BeOfType<TimeoutException>();
 
@@ -284,8 +291,8 @@ namespace MongoDB.Driver.Core.Clusters
         [Theory]
         [InlineData(0, 0, false)]
         [InlineData(0, 0, true)]
-        [InlineData(30, 31, false)]
-        [InlineData(30, 31, true)]
+        [InlineData(31, 32, false)]
+        [InlineData(31, 32, true)]
         public async Task SelectServer_should_throw_if_any_servers_are_incompatible(int min, int max, bool async)
         {
             var subject = CreateSubject();
@@ -297,9 +304,10 @@ namespace MongoDB.Driver.Core.Clusters
 
             var selector = new DelegateServerSelector((c, s) => s);
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => subject.SelectServerAsync(OperationContext.NoTimeout, selector)) :
-                Record.Exception(() => subject.SelectServer(OperationContext.NoTimeout, selector));
+                await Record.ExceptionAsync(() => subject.SelectServerAsync(operationContext, selector)) :
+                Record.Exception(() => subject.SelectServer(operationContext, selector));
 
             exception.Should().BeOfType<MongoIncompatibleDriverException>();
 
@@ -338,9 +346,10 @@ namespace MongoDB.Driver.Core.Clusters
 
             var selector = new DelegateServerSelector((c, s) => s);
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var result = async ?
-                await subject.SelectServerAsync(OperationContext.NoTimeout, selector) :
-                subject.SelectServer(OperationContext.NoTimeout, selector);
+                await subject.SelectServerAsync(operationContext, selector) :
+                subject.SelectServer(operationContext, selector);
 
             result.Should().NotBeNull();
 
@@ -422,9 +431,10 @@ namespace MongoDB.Driver.Core.Clusters
                 ServerDescriptionHelper.Connected(subject.Description.ClusterId, new DnsEndPoint("localhost", 27020)));
             _capturedEvents.Clear();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var result = async ?
-                await subject.SelectServerAsync(OperationContext.NoTimeout, middleSelector) :
-                subject.SelectServer(OperationContext.NoTimeout, middleSelector);
+                await subject.SelectServerAsync(operationContext, middleSelector) :
+                subject.SelectServer(operationContext, middleSelector);
 
             ((DnsEndPoint)result.EndPoint).Port.Should().Be(27020);
             _capturedEvents.Next().Should().BeOfType<ClusterSelectingServerEvent>();
@@ -454,12 +464,13 @@ namespace MongoDB.Driver.Core.Clusters
                 ServerDescriptionHelper.Connected(subject.Description.ClusterId, new DnsEndPoint("localhost", 27020)));
             _capturedEvents.Clear();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             if (withEligibleServers)
             {
                 var selector = new DelegateServerSelector((c, s) => s);
                 var selectedServer = async ?
-                    await subject.SelectServerAsync(OperationContext.NoTimeout, selector):
-                    subject.SelectServer(OperationContext.NoTimeout, selector);
+                    await subject.SelectServerAsync(operationContext, selector) :
+                    subject.SelectServer(operationContext, selector);
 
                 var selectedServerPort = ((DnsEndPoint)selectedServer.EndPoint).Port;
                 selectedServerPort.Should().Be(27020);
@@ -470,8 +481,8 @@ namespace MongoDB.Driver.Core.Clusters
             {
                 var selector = new DelegateServerSelector((c, s) => new ServerDescription[0]);
                 var exception = async ?
-                    await Record.ExceptionAsync(() => subject.SelectServerAsync(OperationContext.NoTimeout, selector)) :
-                    Record.Exception(() => subject.SelectServer(OperationContext.NoTimeout, selector));
+                    await Record.ExceptionAsync(() => subject.SelectServerAsync(operationContext, selector)) :
+                    Record.Exception(() => subject.SelectServer(operationContext, selector));
 
                 exception.Should().BeOfType<TimeoutException>();
                 _capturedEvents.Next().Should().BeOfType<ClusterSelectingServerEvent>();
@@ -483,7 +494,6 @@ namespace MongoDB.Driver.Core.Clusters
             _capturedEvents.Any().Should().BeFalse();
         }
 
-        // private methods
         private StubCluster CreateSubject(TimeSpan? serverSelectionTimeout = null, ClusterType? clusterType = null)
         {
             if (serverSelectionTimeout != null)
@@ -494,11 +504,10 @@ namespace MongoDB.Driver.Core.Clusters
             return new StubCluster(_settings, _mockServerFactory.Object, _capturedEvents, LoggerFactory, clusterType);
         }
 
-        // nested types
         private class StubCluster : Cluster
         {
-            private Dictionary<EndPoint, IClusterableServer> _servers = new Dictionary<EndPoint, IClusterableServer>();
-            private ClusterType? _clusterType;
+            private readonly Dictionary<EndPoint, IClusterableServer> _servers = new Dictionary<EndPoint, IClusterableServer>();
+            private readonly ClusterType? _clusterType;
 
             public StubCluster(ClusterSettings settings,
                 IClusterableServerFactory serverFactory,
@@ -561,7 +570,6 @@ namespace MongoDB.Driver.Core.Clusters
     {
         public static InterlockedInt32 _state(this Cluster cluster) => (InterlockedInt32)Reflector.GetFieldValue(cluster, nameof(_state));
 
-        public static TimeSpan _minHeartbeatInterval(this Cluster cluster) => (TimeSpan)Reflector.GetFieldValue(cluster, nameof(_minHeartbeatInterval));
-        public static void _minHeartbeatInterval(this Cluster cluster, TimeSpan timeSpan) => Reflector.SetFieldValue(cluster, nameof(_minHeartbeatInterval), timeSpan);
+        public static void _rapidHeartbeatInterval(this Cluster cluster, TimeSpan timeSpan) => Reflector.SetFieldValue(cluster, nameof(_rapidHeartbeatInterval), timeSpan);
     }
 }

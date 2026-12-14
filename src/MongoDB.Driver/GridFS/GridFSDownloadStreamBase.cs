@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2015-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.IO;
@@ -24,14 +25,12 @@ namespace MongoDB.Driver.GridFS
 {
     internal abstract class GridFSDownloadStreamBase<TFileId> : GridFSDownloadStream<TFileId>
     {
-        // private fields
         private readonly IReadBinding _binding;
         private readonly IGridFSBucket<TFileId> _bucket;
         private bool _closed;
         private bool _disposed;
         private readonly GridFSFileInfo<TFileId> _fileInfo;
 
-        // constructors
         protected GridFSDownloadStreamBase(
             IGridFSBucket<TFileId> bucket,
             IReadBinding binding,
@@ -42,7 +41,6 @@ namespace MongoDB.Driver.GridFS
             _fileInfo = fileInfo;
         }
 
-        // public properties
         public override bool CanRead
         {
             get { return true; }
@@ -63,7 +61,6 @@ namespace MongoDB.Driver.GridFS
             get { return _fileInfo.Length; }
         }
 
-        // protected properties
         protected IReadBinding Binding
         {
             get { return _binding; }
@@ -74,7 +71,6 @@ namespace MongoDB.Driver.GridFS
             get { return _bucket; }
         }
 
-        // public methods
         public override void Close(CancellationToken cancellationToken)
         {
             try
@@ -125,7 +121,6 @@ namespace MongoDB.Driver.GridFS
             throw new NotSupportedException();
         }
 
-        // protected methods
         protected void CloseIfNotAlreadyClosedFromDispose(bool disposing)
         {
             if (disposing)
@@ -178,7 +173,6 @@ namespace MongoDB.Driver.GridFS
             }
         }
 
-        // private methods
         private void CloseIfNotAlreadyClosed(CancellationToken cancellationToken)
         {
             if (!_closed)

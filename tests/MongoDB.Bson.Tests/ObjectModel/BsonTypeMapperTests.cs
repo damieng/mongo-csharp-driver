@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Linq;
@@ -257,7 +257,7 @@ namespace MongoDB.Bson.Tests
         [Fact]
         public void TestMapBsonSymbol()
         {
-            var value = BsonSymbolTable.Lookup("symbol");
+            var value = new BsonSymbol("symbol");
             var bsonValue = (BsonSymbol)BsonTypeMapper.MapToBsonValue(value);
             Assert.Same(value, bsonValue);
             var bsonSymbol = (BsonSymbol)BsonTypeMapper.MapToBsonValue(value, BsonType.Symbol);
@@ -610,7 +610,7 @@ namespace MongoDB.Bson.Tests
             var bsonString = (BsonString)BsonTypeMapper.MapToBsonValue(value, BsonType.String);
             Assert.Equal(value, bsonString.Value);
             var bsonSymbol = (BsonSymbol)BsonTypeMapper.MapToBsonValue("symbol", BsonType.Symbol);
-            Assert.Same(BsonSymbolTable.Lookup("symbol"), bsonSymbol);
+            Assert.Equal(new BsonSymbol("symbol"), bsonSymbol);
             var bsonTimestamp = (BsonTimestamp)BsonTypeMapper.MapToBsonValue("1", BsonType.Timestamp);
             Assert.Equal(1L, bsonTimestamp.Value);
         }

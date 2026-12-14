@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Concurrent;
@@ -34,10 +34,10 @@ namespace MongoDB.Bson.Tests.Serialization
     [Collection(RegisterObjectSerializerFixture.CollectionName)]
     public class ObjectSerializerTests
     {
-        private static Func<Type, bool> __defaultAllowedDeserializationTypes = ObjectSerializer.DefaultAllowedTypes;
-        private static Func<Type, bool> __defaultAllowedSerializationTypes = ObjectSerializer.DefaultAllowedTypes;
-        private static IDiscriminatorConvention __defaultDiscriminatorConvention = BsonSerializer.LookupDiscriminatorConvention(typeof(object));
-        private static GuidRepresentation __defaultGuidRepresentation = GuidRepresentation.Unspecified;
+        private static readonly Func<Type, bool> __defaultAllowedDeserializationTypes = ObjectSerializer.DefaultAllowedTypes;
+        private static readonly Func<Type, bool> __defaultAllowedSerializationTypes = ObjectSerializer.DefaultAllowedTypes;
+        private static readonly IDiscriminatorConvention __defaultDiscriminatorConvention = BsonSerializer.LookupDiscriminatorConvention(typeof(object));
+        private static readonly GuidRepresentation __defaultGuidRepresentation = GuidRepresentation.Unspecified;
 
         public class C
         {
@@ -464,7 +464,7 @@ namespace MongoDB.Bson.Tests.Serialization
             var discriminatorConvention = Mock.Of<IDiscriminatorConvention>();
             var guidRepresentation = GuidRepresentation.Standard;
 
-            var exception = Record.Exception(() => new ObjectSerializer(discriminatorConvention: null, guidRepresentation, allowedTypes: null));
+            var exception = Record.Exception(() => new ObjectSerializer(discriminatorConvention: discriminatorConvention, guidRepresentation, allowedTypes: null));
 
             var e = exception.Should().BeOfType<ArgumentNullException>().Subject;
             e.ParamName.Should().Be("allowedTypes");

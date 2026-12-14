@@ -1,18 +1,19 @@
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 #nullable disable
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
 
 using System;
 using System.Net.Sockets;
@@ -26,16 +27,15 @@ namespace MongoDB.Driver.Core.Configuration
     /// </summary>
     public class TcpStreamSettings
     {
-        // fields
         private readonly AddressFamily _addressFamily;
         private readonly TimeSpan _connectTimeout;
         private readonly TimeSpan? _readTimeout;
         private readonly int _receiveBufferSize;
         private readonly int _sendBufferSize;
         private readonly Action<Socket> _socketConfigurator;
+        private readonly bool _useOperatingSystemBufferSizes;
         private readonly TimeSpan? _writeTimeout;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="TcpStreamSettings"/> class.
         /// </summary>
@@ -54,6 +54,19 @@ namespace MongoDB.Driver.Core.Configuration
             Optional<int> sendBufferSize = default(Optional<int>),
             Optional<Action<Socket>> socketConfigurator = default(Optional<Action<Socket>>),
             Optional<TimeSpan?> writeTimeout = default(Optional<TimeSpan?>))
+            : this(addressFamily, connectTimeout, readTimeout, receiveBufferSize, sendBufferSize, socketConfigurator, writeTimeout, useOperatingSystemBufferSizes: false)
+        {
+        }
+
+        private TcpStreamSettings(
+            Optional<AddressFamily> addressFamily,
+            Optional<TimeSpan> connectTimeout,
+            Optional<TimeSpan?> readTimeout,
+            Optional<int> receiveBufferSize,
+            Optional<int> sendBufferSize,
+            Optional<Action<Socket>> socketConfigurator,
+            Optional<TimeSpan?> writeTimeout,
+            bool useOperatingSystemBufferSizes)
         {
             _addressFamily = addressFamily.WithDefault(AddressFamily.InterNetwork);
             _connectTimeout = Ensure.IsInfiniteOrGreaterThanOrEqualToZero(connectTimeout.WithDefault(Timeout.InfiniteTimeSpan), "connectTimeout");
@@ -61,6 +74,7 @@ namespace MongoDB.Driver.Core.Configuration
             _receiveBufferSize = Ensure.IsGreaterThanZero(receiveBufferSize.WithDefault(64 * 1024), "receiveBufferSize");
             _sendBufferSize = Ensure.IsGreaterThanZero(sendBufferSize.WithDefault(64 * 1024), "sendBufferSize");
             _socketConfigurator = socketConfigurator.WithDefault(null);
+            _useOperatingSystemBufferSizes = useOperatingSystemBufferSizes;
             _writeTimeout = Ensure.IsNullOrInfiniteOrGreaterThanOrEqualToZero(writeTimeout.WithDefault(null), "writeTimeout");
         }
 
@@ -72,10 +86,10 @@ namespace MongoDB.Driver.Core.Configuration
             _receiveBufferSize = other.ReceiveBufferSize;
             _sendBufferSize = other.SendBufferSize;
             _socketConfigurator = other.SocketConfigurator;
+            _useOperatingSystemBufferSizes = other._useOperatingSystemBufferSizes;
             _writeTimeout = other.WriteTimeout;
         }
 
-        // properties
         /// <summary>
         /// Gets the address family.
         /// </summary>
@@ -143,6 +157,19 @@ namespace MongoDB.Driver.Core.Configuration
         }
 
         /// <summary>
+        /// Gets a value indicating whether the socket buffer sizes are left at the operating system defaults.
+        /// When true, <see cref="ReceiveBufferSize"/> and <see cref="SendBufferSize"/> are ignored.
+        /// </summary>
+        /// <value>
+        /// Whether the socket buffer sizes are left at the operating system defaults.
+        /// </value>
+        [Obsolete("Will be removed in the next major version, where ReceiveBufferSize and SendBufferSize become nullable and null leaves the operating system default.")]
+        public bool UseOperatingSystemBufferSizes
+        {
+            get { return _useOperatingSystemBufferSizes; }
+        }
+
+        /// <summary>
         /// Gets the write timeout.
         /// </summary>
         /// <value>
@@ -153,7 +180,6 @@ namespace MongoDB.Driver.Core.Configuration
             get { return _writeTimeout; }
         }
 
-        // methods
         /// <summary>
         /// Returns a new TcpStreamSettings instance with some settings changed.
         /// </summary>
@@ -181,7 +207,27 @@ namespace MongoDB.Driver.Core.Configuration
                 receiveBufferSize: receiveBufferSize.WithDefault(_receiveBufferSize),
                 sendBufferSize: sendBufferSize.WithDefault(_sendBufferSize),
                 socketConfigurator: socketConfigurator.WithDefault(_socketConfigurator),
-                writeTimeout: writeTimeout.WithDefault(_writeTimeout));
+                writeTimeout: writeTimeout.WithDefault(_writeTimeout),
+                useOperatingSystemBufferSizes: _useOperatingSystemBufferSizes);
+        }
+
+        /// <summary>
+        /// Returns a new TcpStreamSettings instance with <see cref="UseOperatingSystemBufferSizes"/> changed.
+        /// </summary>
+        /// <param name="useOperatingSystemBufferSizes">Whether to leave the socket buffer sizes at the operating system defaults.</param>
+        /// <returns>A new TcpStreamSettings instance.</returns>
+        [Obsolete("Will be removed in the next major version, where ReceiveBufferSize and SendBufferSize become nullable and null leaves the operating system default.")]
+        public TcpStreamSettings WithUseOperatingSystemBufferSizes(bool useOperatingSystemBufferSizes)
+        {
+            return new TcpStreamSettings(
+                addressFamily: _addressFamily,
+                connectTimeout: _connectTimeout,
+                readTimeout: _readTimeout,
+                receiveBufferSize: _receiveBufferSize,
+                sendBufferSize: _sendBufferSize,
+                socketConfigurator: _socketConfigurator,
+                writeTimeout: _writeTimeout,
+                useOperatingSystemBufferSizes: useOperatingSystemBufferSizes);
         }
     }
 }

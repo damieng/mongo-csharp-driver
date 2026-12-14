@@ -1,17 +1,17 @@
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Linq;
@@ -27,7 +27,6 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class ListIndexesOperationTests : OperationTestBase
     {
-        // test methods
         [Fact]
         public void CollectionNamespace_get_should_return_expected_result()
         {
@@ -155,8 +154,10 @@ namespace MongoDB.Driver.Core.Operations
         {
             var subject = new ListIndexesOperation(_collectionNamespace, _messageEncoderSettings);
             IReadBinding binding = null;
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            Action action = () => ExecuteOperation(subject, binding, async);
+            Action action = () => ExecuteOperation(operationContext, subject, binding, async);
 
             action.ShouldThrow<ArgumentNullException>().And.ParamName.Should().Be("binding");
         }
@@ -193,7 +194,6 @@ namespace MongoDB.Driver.Core.Operations
             result.Should().BeSameAs(_messageEncoderSettings);
         }
 
-        // helper methods
         public void DropCollection(bool async)
         {
             var operation = new DropCollectionOperation(_collectionNamespace, _messageEncoderSettings);

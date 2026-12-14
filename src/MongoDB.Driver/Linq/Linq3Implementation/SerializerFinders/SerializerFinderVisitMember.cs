@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 using System;
 using System.Collections;
@@ -146,7 +147,7 @@ internal partial class SerializerFinderVisitor
                 throw new ExpressionNotSupportedException(node, because: "dictionary serializer does not implement IBsonDictionarySerializer");
             }
 
-            var keySerializer =  dictionarySerializer.KeySerializer;
+            var keySerializer = dictionarySerializer.KeySerializer;
             var valueSerializer = dictionarySerializer.ValueSerializer;
 
             return memberName switch
@@ -164,7 +165,7 @@ internal partial class SerializerFinderVisitor
                 throw new ExpressionNotSupportedException(node, because: "IDictionarySerializer does not implement IBsonDictionarySerializer");
             }
 
-            var keySerializer =  dictionarySerializer.KeySerializer;
+            var keySerializer = dictionarySerializer.KeySerializer;
             var valueSerializer = dictionarySerializer.ValueSerializer;
 
             return memberName switch

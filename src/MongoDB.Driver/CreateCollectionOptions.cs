@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using MongoDB.Bson;
@@ -26,7 +27,6 @@ namespace MongoDB.Driver
     /// </summary>
     public class CreateCollectionOptions
     {
-        // fields
         private bool? _capped;
         private ChangeStreamPreAndPostImagesOptions _changeStreamPreAndPostImagesOptions;
         private Collation _collation;
@@ -35,16 +35,13 @@ namespace MongoDB.Driver
         private IndexOptionDefaults _indexOptionDefaults;
         private long? _maxDocuments;
         private long? _maxSize;
-        private bool? _noPadding;
         private BsonDocument _storageEngine;
         private TimeSpan? _timeout;
         private TimeSeriesOptions _timeSeriesOptions;
-        private bool? _usePowerOf2Sizes;
         private IBsonSerializerRegistry _serializerRegistry;
         private DocumentValidationAction? _validationAction;
         private DocumentValidationLevel? _validationLevel;
 
-        // properties
         /// <summary>
         /// Gets or sets the collation.
         /// </summary>
@@ -121,16 +118,6 @@ namespace MongoDB.Driver
         }
 
         /// <summary>
-        /// Gets or sets whether padding should not be used.
-        /// </summary>
-        [Obsolete("This option was removed in server version 4.2. As such, this property will be removed in a later release.")]
-        public bool? NoPadding
-        {
-            get { return _noPadding; }
-            set { _noPadding = value; }
-        }
-
-        /// <summary>
         /// Gets or sets the serializer registry.
         /// </summary>
         public IBsonSerializerRegistry SerializerRegistry
@@ -165,16 +152,6 @@ namespace MongoDB.Driver
         {
             get { return _timeSeriesOptions; }
             set { _timeSeriesOptions = value; }
-        }
-
-        /// <summary>
-        /// Gets or sets a value indicating whether to use power of 2 sizes.
-        /// </summary>
-        [Obsolete("This option was removed in server version 4.2. As such, this property will be removed in a later release.")]
-        public bool? UsePowerOf2Sizes
-        {
-            get { return _usePowerOf2Sizes; }
-            set { _usePowerOf2Sizes = value; }
         }
 
         /// <summary>
@@ -231,7 +208,6 @@ namespace MongoDB.Driver
     public sealed class CreateCollectionOptions<TDocument> : CreateCollectionOptions
     {
         #region static
-        // internal static methods
         /// <summary>
         /// Coerces a generic CreateCollectionOptions{TDocument} from a non-generic CreateCollectionOptions.
         /// </summary>
@@ -268,12 +244,10 @@ namespace MongoDB.Driver
         }
         #endregion
 
-        // private fields
         private ClusteredIndexOptions<TDocument> _clusteredIndex;
         private IBsonSerializer<TDocument> _documentSerializer;
         private FilterDefinition<TDocument> _validator;
 
-        // public properties
         /// <summary>
         /// Gets or sets the <see cref="ClusteredIndexOptions{TDocument}"/>.
         /// </summary>

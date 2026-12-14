@@ -1,17 +1,17 @@
-﻿/* Copyright 2021-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -67,7 +67,6 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
             _logger = loggingService.LoggingSettings.CreateLogger<UnifiedTestRunner>();
         }
 
-        // public properties
         public UnifiedEntityMap EntityMap => _entityMap;
 
         public void Run(JsonDrivenTestCase testCase)
@@ -182,7 +181,6 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
             _logger.LogDebug("Disposed");
         }
 
-        // private methods
         private BsonDocument AddInitialData(IMongoClient client, BsonArray initialData, bool validateInitialDataPropagation)
         {
             if (initialData == null)
@@ -241,8 +239,9 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
                         var runCommandOperation = new CountOperation(collection.CollectionNamespace, new MessageEncoderSettings()) { ReadConcern = ReadConcern.Local, };
                         foreach (var server in cluster.Description.Servers.Where(s => s.Type == ServerType.ReplicaSetSecondary))
                         {
-                            using var singleServerBinding = new SingleServerReadBinding(cluster, server.EndPoint, ReadPreference.Secondary, session.WrappedCoreSession.Fork());
-                            runCommandOperation.Execute(OperationContext.NoTimeout, singleServerBinding);
+                            using var operationContext = new OperationContext(session.WrappedCoreSession);
+                            using var singleServerBinding = new SingleServerReadBinding(cluster, server.EndPoint, ReadPreference.Secondary);
+                            runCommandOperation.Execute(operationContext, singleServerBinding);
                         }
                     }
                 }

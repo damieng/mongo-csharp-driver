@@ -1,17 +1,17 @@
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -149,7 +149,7 @@ namespace MongoDB.Driver.Core
             var index = Task.WaitAny(notifyTask, Task.Delay(timeout));
             if (index != 0)
             {
-                throw new Exception(message != null ? message(timeout) : $"Waiting for the expected event exceeded the timeout {timeout}.") ;
+                throw new Exception(message != null ? message(timeout) : $"Waiting for the expected event exceeded the timeout {timeout}.");
             }
         }
 
@@ -220,7 +220,6 @@ namespace MongoDB.Driver.Core
             return true;
         }
 
-        // private methods
         private void Capture<TEvent>(TEvent @event)
         {
             if (!_enabled)
@@ -377,7 +376,6 @@ namespace MongoDB.Driver.Core
                 _taskCompletionSource = new TaskCompletionSource<bool>();
             }
 
-            // public methods
             public Task Initialize()
             {
                 _eventCapturer._addEventAction += (events, @event) => TriggerNotificationIfCondition(events);
@@ -391,7 +389,6 @@ namespace MongoDB.Driver.Core
                 return _taskCompletionSource.Task;
             }
 
-            // private methods
             private void TriggerNotificationIfCondition(IEnumerable<object> events)
             {
                 if (_condition(events))

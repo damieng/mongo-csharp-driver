@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Text;
@@ -65,7 +66,6 @@ namespace MongoDB.Driver.Core.Misc
         }
         #endregion
 
-        // fields
         private readonly string _commitHash;
         private readonly int? _commitsAfterRelease;
         private readonly int _major;
@@ -75,7 +75,6 @@ namespace MongoDB.Driver.Core.Misc
         private readonly int? _preReleaseNumericSuffix;
         private readonly string _preReleasePrefix;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="SemanticVersion"/> class.
         /// </summary>
@@ -119,7 +118,6 @@ namespace MongoDB.Driver.Core.Misc
             }
         }
 
-        // properties
         /// <summary>
         /// Gets the internal build commit hash.
         /// </summary>
@@ -180,7 +178,6 @@ namespace MongoDB.Driver.Core.Misc
             get { return _preRelease; }
         }
 
-        // methods
         /// <inheritdoc/>
         public int CompareTo(SemanticVersion other)
         {

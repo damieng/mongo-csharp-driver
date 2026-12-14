@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Linq;
@@ -45,47 +45,49 @@ namespace MongoDB.Driver.SmokeTests.Sdk
 
             if (categoryName != null)
             {
-                categories = new[] { ("LogLevel:Default", "Error"),  ($"LogLevel:{categoryName}", "Trace")};
+                categories = new[] { ("LogLevel:Default", "Error"), ($"LogLevel:{categoryName}", "Trace") };
                 expectedLogs = expectedLogs.Where(l => l.Category == categoryName).ToArray();
             }
 
-            using var logsTracer = new LogsTraceListener();
-            using (var loggerFactory = InfrastructureUtilities.GetLoggerFactory(logsTracer, categories))
+            using (var logsTracer = new LogsTraceListener())
             {
-                var settings = MongoClientSettings.FromConnectionString(InfrastructureUtilities.MongoUri);
-                settings.LoggingSettings = new LoggingSettings(loggerFactory);
-                var mongoClient = new MongoClient(settings);
+                using (var loggerFactory = InfrastructureUtilities.GetLoggerFactory(logsTracer, categories))
+                {
+                    var settings = MongoClientSettings.FromConnectionString(InfrastructureUtilities.MongoUri);
+                    settings.LoggingSettings = new LoggingSettings(loggerFactory);
+                    var mongoClient = new MongoClient(settings);
+
+                    try
+                    {
+                        mongoClient.ListDatabases(new ListDatabasesOptions());
+                    }
+                    finally
+                    {
+                        ClusterRegistry.Instance.UnregisterAndDisposeCluster(mongoClient.Cluster);
+                    }
+                }
+
+                var actualLogs = logsTracer.GetLogs();
 
                 try
                 {
-                    mongoClient.ListDatabases(new ListDatabasesOptions());
+                    InfrastructureUtilities.AssertLogs(expectedLogs, actualLogs);
+
+                    if (categoryName != null)
+                    {
+                        Array.ForEach(actualLogs, l => l.Category.Should().Be(categoryName));
+                    }
                 }
-                finally
+                catch
                 {
-                    ClusterRegistry.Instance.UnregisterAndDisposeCluster(mongoClient.Cluster);
+                    _output.WriteLine("Logs observed:");
+                    foreach (var log in actualLogs)
+                    {
+                        _output.WriteLine(log.ToString());
+                    }
+
+                    throw;
                 }
-            }
-
-            var actualLogs = logsTracer.GetLogs();
-
-            try
-            {
-                InfrastructureUtilities.AssertLogs(expectedLogs, actualLogs);
-
-                if (categoryName != null)
-                {
-                    Array.ForEach(actualLogs, l => l.Category.Should().Be(categoryName));
-                }
-            }
-            catch
-            {
-                _output.WriteLine("Logs observed:");
-                foreach (var log in actualLogs)
-                {
-                    _output.WriteLine(log.ToString());
-                }
-
-                throw;
             }
         }
 

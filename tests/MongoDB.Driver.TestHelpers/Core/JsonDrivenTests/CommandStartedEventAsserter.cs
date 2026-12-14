@@ -1,17 +1,17 @@
-﻿/* Copyright 2018-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -34,7 +34,6 @@ namespace MongoDB.Driver.Core.TestHelpers.JsonDrivenTests
             new KeyValuePair<string, BsonValue>("recoveryToken", 42)
         };
 
-        // protected methods
         protected override void AssertAspect(CommandStartedEvent actualEvent, string name, BsonValue expectedValue)
         {
             switch (name)
@@ -56,7 +55,6 @@ namespace MongoDB.Driver.Core.TestHelpers.JsonDrivenTests
             }
         }
 
-        // private methods
         private void AdaptExpectedUpdateModels(List<BsonDocument> actualModels, List<BsonDocument> expectedModels)
         {
             if (actualModels.Count != expectedModels.Count)
@@ -166,8 +164,7 @@ namespace MongoDB.Driver.Core.TestHelpers.JsonDrivenTests
                                 actualValue["replace"] == expectedValue.AsString)
                             {
                                 // allow short form for "out" to be equivalent to the long form
-                                // Assumes that the driver is correctly generating the following
-                                // fields: db, sharded, nonAtomic
+                                // Assumes that the driver is correctly generating the db field
                                 return;
                             }
                         }
@@ -181,7 +178,7 @@ namespace MongoDB.Driver.Core.TestHelpers.JsonDrivenTests
                                 switch (expectedItem.Name)
                                 {
                                     case "escCollection":
-                                    case "ecocCollection" :
+                                    case "ecocCollection":
                                     case "eccCollection":
                                         {
                                             var collectionValue = expectedValue[expectedItem.Name];

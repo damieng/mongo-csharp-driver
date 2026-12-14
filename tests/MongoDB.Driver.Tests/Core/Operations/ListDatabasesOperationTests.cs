@@ -1,17 +1,17 @@
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Threading.Tasks;
@@ -26,13 +26,11 @@ namespace MongoDB.Driver.Core.Operations
 {
     public class ListDatabasesOperationTests : OperationTestBase
     {
-        // constructors
         public ListDatabasesOperationTests()
         {
             _databaseNamespace = CoreTestConfiguration.GetDatabaseNamespaceForTestClass(typeof(ListDatabasesOperationTests));
         }
 
-        // test methods
         [Fact]
         public void constructor_should_initialize_subject()
         {
@@ -211,8 +209,10 @@ namespace MongoDB.Driver.Core.Operations
         {
             var subject = new ListDatabasesOperation(_messageEncoderSettings);
             IReadBinding binding = null;
+            using var session = OperationTestHelper.CreateSession();
+            using var operationContext = new OperationContext(session);
 
-            Action action = () => ExecuteOperation(subject, binding, async);
+            Action action = () => ExecuteOperation(operationContext, subject, binding, async);
 
             action.ShouldThrow<ArgumentNullException>().And.ParamName.Should().Be("binding");
         }
@@ -227,7 +227,6 @@ namespace MongoDB.Driver.Core.Operations
             result.Should().BeSameAs(_messageEncoderSettings);
         }
 
-        // helper methods
         private void EnsureDatabaseExists(bool async)
         {
             var collectionNamespace = new CollectionNamespace(_databaseNamespace, "test");

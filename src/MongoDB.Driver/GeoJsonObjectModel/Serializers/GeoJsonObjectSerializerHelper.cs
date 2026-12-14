@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -30,7 +31,6 @@ namespace MongoDB.Driver.GeoJsonObjectModel.Serializers
     /// <typeparam name="TCoordinates">The type of the coordinates.</typeparam>
     public class GeoJsonObjectSerializerHelper<TCoordinates> : SerializerHelper where TCoordinates : GeoJsonCoordinates
     {
-        // private constants
         private static class Flags
         {
             public const long Type = 1;
@@ -39,24 +39,31 @@ namespace MongoDB.Driver.GeoJsonObjectModel.Serializers
             public const long ExtraMember = 8;
         }
 
-        // private fields
-        private readonly IBsonSerializer<GeoJsonBoundingBox<TCoordinates>> _boundingBoxSerializer = BsonSerializer.LookupSerializer<GeoJsonBoundingBox<TCoordinates>>();
-        private readonly IBsonSerializer<GeoJsonCoordinateReferenceSystem> _coordinateReferenceSystemSerializer = BsonSerializer.LookupSerializer<GeoJsonCoordinateReferenceSystem>();
+        private readonly IBsonSerializer<GeoJsonBoundingBox<TCoordinates>> _boundingBoxSerializer;
+        private readonly IBsonSerializer<GeoJsonCoordinateReferenceSystem> _coordinateReferenceSystemSerializer;
+        private readonly HashSet<string> _memberNames;
         private readonly string _type;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="GeoJsonObjectSerializerHelper{TCoordinates}"/> class.
         /// </summary>
         /// <param name="type">The type.</param>
         /// <param name="derivedMembers">The derived members.</param>
         public GeoJsonObjectSerializerHelper(string type, params SerializerHelper.Member[] derivedMembers)
+            : this(BsonSerializer.DefaultSerializationDomain, type, derivedMembers)
+        {
+        }
+
+        internal GeoJsonObjectSerializerHelper(IBsonSerializationDomain serializationDomain, string type, params SerializerHelper.Member[] derivedMembers)
             : base(CreateCombinedMembers(derivedMembers))
         {
+            var serializerRegistry = serializationDomain.SerializerRegistry;
+            _boundingBoxSerializer = serializerRegistry.GetSerializer<GeoJsonBoundingBox<TCoordinates>>();
+            _coordinateReferenceSystemSerializer = serializerRegistry.GetSerializer<GeoJsonCoordinateReferenceSystem>();
+            _memberNames = CreateMemberNames(derivedMembers);
             _type = type;
         }
 
-        // private static methods
         private static IEnumerable<SerializerHelper.Member> CreateBaseMembers()
         {
             return new[]
@@ -75,6 +82,12 @@ namespace MongoDB.Driver.GeoJsonObjectModel.Serializers
             return combinedMembers;
         }
 
+        private static HashSet<string> CreateMemberNames(IEnumerable<SerializerHelper.Member> derivedMembers)
+        {
+            var memberNames = CreateBaseMembers().Concat(derivedMembers).Select(m => m.ElementName).Where(n => n != "*");
+            return new HashSet<string>(memberNames);
+        }
+
         private static void ThrowIfDuplicateMemberFlags(SerializerHelper.Member[] members)
         {
             var distinctFlags = new HashSet<long>(members.Select(m => m.Flag));
@@ -84,7 +97,6 @@ namespace MongoDB.Driver.GeoJsonObjectModel.Serializers
             }
         }
 
-        // public methods
         /// <summary>
         /// Deserializes a base member.
         /// </summary>
@@ -123,7 +135,6 @@ namespace MongoDB.Driver.GeoJsonObjectModel.Serializers
             context.Writer.WriteEndDocument();
         }
 
-        // private methods
         private GeoJsonBoundingBox<TCoordinates> DeserializeBoundingBox(BsonDeserializationContext context)
         {
             return _boundingBoxSerializer.Deserialize(context);
@@ -178,6 +189,12 @@ namespace MongoDB.Driver.GeoJsonObjectModel.Serializers
             {
                 foreach (var element in value)
                 {
+                    if (_memberNames.Contains(element.Name))
+                    {
+                        throw new BsonSerializationException(
+                            $"GeoJson {_type} extra member '{element.Name}' conflicts with a member of the same name.");
+                    }
+
                     context.Writer.WriteName(element.Name);
                     BsonValueSerializer.Instance.Serialize(context, element.Value);
                 }

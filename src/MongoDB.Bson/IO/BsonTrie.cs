@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 
@@ -23,10 +23,8 @@ namespace MongoDB.Bson.IO
     /// <typeparam name="TValue">The type of the BsonTrie values.</typeparam>
     public class BsonTrie<TValue>
     {
-        // private fields
         private readonly BsonTrieNode<TValue> _root;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the BsonTrie class.
         /// </summary>
@@ -35,7 +33,6 @@ namespace MongoDB.Bson.IO
             _root = new BsonTrieNode<TValue>(0);
         }
 
-        // public properties
         /// <summary>
         /// Gets the root node.
         /// </summary>
@@ -47,7 +44,6 @@ namespace MongoDB.Bson.IO
             }
         }
 
-        // public methods
         /// <summary>
         /// Adds the specified elementName (after encoding as a UTF8 byte sequence) and value to the trie.
         /// </summary>
@@ -161,7 +157,6 @@ namespace MongoDB.Bson.IO
     /// <typeparam name="TValue">The type of the BsonTrie values.</typeparam>
     public sealed class BsonTrieNode<TValue>
     {
-        // private fields
         private readonly byte _keyByte;
         private string? _elementName;
         private TValue? _value;
@@ -170,7 +165,6 @@ namespace MongoDB.Bson.IO
         private byte[]? _childrenIndexes; // maps key bytes into indexes into the _children array
         private byte _minChildKeyByte; // key byte value of first element in _childrenIndexes
 
-        // constructors
         internal BsonTrieNode(byte keyByte)
         {
             _keyByte = keyByte;
@@ -219,7 +213,6 @@ namespace MongoDB.Bson.IO
             }
         }
 
-        // public methods
         /// <summary>
         /// Gets the child of this node for a given key byte.
         /// </summary>
@@ -250,7 +243,6 @@ namespace MongoDB.Bson.IO
             return null!;
         }
 
-        // internal methods
         internal void AddChild(BsonTrieNode<TValue> child)
         {
             if (GetChild(child._keyByte) != null)

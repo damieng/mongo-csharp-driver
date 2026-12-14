@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 #if NET472
 using System;
@@ -25,19 +26,15 @@ namespace MongoDB.Driver.Core.Events.Diagnostics.PerformanceCounters
 {
     internal sealed class PerformanceCounterPackage : IDisposable
     {
-        // private constants
         private const string CategoryName = ".NET Driver for MongoDB";
 
-        // private fields
         private volatile bool _disposed;
 
-        // constructors
         public PerformanceCounterPackage(string instanceName)
         {
             Initialize(instanceName);
         }
 
-        // public properties
         [PerformanceCounter(
             "Average Connection LifeTime (sec)",
             "The average lifetime of a connection in seconds.",
@@ -152,7 +149,6 @@ namespace MongoDB.Driver.Core.Events.Diagnostics.PerformanceCounters
             PerformanceCounterType.RateOfCountsPerSecond32)]
         public PerformanceCounter NumberOfMessagesSentPerSecond { get; private set; }
 
-        // public static methods
         public static void Install()
         {
             if (PerformanceCounterCategory.Exists(CategoryName))
@@ -175,7 +171,6 @@ namespace MongoDB.Driver.Core.Events.Diagnostics.PerformanceCounters
                 collection);
         }
 
-        // private static methods
         private static PerformanceCounterAttribute GetCounterAttribute(PropertyInfo info)
         {
             return info.GetCustomAttributes(typeof(PerformanceCounterAttribute), false)
@@ -190,7 +185,6 @@ namespace MongoDB.Driver.Core.Events.Diagnostics.PerformanceCounters
                 .Where(x => x.PropertyType == typeof(PerformanceCounter));
         }
 
-        // public methods
         public void Dispose()
         {
             if (!_disposed)

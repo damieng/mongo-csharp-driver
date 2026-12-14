@@ -1,17 +1,17 @@
-﻿/* Copyright 2021-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -22,7 +22,6 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Bson.TestHelpers;
-using MongoDB.TestHelpers.XunitExtensions;
 using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Clusters;
 using MongoDB.Driver.Core.Configuration;
@@ -32,6 +31,7 @@ using MongoDB.Driver.Core.Events;
 using MongoDB.Driver.Core.Logging;
 using MongoDB.Driver.Core.TestHelpers;
 using MongoDB.Driver.Core.TestHelpers.Logging;
+using MongoDB.TestHelpers.XunitExtensions;
 using Moq;
 using Xunit;
 using Xunit.Abstractions;
@@ -40,17 +40,17 @@ namespace MongoDB.Driver.Core.Servers
 {
     public class LoadBalancedTests : LoggableTestClass
     {
-        private IClusterClock _clusterClock;
-        private ClusterId _clusterId;
-        private ConnectionId _connectionId;
-        private Mock<IConnectionPool> _mockConnectionPool;
-        private Mock<IConnectionPoolFactory> _mockConnectionPoolFactory;
-        private EndPoint _endPoint;
-        private EventCapturer _capturedEvents;
-        private EventLogger<LogCategories.SDAM> _eventLogger;
-        private ServerApi _serverApi;
-        private ServerSettings _settings;
-        private LoadBalancedServer _subject;
+        private readonly IClusterClock _clusterClock;
+        private readonly ClusterId _clusterId;
+        private readonly ConnectionId _connectionId;
+        private readonly Mock<IConnectionPool> _mockConnectionPool;
+        private readonly Mock<IConnectionPoolFactory> _mockConnectionPoolFactory;
+        private readonly EndPoint _endPoint;
+        private readonly EventCapturer _capturedEvents;
+        private readonly EventLogger<LogCategories.SDAM> _eventLogger;
+        private readonly ServerApi _serverApi;
+        private readonly ServerSettings _settings;
+        private readonly LoadBalancedServer _subject;
 
         public LoadBalancedTests(ITestOutputHelper output) : base(output)
         {
@@ -181,9 +181,10 @@ namespace MongoDB.Driver.Core.Servers
                 _eventLogger);
             server.Initialize();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => server.GetChannelAsync(OperationContext.NoTimeout)) :
-                Record.Exception(() => server.GetChannel(OperationContext.NoTimeout));
+                await Record.ExceptionAsync(() => server.GetChannelAsync(operationContext)) :
+                Record.Exception(() => server.GetChannel(operationContext));
 
             exception.Should().BeOfType<MongoAuthenticationException>();
             mockConnectionPool.Verify(p => p.Clear(It.IsAny<ObjectId>()), Times.Once());
@@ -195,9 +196,10 @@ namespace MongoDB.Driver.Core.Servers
         {
             _subject.Initialize();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var channel = async ?
-                await _subject.GetChannelAsync(OperationContext.NoTimeout) :
-                _subject.GetChannel(OperationContext.NoTimeout);
+                await _subject.GetChannelAsync(operationContext) :
+                _subject.GetChannel(operationContext);
 
             channel.Should().NotBeNull();
         }
@@ -210,9 +212,10 @@ namespace MongoDB.Driver.Core.Servers
         {
             IClusterableServer server = SetupServer(connectionOpenException, !connectionOpenException);
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => _subject.GetChannelAsync(OperationContext.NoTimeout)) :
-                Record.Exception(() => _subject.GetChannel(OperationContext.NoTimeout));
+                await Record.ExceptionAsync(() => _subject.GetChannelAsync(operationContext)) :
+                Record.Exception(() => _subject.GetChannel(operationContext));
 
             exception.Should().NotBeNull();
             server.OutstandingOperationsCount.Should().Be(0);
@@ -227,11 +230,12 @@ namespace MongoDB.Driver.Core.Servers
             IClusterableServer server = SetupServer(false, false);
 
             var channels = new List<IChannelHandle>();
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             for (int i = 0; i < operationsCount; i++)
             {
                 var connection = async ?
-                    await server.GetChannelAsync(OperationContext.NoTimeout) :
-                    server.GetChannel(OperationContext.NoTimeout);
+                    await server.GetChannelAsync(operationContext) :
+                    server.GetChannel(operationContext);
                 channels.Add(connection);
             }
 
@@ -249,9 +253,10 @@ namespace MongoDB.Driver.Core.Servers
         public async Task GetChannel_should_throw_when_not_initialized(
             [Values(false, true)] bool async)
         {
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => _subject.GetChannelAsync(OperationContext.NoTimeout)) :
-                Record.Exception(() => _subject.GetChannel(OperationContext.NoTimeout));
+                await Record.ExceptionAsync(() => _subject.GetChannelAsync(operationContext)) :
+                Record.Exception(() => _subject.GetChannel(operationContext));
 
             exception.Should().BeOfType<InvalidOperationException>();
         }
@@ -262,9 +267,10 @@ namespace MongoDB.Driver.Core.Servers
         {
             _subject.Dispose();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => _subject.GetChannelAsync(OperationContext.NoTimeout)) :
-                Record.Exception(() => _subject.GetChannel(OperationContext.NoTimeout));
+                await Record.ExceptionAsync(() => _subject.GetChannelAsync(operationContext)) :
+                Record.Exception(() => _subject.GetChannel(operationContext));
 
             exception.Should().BeOfType<ObjectDisposedException>();
         }
@@ -301,9 +307,10 @@ namespace MongoDB.Driver.Core.Servers
             var subject = new LoadBalancedServer(_clusterId, _clusterClock, _settings, _endPoint, mockConnectionPoolFactory.Object, _serverApi, _eventLogger);
             subject.Initialize();
 
+            using var operationContext = new OperationContext(NoCoreSession.NewHandle());
             var exception = async ?
-                await Record.ExceptionAsync(() => subject.GetChannelAsync(OperationContext.NoTimeout)) :
-                Record.Exception(() => subject.GetChannel(OperationContext.NoTimeout));
+                await Record.ExceptionAsync(() => subject.GetChannelAsync(operationContext)) :
+                Record.Exception(() => subject.GetChannel(operationContext));
 
             exception.Should().Be(openConnectionException);
             subject.Description.Type.Should().Be(ServerType.LoadBalanced);
@@ -349,7 +356,6 @@ namespace MongoDB.Driver.Core.Servers
             setReadyHasBeenCalled.Should().BeTrue();
         }
 
-        // private methods
         private Server SetupServer(bool exceptionOnConnectionOpen, bool exceptionOnConnectionAcquire)
         {
             var connectionId = new ConnectionId(new ServerId(_clusterId, _endPoint));

@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,6 +13,8 @@
  * limitations under the License.
  */
 
+#nullable disable
+
 using System;
 
 namespace MongoDB.Driver.Encryption
@@ -25,7 +26,7 @@ namespace MongoDB.Driver.Encryption
     {
         internal static AutoEncryptionProviderRegistry CreateDefaultInstance() => new AutoEncryptionProviderRegistry();
 
-        private Func<IMongoClient, AutoEncryptionOptions, IAutoEncryptionLibMongoCryptController>  _autoCryptClientControllerFactory;
+        private Func<IMongoClient, AutoEncryptionOptions, IAutoEncryptionLibMongoCryptController> _autoCryptClientControllerFactory;
 
         public void Register(Func<IMongoClient, AutoEncryptionOptions, IAutoEncryptionLibMongoCryptController> factory)
         {

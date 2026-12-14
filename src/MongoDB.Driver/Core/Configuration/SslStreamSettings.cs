@@ -1,18 +1,19 @@
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 #nullable disable
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
 
 using System.Collections.Generic;
 using System.Linq;
@@ -28,17 +29,15 @@ namespace MongoDB.Driver.Core.Configuration
     /// </summary>
     public class SslStreamSettings
     {
-        // fields
         private readonly bool _checkCertificateRevocation;
         private readonly IEnumerable<X509Certificate> _clientCertificates;
         private readonly LocalCertificateSelectionCallback _clientCertificateSelectionCallback;
         private readonly SslProtocols _enabledSslProtocols;
         private readonly RemoteCertificateValidationCallback _serverCertificateValidationCallback;
 
-        // SslProtocols.Tls13 is not available until netcoreapp3.1 (but not part of netstandard2.1) and net5.0
+        // SslProtocols.Tls13 is not defined on net472, so the (framework-stable) numeric value is used instead.
         internal const SslProtocols SslProtocolsTls13 = (SslProtocols)12288;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="SslStreamSettings"/> class.
         /// </summary>
@@ -61,7 +60,6 @@ namespace MongoDB.Driver.Core.Configuration
             _serverCertificateValidationCallback = serverCertificateValidationCallback.WithDefault(null);
         }
 
-        // properties
         /// <summary>
         /// Gets a value indicating whether to check for certificate revocation.
         /// </summary>
@@ -117,7 +115,6 @@ namespace MongoDB.Driver.Core.Configuration
             get { return _serverCertificateValidationCallback; }
         }
 
-        // methods
         /// <summary>
         /// Returns a new SsslStreamSettings instance with some settings changed.
         /// </summary>

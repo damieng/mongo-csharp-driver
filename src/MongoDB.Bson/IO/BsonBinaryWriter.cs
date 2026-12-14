@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -24,7 +24,6 @@ namespace MongoDB.Bson.IO
     /// </summary>
     public class BsonBinaryWriter : BsonWriter
     {
-        // private fields
 #pragma warning disable CA2213 // Disposable never disposed
         private readonly Stream _baseStream;
 #pragma warning restore CA2213 // Disposable never disposed
@@ -32,7 +31,6 @@ namespace MongoDB.Bson.IO
         private BsonBinaryWriterContext _context;
         private readonly Stack<BsonBinaryWriterContext> _contextStack = new(4);
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the BsonBinaryWriter class.
         /// </summary>
@@ -66,7 +64,6 @@ namespace MongoDB.Bson.IO
             State = BsonWriterState.Initial;
         }
 
-        // public properties
         /// <summary>
         /// Gets the base stream.
         /// </summary>
@@ -103,7 +100,6 @@ namespace MongoDB.Bson.IO
             get { return (BsonBinaryWriterSettings)base.Settings; }
         }
 
-        // public methods
         /// <summary>
         /// Closes the writer. Also closes the base stream.
         /// </summary>
@@ -490,10 +486,11 @@ namespace MongoDB.Bson.IO
             {
                 ThrowInvalidState("WriteRawBsonArray", BsonWriterState.Value);
             }
+            var length = RawBsonSliceHelper.GetValidatedLength(slice, nameof(slice));
 
             _bsonStream.WriteBsonType(BsonType.Array);
             WriteNameHelper();
-            _bsonStream.WriteSlice(slice); // assumes slice is a valid raw BSON array
+            _bsonStream.WriteSlice(slice, 0, length);
 
             State = GetNextState();
         }
@@ -509,13 +506,14 @@ namespace MongoDB.Bson.IO
             {
                 ThrowInvalidState("WriteRawBsonDocument", BsonWriterState.Initial, BsonWriterState.Value, BsonWriterState.ScopeDocument, BsonWriterState.Done);
             }
+            var length = RawBsonSliceHelper.GetValidatedLength(slice, nameof(slice));
 
             if (State == BsonWriterState.Value)
             {
                 _bsonStream.WriteBsonType(BsonType.Document);
                 WriteNameHelper();
             }
-            _bsonStream.WriteSlice(slice); // assumes byteBuffer is a valid raw BSON document
+            _bsonStream.WriteSlice(slice, 0, length);
 
             if (_context.ContextType == ContextType.TopLevel)
             {
@@ -671,7 +669,6 @@ namespace MongoDB.Bson.IO
             State = GetNextState();
         }
 
-        // protected methods
         /// <summary>
         /// Disposes of any resources used by the writer.
         /// </summary>
@@ -689,7 +686,6 @@ namespace MongoDB.Bson.IO
             base.Dispose(disposing);
         }
 
-        // private methods
         private void BackpatchSize()
         {
             var size = _bsonStream.Position - _context.StartPosition;

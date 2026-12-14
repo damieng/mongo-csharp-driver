@@ -1,25 +1,28 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
-using MongoDB.Driver.Core.Compression;
+using MongoDB.Bson.Serialization;
+using MongoDB.Driver.Compression;
+using MongoDB.Driver.Configuration;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Connections;
 using MongoDB.Driver.Core.Misc;
@@ -38,7 +41,6 @@ namespace MongoDB.Driver
         /// </summary>
         public static readonly IExtensionManager Extensions = new ExtensionManager();
 
-        // private fields
         private bool _allowInsecureTls;
         private string _applicationName;
         private AutoEncryptionOptions _autoEncryptionOptions;
@@ -69,12 +71,14 @@ namespace MongoDB.Driver
         private bool _retryReads;
         private bool _retryWrites;
         private ConnectionStringScheme _scheme;
+        private IBsonSerializationDomain _serializationDomain;
         private ServerApi _serverApi;
         private List<MongoServerAddress> _servers;
         private ServerMonitoringMode _serverMonitoringMode;
         private TimeSpan _serverSelectionTimeout;
         private TimeSpan _socketTimeout;
         private Socks5ProxySettings _socks5ProxySettings;
+        private string _srvAllowedHostsSuffix;
         private int _srvMaxHosts;
         private string _srvServiceName;
         private SslSettings _sslSettings;
@@ -82,7 +86,6 @@ namespace MongoDB.Driver
         private TracingOptions _tracingOptions;
         private ExpressionTranslationOptions _translationOptions;
         private bool _useTls;
-        private int _waitQueueSize;
         private TimeSpan _waitQueueTimeout;
         private WriteConcern _writeConcern;
         private UTF8Encoding _writeEncoding;
@@ -92,7 +95,6 @@ namespace MongoDB.Driver
         private int _frozenHashCode;
         private string _frozenStringRepresentation;
 
-        // constructors
         /// <summary>
         /// Creates a new instance of MongoClientSettings. Usually you would use a connection string instead.
         /// </summary>
@@ -125,6 +127,7 @@ namespace MongoDB.Driver
             _retryReads = true;
             _retryWrites = true;
             _scheme = ConnectionStringScheme.MongoDB;
+            _serializationDomain = BsonSerializer.DefaultSerializationDomain;
             _serverApi = null;
             _servers = new List<MongoServerAddress> { new MongoServerAddress("localhost") };
             _serverMonitoringMode = ServerMonitoringMode.Auto;
@@ -134,18 +137,14 @@ namespace MongoDB.Driver
             _srvMaxHosts = 0;
             _srvServiceName = MongoInternalDefaults.MongoClientSettings.SrvServiceName;
             _sslSettings = null;
-            _timeout = System.Threading.Timeout.InfiniteTimeSpan;
+            _timeout = null;
             _translationOptions = null;
             _useTls = false;
-#pragma warning disable 618
-            _waitQueueSize = MongoDefaults.ComputedWaitQueueSize;
-#pragma warning restore 618
             _waitQueueTimeout = MongoDefaults.WaitQueueTimeout;
             _writeConcern = WriteConcern.Acknowledged;
             _writeEncoding = null;
         }
 
-        // internal properties
         internal IClusterSource ClusterSource
         {
             get => _clusterSource;
@@ -156,7 +155,6 @@ namespace MongoDB.Driver
             }
         }
 
-        // public properties
         /// <summary>
         /// Gets or sets whether to relax TLS constraints as much as possible.
         /// Setting this variable to true will also set SslSettings.CheckCertificateRevocation to false.
@@ -535,6 +533,18 @@ namespace MongoDB.Driver
             }
         }
 
+        internal IBsonSerializationDomain SerializationDomain
+        {
+            get => _serializationDomain ?? BsonSerializer.DefaultSerializationDomain;
+            set
+            {
+                if (_isFrozen) { throw new InvalidOperationException("MongoClientSettings is frozen."); }
+                _serializationDomain = value ?? throw new ArgumentNullException(nameof(value));
+            }
+        }
+
+        IBsonSerializationDomain IInheritableMongoClientSettings.SerializationDomain => SerializationDomain;
+
         /// <summary>
         /// Gets or sets the name of the replica set.
         /// </summary>
@@ -688,6 +698,30 @@ namespace MongoDB.Driver
         }
 
         /// <summary>
+        /// Gets or sets the hostname suffix that hosts returned by an SRV lookup are validated
+        /// against. When set, it replaces the domain name that would otherwise be inferred from
+        /// the SRV hostname.
+        /// <para>
+        /// WARNING: Modifying the default SRV domain name validation can create vulnerabilities.
+        /// Prefer the narrowest suffix that covers the deployment: the broader it is, the more
+        /// hosts a forged SRV response could direct the driver to.
+        /// </para>
+        /// </summary>
+        public string SrvAllowedHostsSuffix
+        {
+            get { return _srvAllowedHostsSuffix; }
+            set
+            {
+                if (_isFrozen) { throw new InvalidOperationException("MongoClientSettings is frozen."); }
+                if (value != null && !ConnectionString.TryNormalizeSrvAllowedHostsSuffix(value, out _, out var errorMessage))
+                {
+                    throw new ArgumentException(errorMessage, nameof(SrvAllowedHostsSuffix));
+                }
+                _srvAllowedHostsSuffix = value;
+            }
+        }
+
+        /// <summary>
         /// Limits the number of SRV records used to populate the seedlist
         /// during initial discovery, as well as the number of additional hosts
         /// that may be added during SRV polling.
@@ -759,20 +793,6 @@ namespace MongoDB.Driver
         }
 
         /// <summary>
-        /// Gets or sets a value indicating whether to use SSL.
-        /// </summary>
-        [Obsolete("Use UseTls instead.")]
-        public bool UseSsl
-        {
-            get { return _useTls; }
-            set
-            {
-                if (_isFrozen) { throw new InvalidOperationException("MongoClientSettings is frozen."); }
-                _useTls = value;
-            }
-        }
-
-        /// <summary>
         /// Gets or sets a value indicating whether to use TLS.
         /// </summary>
         public bool UseTls
@@ -782,35 +802,6 @@ namespace MongoDB.Driver
             {
                 if (_isFrozen) { throw new InvalidOperationException("MongoClientSettings is frozen."); }
                 _useTls = value;
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets a value indicating whether to verify an SSL certificate.
-        /// </summary>
-        [Obsolete("Use AllowInsecureTls instead.")]
-        public bool VerifySslCertificate
-        {
-            get { return !_allowInsecureTls; }
-            set
-            {
-                if (_isFrozen) { throw new InvalidOperationException("MongoClientSettings is frozen."); }
-                // use property instead of private field because setter has additional side effects
-                AllowInsecureTls = !value;
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the wait queue size.
-        /// </summary>
-        [Obsolete("This property will be removed in a later release.")]
-        public int WaitQueueSize
-        {
-            get { return _waitQueueSize; }
-            set
-            {
-                if (_isFrozen) { throw new InvalidOperationException("MongoClientSettings is frozen."); }
-                _waitQueueSize = value;
             }
         }
 
@@ -857,7 +848,6 @@ namespace MongoDB.Driver
             }
         }
 
-        // public operators
         /// <summary>
         /// Determines whether two <see cref="MongoClientSettings"/> instances are equal.
         /// </summary>
@@ -884,7 +874,6 @@ namespace MongoDB.Driver
             return !(lhs == rhs);
         }
 
-        // public static methods
         /// <summary>
         /// Gets a MongoClientSettings object intialized with values from a connection string.
         /// </summary>
@@ -921,7 +910,12 @@ namespace MongoDB.Driver
                 {
                     if (property.Key.Equals("CANONICALIZE_HOST_NAME", StringComparison.OrdinalIgnoreCase))
                     {
-                        credential = credential.WithMechanismProperty(property.Key, bool.Parse(property.Value));
+                        // bool.Parse would put the value into its exception message
+                        if (!bool.TryParse(property.Value, out var canonicalizeHostName))
+                        {
+                            throw new MongoConfigurationException($"{property.Key} has an invalid value.");
+                        }
+                        credential = credential.WithMechanismProperty(property.Key, canonicalizeHostName);
                     }
                     else
                     {
@@ -959,6 +953,7 @@ namespace MongoDB.Driver
             {
                 clientSettings.Socks5ProxySettings = Socks5ProxySettings.Create(url.ProxyHost, url.ProxyPort, url.ProxyUsername, url.ProxyPassword);
             }
+            clientSettings.SrvAllowedHostsSuffix = url.SrvAllowedHostsSuffix;
             clientSettings.SrvMaxHosts = url.SrvMaxHosts.GetValueOrDefault(0);
             clientSettings.SrvServiceName = url.SrvServiceName;
             clientSettings.SslSettings = null;
@@ -968,16 +963,12 @@ namespace MongoDB.Driver
             }
             clientSettings.Timeout = url.Timeout;
             clientSettings.UseTls = url.UseTls;
-#pragma warning disable 618
-            clientSettings.WaitQueueSize = url.ComputedWaitQueueSize;
-#pragma warning restore 618
             clientSettings.WaitQueueTimeout = url.WaitQueueTimeout;
             clientSettings.WriteConcern = url.GetWriteConcern(true); // WriteConcern is enabled by default for MongoClient
             clientSettings.WriteEncoding = null; // WriteEncoding must be provided in code
             return clientSettings;
         }
 
-        // public methods
         /// <summary>
         /// Creates a clone of the settings.
         /// </summary>
@@ -1016,19 +1007,20 @@ namespace MongoDB.Driver
             clone._retryReads = _retryReads;
             clone._retryWrites = _retryWrites;
             clone._scheme = _scheme;
+            clone._serializationDomain = _serializationDomain;
             clone._serverApi = _serverApi;
             clone._servers = new List<MongoServerAddress>(_servers);
             clone._serverMonitoringMode = _serverMonitoringMode;
             clone._serverSelectionTimeout = _serverSelectionTimeout;
             clone._socketTimeout = _socketTimeout;
             clone._socks5ProxySettings = _socks5ProxySettings;
+            clone._srvAllowedHostsSuffix = _srvAllowedHostsSuffix;
             clone._srvMaxHosts = _srvMaxHosts;
             clone._srvServiceName = _srvServiceName;
             clone._sslSettings = (_sslSettings == null) ? null : _sslSettings.Clone();
             clone._timeout = _timeout;
             clone._translationOptions = _translationOptions;
             clone._useTls = _useTls;
-            clone._waitQueueSize = _waitQueueSize;
             clone._waitQueueTimeout = _waitQueueTimeout;
             clone._writeConcern = _writeConcern;
             clone._writeEncoding = _writeEncoding;
@@ -1090,19 +1082,20 @@ namespace MongoDB.Driver
                 _retryReads == rhs._retryReads &&
                 _retryWrites == rhs._retryWrites &&
                 _scheme == rhs._scheme &&
+                object.ReferenceEquals(_serializationDomain, rhs._serializationDomain) &&
                 _serverApi == rhs._serverApi &&
                 _servers.SequenceEqual(rhs._servers) &&
                 _serverMonitoringMode == rhs._serverMonitoringMode &&
                 _serverSelectionTimeout == rhs._serverSelectionTimeout &&
                 _socketTimeout == rhs._socketTimeout &&
                 object.Equals(_socks5ProxySettings, rhs._socks5ProxySettings) &&
+                _srvAllowedHostsSuffix == rhs._srvAllowedHostsSuffix &&
                 _srvMaxHosts == rhs._srvMaxHosts &&
                 _srvServiceName == rhs._srvServiceName &&
                 _sslSettings == rhs._sslSettings &&
                 _timeout == rhs._timeout &&
                 object.Equals(_translationOptions, rhs._translationOptions) &&
                 _useTls == rhs._useTls &&
-                _waitQueueSize == rhs._waitQueueSize &&
                 _waitQueueTimeout == rhs._waitQueueTimeout &&
                 object.Equals(_writeConcern, rhs._writeConcern) &&
                 object.Equals(_writeEncoding, rhs._writeEncoding);
@@ -1181,19 +1174,20 @@ namespace MongoDB.Driver
                 .Hash(_retryReads)
                 .Hash(_retryWrites)
                 .Hash(_scheme)
+                .Hash(_serializationDomain)
                 .Hash(_serverApi)
                 .HashElements(_servers)
                 .Hash(_serverMonitoringMode)
                 .Hash(_serverSelectionTimeout)
                 .Hash(_socketTimeout)
                 .Hash(_socks5ProxySettings)
+                .Hash(_srvAllowedHostsSuffix)
                 .Hash(_srvMaxHosts)
                 .Hash(_srvServiceName)
                 .Hash(_sslSettings)
                 .Hash(_timeout)
                 .Hash(_translationOptions)
                 .Hash(_useTls)
-                .Hash(_waitQueueSize)
                 .Hash(_waitQueueTimeout)
                 .Hash(_writeConcern)
                 .Hash(_writeEncoding)
@@ -1271,13 +1265,14 @@ namespace MongoDB.Driver
             sb.AppendFormat("serverMonitoringMode={0};", _serverMonitoringMode);
             sb.AppendFormat("ServerSelectionTimeout={0};", _serverSelectionTimeout);
             sb.AppendFormat("SocketTimeout={0};", _socketTimeout);
+            sb.AppendFormat("SrvAllowedHostsSuffix={0};", _srvAllowedHostsSuffix);
             sb.AppendFormat("SrvMaxHosts={0};", _srvMaxHosts);
             sb.AppendFormat("SrvServiceName={0};", _srvServiceName);
             if (_sslSettings != null)
             {
                 sb.AppendFormat("SslSettings={0};", _sslSettings);
             }
-            if(_timeout != null)
+            if (_timeout != null)
             {
                 sb.AppendFormat("Timeout={0};", _timeout);
             }
@@ -1287,8 +1282,7 @@ namespace MongoDB.Driver
             {
                 sb.AppendFormat("TranslationOptions={0};", _translationOptions);
             }
-            sb.AppendFormat("WaitQueueSize={0};", _waitQueueSize);
-            sb.AppendFormat("WaitQueueTimeout={0}", _waitQueueTimeout);
+            sb.AppendFormat("WaitQueueTimeout={0};", _waitQueueTimeout);
             sb.AppendFormat("WriteConcern={0};", _writeConcern);
             if (_writeEncoding != null)
             {
@@ -1297,7 +1291,6 @@ namespace MongoDB.Driver
             return sb.ToString();
         }
 
-        // internal methods
         internal ClusterKey ToClusterKey()
         {
             return new ClusterKey(
@@ -1331,16 +1324,15 @@ namespace MongoDB.Driver
                 _serverSelectionTimeout,
                 _socketTimeout,
                 _socks5ProxySettings,
+                _srvAllowedHostsSuffix,
                 _srvMaxHosts,
                 _srvServiceName,
                 _sslSettings,
                 _tracingOptions,
                 _useTls,
-                _waitQueueSize,
                 _waitQueueTimeout);
         }
 
-        // private methods
         private void ThrowIfFrozen()
         {
             if (_isFrozen)
@@ -1384,6 +1376,11 @@ namespace MongoDB.Driver
             if (_srvServiceName != MongoInternalDefaults.MongoClientSettings.SrvServiceName && _scheme != ConnectionStringScheme.MongoDBPlusSrv)
             {
                 throw new InvalidOperationException("Specifying srvServiceName is only allowed with the mongodb+srv scheme.");
+            }
+
+            if (_srvAllowedHostsSuffix != null && _scheme != ConnectionStringScheme.MongoDBPlusSrv)
+            {
+                throw new InvalidOperationException("Specifying srvAllowedHostsSuffix is only allowed with the mongodb+srv scheme.");
             }
 
             if (_loadBalanced)

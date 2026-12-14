@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -30,13 +31,11 @@ namespace MongoDB.Driver.Core.Servers
 {
     internal sealed class ServerChannel : IChannelHandle
     {
-        // fields
         private readonly IConnectionHandle _connection;
         private readonly IServer _server;
         private readonly InterlockedInt32 _state;
         private readonly bool _decrementOperationsCount;
 
-        // constructors
         public ServerChannel(IServer server, IConnectionHandle connection, bool decrementOperationsCount = true)
         {
             _server = server;
@@ -45,15 +44,12 @@ namespace MongoDB.Driver.Core.Servers
             _decrementOperationsCount = decrementOperationsCount;
         }
 
-        // properties
         public IConnectionHandle Connection => _connection;
 
         public ConnectionDescription ConnectionDescription => _connection.Description;
 
-        // methods
         public TResult Command<TResult>(
             OperationContext operationContext,
-            ICoreSession session,
             ReadPreference readPreference,
             DatabaseNamespace databaseNamespace,
             BsonDocument command,
@@ -69,8 +65,14 @@ namespace MongoDB.Driver.Core.Servers
                 roundTripTime = selectedServer.DescriptionWhenSelected.AverageRoundTripTime;
             }
 
+            if (_server.ClusterClock == null)
+            {
+                throw new InvalidOperationException("ClusterClock should be not-null.");
+            }
+
             var protocol = new CommandWireProtocol<TResult>(
-                CreateClusterClockAdvancingCoreSession(session),
+                operationContext.Session,
+                _server.ClusterClock,
                 readPreference,
                 databaseNamespace,
                 command,
@@ -82,12 +84,11 @@ namespace MongoDB.Driver.Core.Servers
                 _server.ServerApi,
                 roundTripTime);
 
-            return ExecuteProtocol(operationContext, protocol, session);
+            return ExecuteProtocol(operationContext, protocol, operationContext.Session);
         }
 
         public Task<TResult> CommandAsync<TResult>(
             OperationContext operationContext,
-            ICoreSession session,
             ReadPreference readPreference,
             DatabaseNamespace databaseNamespace,
             BsonDocument command,
@@ -103,8 +104,14 @@ namespace MongoDB.Driver.Core.Servers
                 roundTripTime = selectedServer.DescriptionWhenSelected.AverageRoundTripTime;
             }
 
+            if (_server.ClusterClock == null)
+            {
+                throw new InvalidOperationException("ClusterClock should be not-null.");
+            }
+
             var protocol = new CommandWireProtocol<TResult>(
-                CreateClusterClockAdvancingCoreSession(session),
+                operationContext.Session,
+                _server.ClusterClock,
                 readPreference,
                 databaseNamespace,
                 command,
@@ -116,7 +123,7 @@ namespace MongoDB.Driver.Core.Servers
                 _server.ServerApi,
                 roundTripTime);
 
-            return ExecuteProtocolAsync(operationContext, protocol, session);
+            return ExecuteProtocolAsync(operationContext, protocol, operationContext.Session);
         }
 
         public void Dispose()
@@ -130,11 +137,6 @@ namespace MongoDB.Driver.Core.Servers
 
                 _connection.Dispose();
             }
-        }
-
-        private ICoreSession CreateClusterClockAdvancingCoreSession(ICoreSession session)
-        {
-            return new ClusterClockAdvancingCoreSession(session, _server.ClusterClock);
         }
 
         private TResult ExecuteProtocol<TResult>(OperationContext operationContext, IWireProtocol<TResult> protocol, ICoreSession session)
@@ -188,7 +190,6 @@ namespace MongoDB.Driver.Core.Servers
             }
         }
 
-        // nested types
         private static class ChannelState
         {
             public const int Initial = 0;

@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using MongoDB.Bson.IO;
@@ -26,25 +26,23 @@ namespace MongoDB.Bson
     public class BsonDouble : BsonValue, IComparable<BsonDouble>, IEquatable<BsonDouble>
     {
         #region static
-        const int __minPrecreatedValue = -100;
-        const int __maxPrecreatedValue = 100;
-        private static readonly BsonDouble[] __precreatedInstances = new BsonDouble[__maxPrecreatedValue - __minPrecreatedValue + 1];
+        private const int MinPrecreatedValue = -100;
+        private const int MaxPrecreatedValue = 100;
+        private static readonly BsonDouble[] __precreatedInstances = new BsonDouble[MaxPrecreatedValue - MinPrecreatedValue + 1];
 
         static BsonDouble()
         {
-            for (var i = __minPrecreatedValue; i <= __maxPrecreatedValue; i++)
+            for (var i = MinPrecreatedValue; i <= MaxPrecreatedValue; i++)
             {
                 var precreatedInstance = new BsonDouble(i);
-                var index = i - __minPrecreatedValue;
+                var index = i - MinPrecreatedValue;
                 __precreatedInstances[index] = precreatedInstance;
             }
         }
         #endregion
 
-        // private fields
         private readonly double _value;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the BsonDouble class.
         /// </summary>
@@ -54,7 +52,6 @@ namespace MongoDB.Bson
             _value = value;
         }
 
-        // public properties
         /// <inheritdoc />
         public override BsonType BsonType
         {
@@ -69,7 +66,6 @@ namespace MongoDB.Bson
             get { return _value; }
         }
 
-        // public operators
         /// <summary>
         /// Converts a double to a BsonDouble.
         /// </summary>
@@ -78,9 +74,9 @@ namespace MongoDB.Bson
         public static implicit operator BsonDouble(double value)
         {
             var intValue = (int)value;
-            if (intValue == value && intValue >= __minPrecreatedValue && intValue <= __maxPrecreatedValue)
+            if (intValue == value && intValue >= MinPrecreatedValue && intValue <= MaxPrecreatedValue)
             {
-                var index = intValue - __minPrecreatedValue;
+                var index = intValue - MinPrecreatedValue;
                 return __precreatedInstances[index];
             }
             return new BsonDouble(value);
@@ -109,13 +105,12 @@ namespace MongoDB.Bson
             return lhs.OperatorEqualsImplementation(rhs);
         }
 
-        // public static methods
         /// <summary>
         /// Creates a new instance of the BsonDouble class.
         /// </summary>
         /// <param name="value">An object to be mapped to a BsonDouble.</param>
         /// <returns>A BsonDouble.</returns>
-        public new static BsonDouble Create(object value)
+        public static new BsonDouble Create(object value)
         {
             if (value == null)
             {
@@ -125,7 +120,6 @@ namespace MongoDB.Bson
             return (BsonDouble)BsonTypeMapper.MapToBsonValue(value, BsonType.Double);
         }
 
-        // public methods
         /// <summary>
         /// Compares this BsonDouble to another BsonDouble.
         /// </summary>
@@ -238,7 +232,6 @@ namespace MongoDB.Bson
             return JsonConvert.ToString(_value);
         }
 
-        // protected methods
         /// <inheritdoc/>
         protected override TypeCode IConvertibleGetTypeCodeImplementation()
         {
@@ -358,7 +351,7 @@ namespace MongoDB.Bson
                 return _value == (double)rhsDecimal128.Value; // use == instead of Equals so NaN is handled correctly
             }
 
-            return this.Equals(rhs);
+            return Equals(rhs);
         }
     }
 }

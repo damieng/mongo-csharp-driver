@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection;
 
@@ -77,7 +78,6 @@ internal static class EnumerableOrQueryableMethod
     private static readonly IReadOnlyMethodInfoSet __whereWithPredicateTakingIndex;
     private static readonly IReadOnlyMethodInfoSet __zip;
 
-    // sets of methods
     private static readonly IReadOnlyMethodInfoSet __aggregateOverloads;
     private static readonly IReadOnlyMethodInfoSet __aggregateWithSeedOverloads;
     private static readonly IReadOnlyMethodInfoSet __appendOrPrepend;
@@ -910,7 +910,6 @@ internal static class EnumerableOrQueryableMethod
         ]);
     }
 
-    // methods
     public static IReadOnlyMethodInfoSet AggregateWithFunc => __aggregateWithFunc;
     public static IReadOnlyMethodInfoSet AggregateWithSeedAndFunc => __aggregateWithSeedAndFunc;
     public static IReadOnlyMethodInfoSet AggregateWithSeedFuncAndResultSelector => __aggregateWithSeedFuncAndResultSelector;
@@ -964,7 +963,6 @@ internal static class EnumerableOrQueryableMethod
     public static IReadOnlyMethodInfoSet WhereWithPredicateTakingIndex => __whereWithPredicateTakingIndex;
     public static IReadOnlyMethodInfoSet Zip => __zip;
 
-    // sets of methods
     public static IReadOnlyMethodInfoSet AggregateOverloads => __aggregateOverloads;
     public static IReadOnlyMethodInfoSet AggregateWithSeedOverloads => __aggregateWithSeedOverloads;
     public static IReadOnlyMethodInfoSet AppendOrPrepend => __appendOrPrepend;

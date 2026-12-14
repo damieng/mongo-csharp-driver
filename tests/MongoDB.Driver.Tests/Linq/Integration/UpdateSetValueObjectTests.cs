@@ -1,4 +1,4 @@
-﻿/* Copyright 2010-present MongoDB Inc.
+/* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -136,7 +136,7 @@ namespace MongoDB.Driver.Tests.Linq.Integration
             var pipelineError = new EmptyPipelineDefinition<MyDocument>()
                 .Set(x => new MyDocument()
                 {
-                    A = new [] { 2, x.A[0] }
+                    A = new[] { 2, x.A[0] }
                 });
             var updateError = Builders<MyDocument>.Update.Pipeline(pipelineError);
 
@@ -190,7 +190,7 @@ namespace MongoDB.Driver.Tests.Linq.Integration
             public int Y { get; }
         }
 
-        class XSerializer : SerializerBase<X>, IBsonDocumentSerializer
+        private class XSerializer : SerializerBase<X>, IBsonDocumentSerializer
         {
             public override X Deserialize(BsonDeserializationContext context, BsonDeserializationArgs args)
             {

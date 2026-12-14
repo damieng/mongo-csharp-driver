@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,25 +13,24 @@
  * limitations under the License.
  */
 
+#nullable disable
+
 using System.Collections.Generic;
 using System.Reflection;
 
-#if NET6_0_OR_GREATER || NETSTANDARD2_1_OR_GREATER
+#if NET6_0_OR_GREATER
 
 namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection
 {
     internal static class KeyValuePairMethod
     {
-        // private static fields
         private static readonly MethodInfo __create;
 
-        // static constructor
         static KeyValuePairMethod()
         {
             __create = ReflectionInfo.Method((object key, object value) => KeyValuePair.Create(key, value));
         }
 
-        // public properties
         public static MethodInfo Create => __create;
     }
 }

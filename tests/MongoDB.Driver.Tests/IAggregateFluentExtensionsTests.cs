@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -33,7 +33,6 @@ namespace MongoDB.Driver.Tests
 {
     public class IAggregateFluentExtensionsTests : Linq3IntegrationTest
     {
-        // public methods
         [Fact]
         public void ChangeStreamSplitLargeEvent_should_generate_the_correct_stage()
         {
@@ -46,7 +45,6 @@ namespace MongoDB.Driver.Tests
             AssertLast(subject, expectedStage);
         }
 
-#if WINDOWS
         [Theory]
         [ParameterAttributeData]
         public void First_should_add_limit_and_call_ToCursor(
@@ -73,7 +71,6 @@ namespace MongoDB.Driver.Tests
                 mockCursor.Setup(c => c.MoveNextAsync(cancellationToken)).Returns(Task.FromResult(true));
 
                 result = mockSubject1.Object.FirstAsync(cancellationToken).GetAwaiter().GetResult();
-
             }
             else
             {
@@ -85,7 +82,6 @@ namespace MongoDB.Driver.Tests
 
             result.FirstName.Should().Be("John");
         }
-#endif
 
         [Theory]
         [ParameterAttributeData]
@@ -107,7 +103,6 @@ namespace MongoDB.Driver.Tests
             action.ShouldThrow<ArgumentNullException>().And.ParamName.Should().Be("aggregate");
         }
 
-#if WINDOWS
         [Theory]
         [ParameterAttributeData]
         public void FirstOrDefault_should_add_limit_and_call_ToCursor(
@@ -134,7 +129,6 @@ namespace MongoDB.Driver.Tests
                 mockCursor.Setup(c => c.MoveNextAsync(cancellationToken)).Returns(Task.FromResult(true));
 
                 result = mockSubject1.Object.FirstOrDefaultAsync(cancellationToken).GetAwaiter().GetResult();
-
             }
             else
             {
@@ -146,7 +140,6 @@ namespace MongoDB.Driver.Tests
 
             result.FirstName.Should().Be("John");
         }
-#endif
 
         [Theory]
         [ParameterAttributeData]
@@ -329,7 +322,6 @@ namespace MongoDB.Driver.Tests
             AssertLast(subject, expectedStage);
         }
 
-#if WINDOWS
         [Theory]
         [ParameterAttributeData]
         public void Single_should_add_limit_and_call_ToCursor(
@@ -355,7 +347,6 @@ namespace MongoDB.Driver.Tests
                 mockCursor.Setup(c => c.MoveNextAsync(cancellationToken)).Returns(Task.FromResult(true));
 
                 result = mockSubject1.Object.SingleAsync(cancellationToken).GetAwaiter().GetResult();
-
             }
             else
             {
@@ -367,7 +358,6 @@ namespace MongoDB.Driver.Tests
 
             result.FirstName.Should().Be("John");
         }
-#endif
 
         [Theory]
         [ParameterAttributeData]
@@ -389,7 +379,6 @@ namespace MongoDB.Driver.Tests
             action.ShouldThrow<ArgumentNullException>().And.ParamName.Should().Be("aggregate");
         }
 
-#if WINDOWS
         [Theory]
         [ParameterAttributeData]
         public void SingleOrDefault_should_add_limit_and_call_ToCursor(
@@ -426,7 +415,6 @@ namespace MongoDB.Driver.Tests
 
             result.FirstName.Should().Be("John");
         }
-#endif
 
         [Theory]
         [ParameterAttributeData]
@@ -634,7 +622,6 @@ namespace MongoDB.Driver.Tests
             AssertLast(subject, expectedUnwind);
         }
 
-        // private methods
         private void AssertLast<TDocument>(IAggregateFluent<TDocument> fluent, BsonDocument expectedLast)
         {
             var pipeline = new PipelineStagePipelineDefinition<Person, TDocument>(fluent.Stages);
@@ -691,7 +678,6 @@ namespace MongoDB.Driver.Tests
                 });
         }
 
-        // nested types
         public class Person
         {
             public string FirstName;

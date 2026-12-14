@@ -1,4 +1,4 @@
-﻿/* Copyright 2010-present MongoDB Inc.
+/* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -162,6 +162,22 @@ namespace MongoDB.Bson.TestHelpers
             }
         }
 
+        public static object Invoke<T1, T2, T3, T4>(object obj, string name, T1 arg1, T2 arg2, T3 arg3, T4 arg4)
+        {
+            var parameterTypes = new[] { typeof(T1), typeof(T2), typeof(T3), typeof(T4) };
+            var methodInfo = obj.GetType().GetMethods(BindingFlags.NonPublic | BindingFlags.Instance)
+                .Where(m => m.Name == name && m.GetParameters().Select(p => p.ParameterType).SequenceEqual(parameterTypes))
+                .Single();
+            try
+            {
+                return methodInfo.Invoke(obj, new object[] { arg1, arg2, arg3, arg4 });
+            }
+            catch (TargetInvocationException exception)
+            {
+                throw exception.InnerException;
+            }
+        }
+
         public static object InvokeStatic(Type type, string name, BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static)
         {
             var methodInfo = type.GetMethods(flags)
@@ -253,7 +269,6 @@ namespace MongoDB.Bson.TestHelpers
             fieldInfo.SetValue(null, value);
         }
 
-        // private methods
         private static FieldInfo GetDeclaredOrInheritedField(Type type, string name, BindingFlags bindingFlags)
         {
             return
@@ -266,7 +281,7 @@ namespace MongoDB.Bson.TestHelpers
         {
             if (type == null)
             {
-               throw new InvalidFilterCriteriaException($"The method name {name} has not been found in {type.Name}.");
+                throw new InvalidFilterCriteriaException($"The method name {name} has not been found in {type.Name}.");
             }
 
             var methodInfo = GetMethods(type).SingleOrDefault();

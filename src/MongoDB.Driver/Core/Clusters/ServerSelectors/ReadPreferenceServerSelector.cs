@@ -1,18 +1,19 @@
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 #nullable disable
-/* Copyright 2013-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
 
 using System;
 using System.Collections.Generic;
@@ -29,11 +30,9 @@ namespace MongoDB.Driver.Core.Clusters.ServerSelectors
     public class ReadPreferenceServerSelector : IServerSelector
     {
         #region static
-        // static fields
         private static readonly ServerDescription[] __noServers = new ServerDescription[0];
         private static readonly ReadPreferenceServerSelector __primary = new ReadPreferenceServerSelector(ReadPreference.Primary);
 
-        // static properties
         /// <summary>
         /// Gets a ReadPreferenceServerSelector that selects the Primary.
         /// </summary>
@@ -46,11 +45,9 @@ namespace MongoDB.Driver.Core.Clusters.ServerSelectors
         }
         #endregion
 
-        // fields
         private readonly TimeSpan? _maxStaleness; // with InfiniteTimespan converted to null
         private readonly ReadPreference _readPreference;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ReadPreferenceServerSelector"/> class.
         /// </summary>
@@ -68,7 +65,6 @@ namespace MongoDB.Driver.Core.Clusters.ServerSelectors
             }
         }
 
-        // methods
         /// <inheritdoc/>
         public IEnumerable<ServerDescription> SelectServers(ClusterDescription cluster, IEnumerable<ServerDescription> servers)
         {

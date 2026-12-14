@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -24,7 +25,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
 {
     internal static class StringMethod
     {
-        // private static fields
         private static readonly MethodInfo __anyStringInWithEnumerable;
         private static readonly MethodInfo __anyStringInWithParams;
         private static readonly MethodInfo __anyStringNinWithEnumerable;
@@ -104,7 +104,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
         private static readonly MethodInfo __trimStart;
         private static readonly MethodInfo __trimWithChars;
 
-        // sets of methods
         private static readonly IReadOnlyMethodInfoSet __anyStringInOverloads;
         private static readonly IReadOnlyMethodInfoSet __anyStringNinOverloads;
         private static readonly IReadOnlyMethodInfoSet __compareOverloads;
@@ -135,17 +134,15 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
         private static readonly IReadOnlyMethodInfoSet __toUpperOverloads;
         private static readonly IReadOnlyMethodInfoSet __trimOverloads;
 
-        // sets of sets of methods
         private static readonly IReadOnlyMethodInfoSet __anyStringInOrNinOverloads;
         private static readonly IReadOnlyMethodInfoSet __endsWithOrStartsWithOverloads;
         private static readonly IReadOnlyMethodInfoSet __stringInOrNinOverloads;
         private static readonly IReadOnlyMethodInfoSet __toLowerOrToUpperOverloads;
 
-        // static constructor
         static StringMethod()
         {
             // initialize methods before sets of methods
-#if NETSTANDARD2_1_OR_GREATER || NET6_0_OR_GREATER
+#if NET6_0_OR_GREATER
             __containsWithChar = ReflectionInfo.Method((string s, char value) => s.Contains(value));
             __containsWithCharAndComparisonType = ReflectionInfo.Method((string s, char value, StringComparison comparisonType) => s.Contains(value, comparisonType));
             __containsWithStringAndComparisonType = ReflectionInfo.Method((string s, string value, StringComparison comparisonType) => s.Contains(value, comparisonType));
@@ -199,7 +196,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
             __isNullOrWhiteSpace = ReflectionInfo.Method((string value) => string.IsNullOrWhiteSpace(value));
             __replaceWithChars = ReflectionInfo.Method((string s, char oldChar, char newChar) => s.Replace(oldChar, newChar));
             __replaceWithString = ReflectionInfo.Method((string s, string oldValue, string newValue) => s.Replace(oldValue, newValue));
-#if NETSTANDARD2_1_OR_GREATER || NET6_0_OR_GREATER
+#if NET6_0_OR_GREATER
             __splitWithCharAndOptions = ReflectionInfo.Method((string s, char separator, StringSplitOptions options) => s.Split(separator, options));
             __splitWithCharAndCountAndOptions = ReflectionInfo.Method((string s, char separator, int count, StringSplitOptions options) => s.Split(separator, count, options));
 #else
@@ -210,7 +207,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
             __splitWithCharsAndCount = ReflectionInfo.Method((string s, char[] separator, int count) => s.Split(separator, count));
             __splitWithCharsAndCountAndOptions = ReflectionInfo.Method((string s, char[] separator, int count, StringSplitOptions options) => s.Split(separator, count, options));
             __splitWithCharsAndOptions = ReflectionInfo.Method((string s, char[] separator, StringSplitOptions options) => s.Split(separator, options));
-#if NETSTANDARD2_1_OR_GREATER || NET6_0_OR_GREATER
+#if NET6_0_OR_GREATER
             __splitWithStringAndOptions = ReflectionInfo.Method((string s, string separator, StringSplitOptions options) => s.Split(separator, options));
             __splitWithStringAndCountAndOptions = ReflectionInfo.Method((string s, string separator, int count, StringSplitOptions options) => s.Split(separator, count, options));
 #else
@@ -505,7 +502,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
             ]);
         }
 
-        // public properties
         public static MethodInfo AnyStringInWithEnumerable => __anyStringInWithEnumerable;
         public static MethodInfo AnyStringInWithParams => __anyStringInWithParams;
         public static MethodInfo AnyStringNinWithEnumerable => __anyStringNinWithEnumerable;
@@ -581,7 +577,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
         public static MethodInfo TrimStart => __trimStart;
         public static MethodInfo TrimWithChars => __trimWithChars;
 
-        // sets of methods
         public static IReadOnlyMethodInfoSet AnyStringInOverloads => __anyStringInOverloads;
         public static IReadOnlyMethodInfoSet AnyStringNinOverloads => __anyStringNinOverloads;
         public static IReadOnlyMethodInfoSet CompareOverloads => __compareOverloads;
@@ -612,7 +607,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Misc
         public static IReadOnlyMethodInfoSet ToUpperOverloads => __toUpperOverloads;
         public static IReadOnlyMethodInfoSet TrimOverloads => __trimOverloads;
 
-        // sets of sets methods
         public static IReadOnlyMethodInfoSet AnyStringInOrNinOverloads => __anyStringInOrNinOverloads;
         public static IReadOnlyMethodInfoSet EndsWithOrStartsWithOverloads => __endsWithOrStartsWithOverloads;
         public static IReadOnlyMethodInfoSet StringInOrNinOverloads => __stringInOrNinOverloads;

@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Diagnostics;
@@ -25,17 +25,14 @@ namespace MongoDB.Bson
     /// </summary>
     public struct ObjectId : IComparable<ObjectId>, IEquatable<ObjectId>, IConvertible
     {
-        // private static fields
         private static readonly ObjectId __emptyInstance = default(ObjectId);
         private static readonly long __random = CalculateRandomValue();
         private static int __staticIncrement = (new Random()).Next();
 
-        // private fields
         private readonly int _a;
         private readonly int _b;
         private readonly int _c;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the ObjectId class.
         /// </summary>
@@ -99,7 +96,6 @@ namespace MongoDB.Bson
             _c = c;
         }
 
-        // public static properties
         /// <summary>
         /// Gets an instance of ObjectId where the value is empty.
         /// </summary>
@@ -108,7 +104,6 @@ namespace MongoDB.Bson
             get { return __emptyInstance; }
         }
 
-        // public properties
         /// <summary>
         /// Gets the timestamp.
         /// </summary>
@@ -125,7 +120,6 @@ namespace MongoDB.Bson
             get { return BsonConstants.UnixEpoch.AddSeconds((uint)Timestamp); }
         }
 
-        // public operators
         /// <summary>
         /// Compares two ObjectIds.
         /// </summary>
@@ -192,7 +186,6 @@ namespace MongoDB.Bson
             return lhs.CompareTo(rhs) > 0;
         }
 
-        // public static methods
         /// <summary>
         /// Generates a new ObjectId with a unique value.
         /// </summary>
@@ -286,10 +279,9 @@ namespace MongoDB.Bson
             return false;
         }
 
-        // internal static methods
         internal static long CalculateRandomValue()
         {
-#if NET472_OR_GREATER
+#if NET472
             var seed = (int)DateTime.UtcNow.Ticks ^ GetMachineHash() ^ GetPid();
             var random = new Random(seed);
 #else
@@ -301,7 +293,6 @@ namespace MongoDB.Bson
             return combined & 0xffffffffff; // low order 5 bytes
         }
 
-        // private static methods
         private static ObjectId Create(int timestamp, long random, int increment)
         {
             if (random < 0 || random > 0xffffffffff)
@@ -379,7 +370,6 @@ namespace MongoDB.Bson
             c = (bytes[8] << 24) | (bytes[9] << 16) | (bytes[10] << 8) | bytes[11];
         }
 
-        // public methods
         /// <summary>
         /// Compares this ObjectId to another ObjectId.
         /// </summary>
@@ -538,7 +528,7 @@ namespace MongoDB.Bson
         /// <returns>A string representation of the value.</returns>
         public override string ToString()
         {
-#if NET6_0_OR_GREATER || NETSTANDARD2_1_OR_GREATER
+#if NET6_0_OR_GREATER
             return string.Create(24, this, static (span, input) => input.ToCharSpan(span));
 #else
             var c = new char[24];
@@ -547,7 +537,6 @@ namespace MongoDB.Bson
 #endif
         }
 
-        // explicit IConvertible implementation
         TypeCode IConvertible.GetTypeCode()
         {
             return TypeCode.Object;

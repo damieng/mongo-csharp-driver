@@ -1,19 +1,19 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
-#if NET6_0_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#if NET6_0_OR_GREATER
 
 using System;
 using System.Collections.Generic;
@@ -48,7 +48,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
             AssertStages(stages, "{ $project : { _v : { A : '$A', B: '$B' }, _id : 0 } }");
 
             var result = queryable.Single();
-            result.Should().Equal(new Dictionary<string, string>{ ["A"] = "a", ["B"] = "b" });
+            result.Should().Equal(new Dictionary<string, string> { ["A"] = "a", ["B"] = "b" });
         }
 
         [Fact]
@@ -65,7 +65,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
             AssertStages(stages, "{ $project : { _v : { A : '$A', B: '$B' }, _id : 0 } }");
 
             var result = queryable.Single();
-            result.Should().Equal(new Dictionary<string, string>{ ["A"] = "a", ["B"] = "b" });
+            result.Should().Equal(new Dictionary<string, string> { ["A"] = "a", ["B"] = "b" });
         }
 
         [Fact]
@@ -82,7 +82,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
             AssertStages(stages, "{ $project : { _v : { $arrayToObject : [[{ k : '$GuidAsString', v : '$A' }]] }, _id : 0 } }");
 
             var result = queryable.Single();
-            result.Should().Equal(new Dictionary<Guid, string>{ [Guid.Parse("3E9AE467-9705-4C17-9655-EE7730BCC2EE")] = "a" });
+            result.Should().Equal(new Dictionary<Guid, string> { [Guid.Parse("3E9AE467-9705-4C17-9655-EE7730BCC2EE")] = "a" });
         }
 
 
@@ -100,7 +100,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
             AssertStages(stages, "{ $project : { _v : { $arrayToObject : { $map: { input: '$Items', as: 'i', in: { k: '$$i.P', v: '$$i.W' } } } }, _id : 0 } }");
 
             var result = queryable.Single();
-            result.Should().Equal(new Dictionary<string, string>{ ["x"] = "y" });
+            result.Should().Equal(new Dictionary<string, string> { ["x"] = "y" });
         }
 
         [Fact]

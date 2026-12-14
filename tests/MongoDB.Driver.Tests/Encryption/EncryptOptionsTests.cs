@@ -1,20 +1,21 @@
-﻿/* Copyright 2021-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using FluentAssertions;
+using MongoDB.Bson;
 using MongoDB.Driver.Encryption;
 using Xunit;
 
@@ -98,11 +99,8 @@ namespace MongoDB.Driver.Tests.Encryption
 
         [Theory]
         [InlineData("prefix")]
-        [InlineData("prefixPreview")]
         [InlineData("suffix")]
-        [InlineData("suffixPreview")]
         [InlineData("substring")]
-        [InlineData("substringPreview")]
         public void Constructor_should_succeed_with_valid_queryType_for_String(string validQueryType)
         {
             var subject = new EncryptOptions(algorithm: EncryptionAlgorithm.String, keyId: Guid.NewGuid(), queryType: validQueryType);
@@ -123,15 +121,13 @@ namespace MongoDB.Driver.Tests.Encryption
                 .Which.Message.Should().Contain("PrefixOptions must be set");
         }
 
-        [Theory]
-        [InlineData("substring")]
-        [InlineData("substringPreview")]
-        public void Constructor_should_fail_when_substring_queryType_without_substringOptions(string queryType)
+        [Fact]
+        public void Constructor_should_fail_when_substring_queryType_without_substringOptions()
         {
             var exception = Record.Exception(() => new EncryptOptions(
                 algorithm: EncryptionAlgorithm.String,
                 keyId: Guid.NewGuid(),
-                queryType: queryType,
+                queryType: "substring",
                 stringOptions: new StringOptions(true, true)));
 
             exception.Should().BeOfType<ArgumentException>()
@@ -176,11 +172,6 @@ namespace MongoDB.Driver.Tests.Encryption
         // String algorithm
         [InlineData(EncryptionAlgorithm.String, "String")]
         [InlineData("String", "String")]
-        // TextPreview is a deprecated alias and is translated to the String algorithm
-#pragma warning disable CS0618
-        [InlineData(EncryptionAlgorithm.TextPreview, "String")]
-#pragma warning restore CS0618
-        [InlineData("TextPreview", "String")]
         public void Constructor_should_support_different_algorithm_representations(object algorithm, string expectedAlgorithmRepresentation)
         {
             var alternateKeyName = "test";
@@ -216,20 +207,35 @@ namespace MongoDB.Driver.Tests.Encryption
         }
 
         [Fact]
-        public void With_textOptions_should_create_new_instance_with_updated_textOptions()
+        public void StringOptions_should_render_all_query_type_options()
         {
-#pragma warning disable CS0618 // intentionally exercising the deprecated TextOptions API
-            var originalTextOptions = new TextOptions(true, true, prefixOptions: new PrefixOptions(10, 2));
-            var newTextOptions = new TextOptions(false, false, substringOptions: new SubstringOptions(10, 8, 2));
+            var subject = new StringOptions(
+                caseSensitive: true,
+                diacriticSensitive: false,
+                prefixOptions: new PrefixOptions(10, 2),
+                substringOptions: new SubstringOptions(20, 10, 2),
+                suffixOptions: new SuffixOptions(8, 3));
 
-            var subject = new EncryptOptions(algorithm: EncryptionAlgorithm.TextPreview, keyId: Guid.NewGuid(), textOptions: originalTextOptions);
+            var result = subject.CreateDocument();
 
-            var updated = subject.With(textOptions: newTextOptions);
+            result.Should().Be(BsonDocument.Parse(@"
+                {
+                    caseSensitive : true,
+                    diacriticSensitive : false,
+                    prefix : { strMaxQueryLength : 10, strMinQueryLength : 2 },
+                    substring : { strMaxLength : 20, strMaxQueryLength : 10, strMinQueryLength : 2 },
+                    suffix : { strMaxQueryLength : 8, strMinQueryLength : 3 }
+                }"));
+        }
 
-            updated.TextOptions.Should().BeSameAs(newTextOptions);
-            updated.Algorithm.Should().Be(subject.Algorithm);
-            updated.KeyId.Should().Be(subject.KeyId);
-#pragma warning restore CS0618
+        [Fact]
+        public void StringOptions_should_omit_query_type_options_that_are_not_set()
+        {
+            var subject = new StringOptions(caseSensitive: false, diacriticSensitive: true);
+
+            var result = subject.CreateDocument();
+
+            result.Should().Be(BsonDocument.Parse("{ caseSensitive : false, diacriticSensitive : true }"));
         }
 
         [Fact]
@@ -254,7 +260,7 @@ namespace MongoDB.Driver.Tests.Encryption
             AssertValues(subject, newAlgorithm, expectedKeyId: originalKeyId);
 
             subject = subject.With(keyId: newKeyId);
-            AssertValues(subject, newAlgorithm, expectedKeyId:  newKeyId);
+            AssertValues(subject, newAlgorithm, expectedKeyId: newKeyId);
 
             var fle1WithAlternateKeyNameState = 1;
             subject = CreateConfiguredSubject(state: fle1WithAlternateKeyNameState);
@@ -293,7 +299,7 @@ namespace MongoDB.Driver.Tests.Encryption
                 switch (state)
                 {
                     case 0: return new EncryptOptions(algorithm: originalAlgorithm, keyId: originalKeyId);
-                    case 1:  return new EncryptOptions(algorithm: originalAlgorithm, alternateKeyName: originalAlternateKeyName);
+                    case 1: return new EncryptOptions(algorithm: originalAlgorithm, alternateKeyName: originalAlternateKeyName);
                     case 2: return new EncryptOptions(algorithm: originalAlgorithm, keyId: originalKeyId, contentionFactor: originalContention, queryType: originalQueryType);
                     default: throw new Exception($"Unexpected state: {state}.");
                 }

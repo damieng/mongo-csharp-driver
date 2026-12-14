@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -28,12 +29,10 @@ namespace MongoDB.Driver.Core.Operations
     internal class BulkWriteBatchResult
     {
         #region static
-        // static fields
         private static readonly IReadOnlyList<BulkWriteOperationUpsert> __noUpserts = new BulkWriteOperationUpsert[0];
         private static readonly IReadOnlyList<BulkWriteOperationError> __noWriteErrors = new BulkWriteOperationError[0];
         private static readonly IReadOnlyList<WriteRequest> __noWriteRequests = new WriteRequest[0];
 
-        // static methods
         public static BulkWriteBatchResult Create(
             bool isOrdered,
             IReadOnlyList<WriteRequest> requests,
@@ -220,7 +219,6 @@ namespace MongoDB.Driver.Core.Operations
 
         #endregion
 
-        // fields
         private readonly int _batchCount;
         private readonly long _deletedCount;
         private readonly IndexMap _indexMap;
@@ -233,7 +231,6 @@ namespace MongoDB.Driver.Core.Operations
         private readonly BulkWriteConcernError _writeConcernError;
         private readonly IReadOnlyList<BulkWriteOperationError> _writeErrors;
 
-        // constructors
         public BulkWriteBatchResult(
             int batchCount,
             IReadOnlyList<WriteRequest> processedRequests,
@@ -260,7 +257,6 @@ namespace MongoDB.Driver.Core.Operations
             _writeConcernError = writeConcernError;
         }
 
-        // properties
         public int BatchCount
         {
             get { return _batchCount; }

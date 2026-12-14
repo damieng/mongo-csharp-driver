@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Diagnostics;
@@ -33,7 +34,6 @@ namespace MongoDB.Driver.Core.Bindings
     /// <seealso cref="MongoDB.Driver.Core.Bindings.ICoreSession" />
     public sealed class CoreSession : ICoreSession, ICoreSessionInternal
     {
-        // private fields
 #pragma warning disable CA2213 // Disposable fields should be disposed
         private readonly IClusterInternal _cluster;
 #pragma warning restore CA2213 // Disposable fields should be disposed
@@ -46,7 +46,6 @@ namespace MongoDB.Driver.Core.Bindings
         private readonly Lazy<ICoreServerSession> _serverSession;
         private BsonTimestamp _snapshotTime;
 
-        // constructors
         internal CoreSession(
             IClusterInternal cluster,
             ICoreServerSession serverSession,
@@ -76,7 +75,6 @@ namespace MongoDB.Driver.Core.Bindings
             _snapshotTime = options.SnapshotTime;
         }
 
-        // public properties
         /// <summary>
         /// Gets the cluster.
         /// </summary>
@@ -142,7 +140,6 @@ namespace MongoDB.Driver.Core.Bindings
         /// <inheritdoc />
         public BsonTimestamp SnapshotTime => _snapshotTime;
 
-        // public methods
         /// <inheritdoc />
         public void AbortTransaction(CancellationToken cancellationToken = default)
             => ((ICoreSessionInternal)this).AbortTransaction(null, cancellationToken);
@@ -152,7 +149,14 @@ namespace MongoDB.Driver.Core.Bindings
         {
             EnsureAbortTransactionCanBeCalled(nameof(AbortTransaction));
 
-            using var operationContext = new OperationContext(GetTimeout(options?.Timeout), "abortTransaction", "admin", null, _currentTransaction.IsTracingEnabled, cancellationToken);
+            using var sessionHandle = new NonDisposingCoreSessionHandle(this);
+            using var operationContext = new OperationContext(sessionHandle, GetTimeout(options?.Timeout), cancellationToken)
+            {
+                IsTracingEnabled = _currentTransaction.IsTracingEnabled,
+                OperationName = "abortTransaction",
+                DatabaseName = "admin",
+                CollectionName = null
+            };
             try
             {
                 if (_currentTransaction.IsEmpty)
@@ -190,7 +194,14 @@ namespace MongoDB.Driver.Core.Bindings
         {
             EnsureAbortTransactionCanBeCalled(nameof(AbortTransaction));
 
-            using var operationContext = new OperationContext(GetTimeout(options?.Timeout), "abortTransaction", "admin", null, _currentTransaction.IsTracingEnabled, cancellationToken);
+            using var sessionHandle = new NonDisposingCoreSessionHandle(this);
+            using var operationContext = new OperationContext(sessionHandle, GetTimeout(options?.Timeout), cancellationToken)
+            {
+                IsTracingEnabled = _currentTransaction.IsTracingEnabled,
+                OperationName = "abortTransaction",
+                DatabaseName = "admin",
+                CollectionName = null
+            };
             try
             {
                 if (_currentTransaction.IsEmpty)
@@ -276,8 +287,14 @@ namespace MongoDB.Driver.Core.Bindings
         void ICoreSessionInternal.CommitTransaction(CommitTransactionOptions options, CancellationToken cancellationToken)
         {
             EnsureCommitTransactionCanBeCalled(nameof(CommitTransaction));
-
-            using var operationContext = new OperationContext(GetTimeout(options?.Timeout), "commitTransaction", "admin", null, _currentTransaction.IsTracingEnabled, cancellationToken);
+            using var sessionHandle = new NonDisposingCoreSessionHandle(this);
+            using var operationContext = new OperationContext(sessionHandle, GetTimeout(options?.Timeout), cancellationToken)
+            {
+                IsTracingEnabled = _currentTransaction.IsTracingEnabled,
+                OperationName = "commitTransaction",
+                DatabaseName = "admin",
+                CollectionName = null
+            };
             try
             {
                 _isCommitTransactionInProgress = true;
@@ -305,8 +322,14 @@ namespace MongoDB.Driver.Core.Bindings
         async Task ICoreSessionInternal.CommitTransactionAsync(CommitTransactionOptions options, CancellationToken cancellationToken)
         {
             EnsureCommitTransactionCanBeCalled(nameof(CommitTransaction));
-
-            using var operationContext = new OperationContext(GetTimeout(options?.Timeout), "commitTransaction", "admin", null, _currentTransaction.IsTracingEnabled, cancellationToken);
+            using var sessionHandle = new NonDisposingCoreSessionHandle(this);
+            using var operationContext = new OperationContext(sessionHandle, GetTimeout(options?.Timeout), cancellationToken)
+            {
+                IsTracingEnabled = _currentTransaction.IsTracingEnabled,
+                OperationName = "commitTransaction",
+                DatabaseName = "admin",
+                CollectionName = null
+            };
             try
             {
                 _isCommitTransactionInProgress = true;
@@ -406,7 +429,6 @@ namespace MongoDB.Driver.Core.Bindings
             _serverSession.Value.WasUsed();
         }
 
-        // private methods
         private AbortTransactionOperation CreateAbortTransactionOperation(OperationContext operationContext)
         {
             return new AbortTransactionOperation(_currentTransaction.RecoveryToken, GetTransactionWriteConcern(operationContext));
@@ -550,7 +572,7 @@ namespace MongoDB.Driver.Core.Bindings
             // otherwise the captured pinned-channel fork goes stale after UnpinAll.
             if (_cluster.Description.Type == ClusterType.LoadBalanced)
             {
-                return new EndTransactionReadWriteBinding(_cluster, session);
+                return new EndTransactionReadWriteBinding(_cluster);
             }
 
             return ChannelPinningHelper.CreateReadWriteBinding(_cluster, session);

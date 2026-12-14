@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System.Collections.Generic;
 using System.Linq;
@@ -24,6 +25,7 @@ using MongoDB.Driver.Authentication;
 using MongoDB.Driver.Core.Clusters;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Misc;
+using MongoDB.Driver.Support;
 
 namespace MongoDB.Driver
 {
@@ -33,10 +35,8 @@ namespace MongoDB.Driver
     public class ClusterRegistry
     {
         #region static
-        // static fields
         private static readonly ClusterRegistry __instance = new ClusterRegistry();
 
-        // static properties
         /// <summary>
         /// Gets the default cluster registry.
         /// </summary>
@@ -49,11 +49,9 @@ namespace MongoDB.Driver
         }
         #endregion
 
-        // fields
         private readonly object _lock = new object();
         private readonly Dictionary<ClusterKey, IClusterInternal> _registry = new Dictionary<ClusterKey, IClusterInternal>();
 
-        // methods
         private IClusterInternal CreateCluster(ClusterKey clusterKey)
         {
             var builder = new ClusterBuilder()
@@ -88,7 +86,7 @@ namespace MongoDB.Driver
 
         private ClusterSettings ConfigureCluster(ClusterSettings settings, ClusterKey clusterKey)
         {
-            var endPoints = clusterKey.Servers.Select(s => EndPointHelper.Parse(s.ToString()));
+            var endPoints = clusterKey.Servers.Select(s => s.ToEndPoint());
             return settings.With(
                 directConnection: clusterKey.DirectConnection,
                 cryptClientSettings: clusterKey.CryptClientSettings,
@@ -96,10 +94,10 @@ namespace MongoDB.Driver
                 loadBalanced: clusterKey.LoadBalanced,
                 localThreshold: clusterKey.LocalThreshold,
                 replicaSetName: clusterKey.ReplicaSetName,
-                maxServerSelectionWaitQueueSize: clusterKey.WaitQueueSize,
                 serverApi: clusterKey.ServerApi,
                 serverSelectionTimeout: clusterKey.ServerSelectionTimeout,
-                scheme: clusterKey.Scheme);
+                scheme: clusterKey.Scheme,
+                srvAllowedHostsSuffix: clusterKey.SrvAllowedHostsSuffix);
         }
 
         private ConnectionPoolSettings ConfigureConnectionPool(ConnectionPoolSettings settings, ClusterKey clusterKey)
@@ -109,7 +107,6 @@ namespace MongoDB.Driver
                 maxConnecting: clusterKey.MaxConnecting,
                 maxConnections: clusterKey.MaxConnectionPoolSize,
                 minConnections: clusterKey.MinConnectionPoolSize,
-                waitQueueSize: clusterKey.WaitQueueSize,
                 waitQueueTimeout: clusterKey.WaitQueueTimeout);
         }
 

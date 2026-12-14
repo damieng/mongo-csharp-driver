@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2017-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using MongoDB.Bson;
@@ -26,7 +27,6 @@ namespace MongoDB.Driver
     /// </summary>
     public abstract class ArrayFilterDefinition
     {
-        // public properties
         /// <summary>
         /// Gets the type of an item.
         /// </summary>
@@ -35,7 +35,6 @@ namespace MongoDB.Driver
         /// </value>
         public abstract Type ItemType { get; }
 
-        // public methods
         /// <summary>
         /// Renders the array filter to a <see cref="BsonDocument" />.
         /// </summary>
@@ -53,11 +52,9 @@ namespace MongoDB.Driver
     /// <typeparam name="TItem">The type of an item.</typeparam>
     public abstract class ArrayFilterDefinition<TItem> : ArrayFilterDefinition
     {
-        // public properties
         /// <inheritdoc />
         public override Type ItemType => typeof(TItem);
 
-        // implicit conversions
         /// <summary>
         /// Performs an implicit conversion from <see cref="BsonDocument"/> to <see cref="ArrayFilterDefinition{TItem}"/>.
         /// </summary>
@@ -92,7 +89,6 @@ namespace MongoDB.Driver
             return new JsonArrayFilterDefinition<TItem>(json);
         }
 
-        // public methods
         /// <summary>
         /// Renders the array filter to a <see cref="BsonDocument" />.
         /// </summary>
@@ -110,10 +106,8 @@ namespace MongoDB.Driver
     /// <typeparam name="TItem">The type of an item.</typeparam>
     public sealed class BsonDocumentArrayFilterDefinition<TItem> : ArrayFilterDefinition<TItem>
     {
-        // private fields
         private readonly BsonDocument _document;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="BsonDocumentArrayFilterDefinition{TItem}"/> class.
         /// </summary>
@@ -123,7 +117,6 @@ namespace MongoDB.Driver
             _document = Ensure.IsNotNull(document, nameof(document));
         }
 
-        // public properties
         /// <summary>
         /// Gets the document.
         /// </summary>
@@ -132,7 +125,6 @@ namespace MongoDB.Driver
         /// </value>
         public BsonDocument Document => _document;
 
-        // public methods
         /// <inheritdoc />
         public override BsonDocument Render(IBsonSerializer itemSerializer, IBsonSerializerRegistry serializerRegistry)
         {
@@ -152,11 +144,9 @@ namespace MongoDB.Driver
     /// <typeparam name="TItem">The type of an item.</typeparam>
     public sealed class JsonArrayFilterDefinition<TItem> : ArrayFilterDefinition<TItem>
     {
-        // private fields
         private readonly BsonDocument _document;
         private readonly string _json;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="BsonDocumentArrayFilterDefinition{TItem}"/> class.
         /// </summary>
@@ -167,7 +157,6 @@ namespace MongoDB.Driver
             _document = BsonDocument.Parse(json);
         }
 
-        // public properties
         /// <summary>
         /// Gets the document.
         /// </summary>
@@ -184,7 +173,6 @@ namespace MongoDB.Driver
         /// </value>
         public string Json => _json;
 
-        // public methods
         /// <inheritdoc />
         public override BsonDocument Render(IBsonSerializer itemSerializer, IBsonSerializerRegistry serializerRegistry)
         {

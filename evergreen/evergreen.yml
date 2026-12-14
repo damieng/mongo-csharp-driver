@@ -86,6 +86,7 @@ functions:
             export PATH="$DOTNET_ROOT:$MONGODB_BINARIES:$PATH"
             export DOTNET_ROOT="$DOTNET_ROOT"
             export PROJECT="${project}"
+            export CA_CERTIFICATE="$DRIVERS_TOOLS/.evergreen/x509gen/ca.pem"
           EOT
           # See what we've done
           cat expansion.yml
@@ -145,13 +146,13 @@ functions:
           - "./**"
     - command: s3.put
       params:
-        aws_key: ${aws_key}
-        aws_secret: ${aws_secret}
+        role_arn: ${S3_ROLE_ARN}
         local_file: ${build_id}.tar.gz
         # Example: /mciuploads/${UPLOAD_BUCKET}/gcc49/9dfb7d741efbca16faa7859b9349d7a942273e43/debug-compile-nosasl-nossl/mongo_c_driver_releng_9dfb7d741efbca16faa7859b9349d7a942273e43_16_11_08_19_29_52.tar.gz
         remote_file: ${UPLOAD_BUCKET}/${build_variant}/${revision}/${task_name}/${build_id}.tar.gz
-        bucket: mciuploads
-        permissions: public-read
+        bucket: ${S3_BUCKET}
+        permissions: private
+        visibility: signed
         content_type: ${content_type|application/x-gzip}
 
   run-external-script:
@@ -178,22 +179,22 @@ functions:
           find $MONGO_ORCHESTRATION_HOME -name \*.log | xargs tar czf mongodb-logs.tar.gz
     - command: s3.put
       params:
-        aws_key: ${aws_key}
-        aws_secret: ${aws_secret}
+        role_arn: ${S3_ROLE_ARN}
         local_file: mongodb-logs.tar.gz
         remote_file: ${UPLOAD_BUCKET}/${build_variant}/${revision}/${version_id}/${build_id}/logs/${task_id}-${execution}-mongodb-logs.tar.gz
-        bucket: mciuploads
-        permissions: public-read
+        bucket: ${S3_BUCKET}
+        permissions: private
+        visibility: signed
         content_type: ${content_type|application/x-gzip}
         display_name: "mongodb-logs.tar.gz"
     - command: s3.put
       params:
-        aws_key: ${aws_key}
-        aws_secret: ${aws_secret}
+        role_arn: ${S3_ROLE_ARN}
         local_file: drivers-tools/.evergreen/orchestration/server.log
         remote_file: ${UPLOAD_BUCKET}/${build_variant}/${revision}/${version_id}/${build_id}/logs/${task_id}-${execution}-orchestration.log
-        bucket: mciuploads
-        permissions: public-read
+        bucket: ${S3_BUCKET}
+        permissions: private
+        visibility: signed
         content_type: ${content_type|text/plain}
         display_name: "orchestration.log"
 
@@ -203,9 +204,17 @@ functions:
         file: ${TEST_RESULTS_PATH}
 
   bootstrap-mongo-orchestration:
+    # AWS credentials let mongodl download "latest" server binaries from the private S3 bucket
+    - command: ec2.assume_role
+      params:
+        role_arn: ${aws_test_secrets_role}
     - command: shell.exec
       type: system
       params:
+        include_expansions_in_env:
+          - "AWS_ACCESS_KEY_ID"
+          - "AWS_SECRET_ACCESS_KEY"
+          - "AWS_SESSION_TOKEN"
         script: |
           ${PREPARE_SHELL}
           REQUIRE_API_VERSION=${REQUIRE_API_VERSION} \
@@ -222,72 +231,47 @@ functions:
       params:
         file: mo-expansion.yml
 
-  download-and-promote-augmented-sbom-to-s3-bucket:
+  upload-sbom:
+    - command: expansions.update
+      params:
+        updates:
+          - key: DOCKER_CONFIG
+            value: "${workdir}/.docker"
     - command: ec2.assume_role
+      display_name: Assume ECR readonly IAM role
       params:
-        role_arn: ${kondukto_role_arn}
-    - command: shell.exec
+        role_arn: ${devprod_platforms_ecr_readonly_role_arn}
+    - command: subprocess.exec
+      type: setup
+      display_name: Log in to ECR
       params:
-        working_dir: "mongo-csharp-driver"
+        binary: bash
         include_expansions_in_env:
-          - "AWS_ACCESS_KEY_ID"
-          - "AWS_SECRET_ACCESS_KEY"
-          - "AWS_SESSION_TOKEN"
-        script: |
-          ${PREPARE_SHELL}
-          ./evergreen/fetch-kondukto-token.sh
+          - AWS_ACCESS_KEY_ID
+          - AWS_SECRET_ACCESS_KEY
+          - AWS_SESSION_TOKEN
+          - DOCKER_CONFIG
+        args:
+          - -c
+          - aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 901841024863.dkr.ecr.us-east-1.amazonaws.com
     - command: ec2.assume_role
+      display_name: Assume Silkbomb IAM role
       params:
-        role_arn: ${ecr-evergreen-role}
-    - command: shell.exec
+        role_arn: ${silkbomb_role_arn}
+    - command: subprocess.exec
+      type: test
+      display_name: Upload SBOM via Silkbomb
       params:
-        working_dir: "mongo-csharp-driver"
+        binary: bash
+        working_dir: mongo-csharp-driver
         include_expansions_in_env:
-          - "AWS_ACCESS_KEY_ID"
-          - "AWS_SECRET_ACCESS_KEY"
-          - "AWS_SESSION_TOKEN"
-        script: |
-          ${PREPARE_SHELL}
-          ./evergreen/download-augmented-sbom.sh
-    - command: ec2.assume_role
-      params:
-        role_arn: ${UPLOAD_SSDLC_RELEASE_ASSETS_ROLE_ARN}
-    - command: s3.put
-      params:
-        aws_key: ${AWS_ACCESS_KEY_ID}
-        aws_secret: ${AWS_SECRET_ACCESS_KEY}
-        aws_session_token: ${AWS_SESSION_TOKEN}
-        local_file: ./mongo-csharp-driver/artifacts/ssdlc/augmented-sbom.json
-        remote_file: mongo-csharp-driver/${PACKAGE_VERSION}/augmented-sbom.json
-        bucket: csharp-driver-release-assets
-        region: us-west-2
-        permissions: private
-        content_type: application/json
-        display_name: augmented-sbom.json
-
-  generate-ssdlc-report:
-    - command: shell.exec
-      params:
-        working_dir: "mongo-csharp-driver"
-        env:
-          NUGET_SIGN_CERTIFICATE_FINGERPRINT: ${NUGET_SIGN_CERTIFICATE_FINGERPRINT}
-          PRODUCT_NAME: "mongo-csharp-driver"
-          task_id: ${task_id}
-        script: |
-          ${PREPARE_SHELL}
-          ./evergreen/generate-ssdlc-report.sh
-    - command: s3.put
-      params:
-        aws_key: ${AWS_ACCESS_KEY_ID}
-        aws_secret: ${AWS_SECRET_ACCESS_KEY}
-        aws_session_token: ${AWS_SESSION_TOKEN}
-        local_file: ./mongo-csharp-driver/artifacts/ssdlc/ssdlc_compliance_report.md
-        remote_file: mongo-csharp-driver/${PACKAGE_VERSION}/ssdlc_compliance_report.md
-        bucket: csharp-driver-release-assets
-        region: us-west-2
-        permissions: private
-        content_type: text/markdown
-        display_name: ssdlc_compliance_report.md
+          - branch_name
+          - DOCKER_CONFIG
+          - AWS_ACCESS_KEY_ID
+          - AWS_SECRET_ACCESS_KEY
+          - AWS_SESSION_TOKEN
+        args:
+          - evergreen/upload-sbom.sh
 
   generate-release-notes:
     - command: shell.exec
@@ -330,7 +314,6 @@ functions:
         working_dir: "mongo-csharp-driver"
         script: |
           ${PREPARE_SHELL}
-          OS=${OS} evergreen/add-ca-certs.sh
           AUTH="${AUTH}" SSL="${SSL}" \
           FRAMEWORK=${FRAMEWORK} \
           OS=${OS} \
@@ -366,8 +349,6 @@ functions:
         shell: "bash"
         script: |
           ${PREPARE_SHELL}
-          OS=${OS} \
-            evergreen/add-ca-certs.sh
           AUTH=${AUTH} \
           SSL=${SSL} \
           MONGODB_URI="${MONGODB_URI}" \
@@ -394,8 +375,6 @@ functions:
           export GCE_METADATA_HOST="localhost:5000"
           export AZURE_IMDS_MOCK_ENDPOINT="localhost:8080"
           ${PREPARE_SHELL}
-          OS=${OS} \
-            evergreen/add-ca-certs.sh
           AUTH=${AUTH} \
           SSL=${SSL} \
           MONGODB_URI="${MONGODB_URI}" \
@@ -415,8 +394,6 @@ functions:
         shell: "bash"
         script: |
           ${PREPARE_SHELL}
-          OS=${OS} \
-            evergreen/add-ca-certs.sh
           AUTH=${AUTH} \
           SSL=${SSL} \
           MONGODB_URI="${MONGODB_URI}" \
@@ -446,34 +423,46 @@ functions:
         script: |
           ${PREPARE_SHELL}
           . ${DRIVERS_TOOLS}/.evergreen/secrets_handling/setup-secrets.sh drivers/atlas_connect
+          . ${DRIVERS_TOOLS}/.evergreen/secrets_handling/setup-secrets.sh drivers/sfp
+
+          printf '%s' "$SFP_ATLAS_X509_BASE64" | base64 -d > "$PROJECT_DIRECTORY/sfp-cert.pem"
+          CLIENT_PEM="$PROJECT_DIRECTORY/sfp-cert.pem" OUT_CLIENT_PATH_VAR="SFP_ATLAS_X509_CERT_PATH" OUT_CLIENT_PASSWORD_VAR=SFP_ATLAS_X509_CERT_PASSWORD . evergreen/convert-client-cert-to-pkcs12.sh
+
           . evergreen/run-atlas-connectivity-tests.sh
 
   run-gssapi-auth-tests:
     - command: shell.exec
       type: test
       params:
+        shell: "bash"
         working_dir: mongo-csharp-driver
         include_expansions_in_env:
-          - "AUTH_GSSAPI"
-          - "AUTH_HOST"
+          - "AWS_ACCESS_KEY_ID"
+          - "AWS_SECRET_ACCESS_KEY"
+          - "AWS_SESSION_TOKEN"
+          - "OS"
           - "FRAMEWORK"
         script: |
           ${PREPARE_SHELL}
-          PROJECT_DIRECTORY=${PROJECT_DIRECTORY} evergreen/run-gssapi-auth-tests.sh
+          . ${DRIVERS_TOOLS}/.evergreen/secrets_handling/setup-secrets.sh drivers/enterprise_auth
+          . evergreen/run-gssapi-auth-tests.sh
 
   run-plain-auth-tests:
     - command: shell.exec
       type: test
       params:
+        shell: "bash"
         working_dir: mongo-csharp-driver
         include_expansions_in_env:
+          - "AWS_ACCESS_KEY_ID"
+          - "AWS_SECRET_ACCESS_KEY"
+          - "AWS_SESSION_TOKEN"
+          - "OS"
           - "FRAMEWORK"
-        env:
-          MONGODB_URI: ${plain_auth_mongodb_uri}
         script: |
           ${PREPARE_SHELL}
-          OS=${OS} \
-            evergreen/run-plain-auth-tests.sh
+          . ${DRIVERS_TOOLS}/.evergreen/secrets_handling/setup-secrets.sh drivers/enterprise_auth
+          . evergreen/run-plain-auth-tests.sh
 
   run-performance-tests:
     - command: shell.exec
@@ -570,10 +559,6 @@ functions:
           - "FRAMEWORK"
         script: |
           ${PREPARE_SHELL}
-          if [ "${skip_EC2_auth_test}" = "true" ]; then
-            echo "This platform does not support the EC2 auth test, skipping..."
-            exit 0
-          fi
           DRIVERS_TOOLS=${DRIVERS_TOOLS} OS=${OS} ASSERT_NO_URI_CREDS=true evergreen/run-mongodb-aws-test.sh ec2
 
   run-aws-auth-test-with-aws-ECS-credentials:
@@ -599,6 +584,7 @@ functions:
           # Workaround. EG_TOOLS scripts for ECS assume that a folder with EG scripts in the driver is named ".evergreen"
           mkdir $SRC_DIRECTORY/.evergreen
           cp -r $SRC_DIRECTORY/evergreen/run-mongodb-aws-ecs-test.sh $SRC_DIRECTORY/.evergreen/run-mongodb-aws-ecs-test.sh
+          echo "${FRAMEWORK}" > $SRC_DIRECTORY/.evergreen/framework
 
           export PROJECT_DIRECTORY="$SRC_DIRECTORY"
           ${DRIVERS_TOOLS}/.evergreen/auth_aws/aws_setup.sh ecs
@@ -678,16 +664,15 @@ functions:
         working_dir: mongo-csharp-driver
         script: |
           ${PREPARE_SHELL}
-          OCSP_TLS_SHOULD_SUCCEED="${OCSP_TLS_SHOULD_SUCCEED}" \
-            OCSP_ALGORITHM=${OCSP_ALGORITHM} \
-            evergreen/add-ca-certs.sh
           set +o xtrace
           AUTH="${AUTH}" \
-            SSL="ssl" \
             TOPOLOGY="${TOPOLOGY}" \
             MONGODB_URI="${MONGODB_URI}" \
+            FRAMEWORK=${FRAMEWORK} \
+            OS=${OS} \
             OCSP_TLS_SHOULD_SUCCEED="${OCSP_TLS_SHOULD_SUCCEED}" \
-              evergreen/run-tests.sh
+            OCSP_ALGORITHM=${OCSP_ALGORITHM} \
+              evergreen/run-ocsp-tests.sh
           echo "Skipping certificate removal..."
 
   run-ocsp-responder:
@@ -885,74 +870,66 @@ functions:
   upload-packages:
     - command: s3.put
       params:
-        aws_key: ${aws_key}
-        aws_secret: ${aws_secret}
+        role_arn: ${S3_ROLE_ARN}
         local_files_include_filter:
           - mongo-csharp-driver/artifacts/nuget/*.${PACKAGE_VERSION}.nupkg
           - mongo-csharp-driver/artifacts/nuget/*.${PACKAGE_VERSION}.snupkg
         remote_file: ${UPLOAD_BUCKET}/${revision}/
         preserve_path: false
-        bucket: mciuploads
-        permissions: public-read
+        bucket: ${S3_BUCKET}
+        permissions: private
+        visibility: signed
         content_type: ${content_type|application/octet-stream}
 
   download-packages:
     - command: s3.get
       params:
-        aws_key: ${aws_key}
-        aws_secret: ${aws_secret}
+        role_arn: ${S3_ROLE_ARN}
         local_file: mongo-csharp-driver/artifacts/nuget/MongoDB.Bson.${PACKAGE_VERSION}.nupkg
         remote_file: ${UPLOAD_BUCKET}/${revision}/MongoDB.Bson.${PACKAGE_VERSION}.nupkg
-        bucket: mciuploads
+        bucket: ${S3_BUCKET}
     - command: s3.get
       params:
-        aws_key: ${aws_key}
-        aws_secret: ${aws_secret}
+        role_arn: ${S3_ROLE_ARN}
         local_file: mongo-csharp-driver/artifacts/nuget/MongoDB.Bson.${PACKAGE_VERSION}.snupkg
         remote_file: ${UPLOAD_BUCKET}/${revision}/MongoDB.Bson.${PACKAGE_VERSION}.snupkg
-        bucket: mciuploads
+        bucket: ${S3_BUCKET}
     - command: s3.get
       params:
-        aws_key: ${aws_key}
-        aws_secret: ${aws_secret}
+        role_arn: ${S3_ROLE_ARN}
         local_file: mongo-csharp-driver/artifacts/nuget/MongoDB.Driver.${PACKAGE_VERSION}.nupkg
         remote_file: ${UPLOAD_BUCKET}/${revision}/MongoDB.Driver.${PACKAGE_VERSION}.nupkg
-        bucket: mciuploads
+        bucket: ${S3_BUCKET}
     - command: s3.get
       params:
-        aws_key: ${aws_key}
-        aws_secret: ${aws_secret}
+        role_arn: ${S3_ROLE_ARN}
         local_file: mongo-csharp-driver/artifacts/nuget/MongoDB.Driver.${PACKAGE_VERSION}.snupkg
         remote_file: ${UPLOAD_BUCKET}/${revision}/MongoDB.Driver.${PACKAGE_VERSION}.snupkg
-        bucket: mciuploads
+        bucket: ${S3_BUCKET}
     - command: s3.get
       params:
-        aws_key: ${aws_key}
-        aws_secret: ${aws_secret}
+        role_arn: ${S3_ROLE_ARN}
         local_file: mongo-csharp-driver/artifacts/nuget/MongoDB.Driver.Authentication.AWS.${PACKAGE_VERSION}.nupkg
         remote_file: ${UPLOAD_BUCKET}/${revision}/MongoDB.Driver.Authentication.AWS.${PACKAGE_VERSION}.nupkg
-        bucket: mciuploads
+        bucket: ${S3_BUCKET}
     - command: s3.get
       params:
-        aws_key: ${aws_key}
-        aws_secret: ${aws_secret}
+        role_arn: ${S3_ROLE_ARN}
         local_file: mongo-csharp-driver/artifacts/nuget/MongoDB.Driver.Authentication.AWS.${PACKAGE_VERSION}.snupkg
         remote_file: ${UPLOAD_BUCKET}/${revision}/MongoDB.Driver.Authentication.AWS.${PACKAGE_VERSION}.snupkg
-        bucket: mciuploads
+        bucket: ${S3_BUCKET}
     - command: s3.get
       params:
-        aws_key: ${aws_key}
-        aws_secret: ${aws_secret}
+        role_arn: ${S3_ROLE_ARN}
         local_file: mongo-csharp-driver/artifacts/nuget/MongoDB.Driver.Encryption.${PACKAGE_VERSION}.nupkg
         remote_file: ${UPLOAD_BUCKET}/${revision}/MongoDB.Driver.Encryption.${PACKAGE_VERSION}.nupkg
-        bucket: mciuploads
+        bucket: ${S3_BUCKET}
     - command: s3.get
       params:
-        aws_key: ${aws_key}
-        aws_secret: ${aws_secret}
+        role_arn: ${S3_ROLE_ARN}
         local_file: mongo-csharp-driver/artifacts/nuget/MongoDB.Driver.Encryption.${PACKAGE_VERSION}.snupkg
         remote_file: ${UPLOAD_BUCKET}/${revision}/MongoDB.Driver.Encryption.${PACKAGE_VERSION}.snupkg
-        bucket: mciuploads
+        bucket: ${S3_BUCKET}
 
   build-apidocs:
     - command: shell.exec
@@ -1026,8 +1003,6 @@ functions:
         script: |
           source ../secrets-export.sh
           ${PREPARE_SHELL}
-          OS=${OS} \
-            evergreen/add-ca-certs.sh
           P12_FRIENDLY_NAME="Drivers No-User Client Certificate" \
           P12_FILENAME="client_no_user.p12" \
           OUT_CLIENT_PASSWORD_VAR="MONGO_X509_CLIENT_NO_USER_CERTIFICATE_PASSWORD" \
@@ -1070,8 +1045,6 @@ functions:
         script: |
           export SOCKS5_PROXY_SERVERS_ENABLED=true
           ${PREPARE_SHELL}
-          OS=${OS} \
-            evergreen/add-ca-certs.sh
           SSL=${SSL} \
           MONGODB_URI="${MONGODB_URI}" \
           TOPOLOGY=${TOPOLOGY} \
@@ -1101,11 +1074,11 @@ tasks:
             FRAMEWORK: net472
         - func: run-unit-tests
 
-    - name: unit-tests-netstandard21
+    - name: unit-tests-net80
       commands:
         - func: configure-framework
           vars:
-            FRAMEWORK: netstandard2.1
+            FRAMEWORK: net8.0
         - func: run-unit-tests
 
     - name: unit-tests-net60
@@ -1122,15 +1095,12 @@ tasks:
             FRAMEWORK: net10.0
         - func: run-unit-tests
 
-    - name: unit-tests-net100-csharp14
+    - name: unit-tests-net110
       commands:
         - func: configure-framework
           vars:
-            FRAMEWORK: net10.0
-            DOTNET_SDK_VERSION: 10.0
+            FRAMEWORK: net11.0
         - func: run-unit-tests
-          vars:
-            CONFIGURATION: "Release_CSharp_14"
 
     - name: test-net472
       commands:
@@ -1139,15 +1109,6 @@ tasks:
         - func: configure-framework
           vars:
             FRAMEWORK: net472
-        - func: run-tests
-
-    - name: test-netstandard21
-      commands:
-        - func: setup-csfle-secrets
-        - func: bootstrap-mongo-orchestration
-        - func: configure-framework
-          vars:
-            FRAMEWORK: netstandard2.1
         - func: run-tests
 
     - name: test-net60
@@ -1159,6 +1120,15 @@ tasks:
             FRAMEWORK: net6.0
         - func: run-tests
 
+    - name: test-net100
+      commands:
+        - func: setup-csfle-secrets
+        - func: bootstrap-mongo-orchestration
+        - func: configure-framework
+          vars:
+            FRAMEWORK: net10.0
+        - func: run-tests
+
     - name: test-csfle-with-mongocryptd-net472
       commands:
         - func: setup-csfle-secrets
@@ -1168,15 +1138,6 @@ tasks:
             FRAMEWORK: net472
         - func: run-csfle-with-mongocryptd-tests
 
-    - name: test-csfle-with-mongocryptd-netstandard21
-      commands:
-        - func: setup-csfle-secrets
-        - func: bootstrap-mongo-orchestration
-        - func: configure-framework
-          vars:
-            FRAMEWORK: netstandard2.1
-        - func: run-csfle-with-mongocryptd-tests
-
     - name: test-csfle-with-mongocryptd-net60
       commands:
         - func: setup-csfle-secrets
@@ -1184,6 +1145,15 @@ tasks:
         - func: configure-framework
           vars:
             FRAMEWORK: net6.0
+        - func: run-csfle-with-mongocryptd-tests
+
+    - name: test-csfle-with-mongocryptd-net100
+      commands:
+        - func: setup-csfle-secrets
+        - func: bootstrap-mongo-orchestration
+        - func: configure-framework
+          vars:
+            FRAMEWORK: net10.0
         - func: run-csfle-with-mongocryptd-tests
 
     - name: test-csfle-with-mocked-kms-tls-net472
@@ -1196,16 +1166,6 @@ tasks:
             FRAMEWORK: net472
         - func: run-csfle-with-mocked-kms-tests
 
-    - name: test-csfle-with-mocked-kms-tls-netstandard21
-      commands:
-        - func: setup-csfle-secrets
-        - func: start-cse-servers
-        - func: bootstrap-mongo-orchestration
-        - func: configure-framework
-          vars:
-            FRAMEWORK: netstandard2.1
-        - func: run-csfle-with-mocked-kms-tests
-
     - name: test-csfle-with-mocked-kms-tls-net60
       commands:
         - func: setup-csfle-secrets
@@ -1216,17 +1176,15 @@ tasks:
             FRAMEWORK: net6.0
         - func: run-csfle-with-mocked-kms-tests
 
-    - name: test-load-balancer-netstandard21
+    - name: test-csfle-with-mocked-kms-tls-net100
       commands:
+        - func: setup-csfle-secrets
+        - func: start-cse-servers
         - func: bootstrap-mongo-orchestration
-          vars:
-            LOAD_BALANCER: 'true'
-        - func: run-load-balancer
         - func: configure-framework
           vars:
-            FRAMEWORK: netstandard2.1
-        - func: run-load-balancer-tests
-        - func: stop-load-balancer
+            FRAMEWORK: net10.0
+        - func: run-csfle-with-mocked-kms-tests
 
     - name: test-load-balancer-net60
       commands:
@@ -1237,6 +1195,18 @@ tasks:
         - func: configure-framework
           vars:
             FRAMEWORK: net6.0
+        - func: run-load-balancer-tests
+        - func: stop-load-balancer
+
+    - name: test-load-balancer-net100
+      commands:
+        - func: bootstrap-mongo-orchestration
+          vars:
+            LOAD_BALANCER: 'true'
+        - func: run-load-balancer
+        - func: configure-framework
+          vars:
+            FRAMEWORK: net10.0
         - func: run-load-balancer-tests
         - func: stop-load-balancer
 
@@ -1253,13 +1223,7 @@ tasks:
         - func: configure-framework
           vars:
             FRAMEWORK: net472
-        - func: run-gssapi-auth-tests
-
-    - name: test-gssapi-netstandard21
-      commands:
-        - func: configure-framework
-          vars:
-            FRAMEWORK: netstandard2.1
+        - func: assume-aws-test-secrets-role
         - func: run-gssapi-auth-tests
 
     - name: test-gssapi-net60
@@ -1267,6 +1231,15 @@ tasks:
         - func: configure-framework
           vars:
             FRAMEWORK: net6.0
+        - func: assume-aws-test-secrets-role
+        - func: run-gssapi-auth-tests
+
+    - name: test-gssapi-net100
+      commands:
+        - func: configure-framework
+          vars:
+            FRAMEWORK: net10.0
+        - func: assume-aws-test-secrets-role
         - func: run-gssapi-auth-tests
 
     - name: test-socks5-proxy-net472
@@ -1278,22 +1251,22 @@ tasks:
             FRAMEWORK: net472
         - func: run-socks5-proxy-tests
 
-    - name: test-socks5-proxy-netstandard21
-      commands:
-        - func: bootstrap-mongo-orchestration
-        - func: setup-socks5-proxy
-        - func: configure-framework
-          vars:
-            FRAMEWORK: netstandard21
-        - func: run-socks5-proxy-tests
-
     - name: test-socks5-proxy-net60
       commands:
         - func: bootstrap-mongo-orchestration
         - func: setup-socks5-proxy
         - func: configure-framework
           vars:
-            FRAMEWORK: net60
+            FRAMEWORK: net6.0
+        - func: run-socks5-proxy-tests
+
+    - name: test-socks5-proxy-net100
+      commands:
+        - func: bootstrap-mongo-orchestration
+        - func: setup-socks5-proxy
+        - func: configure-framework
+          vars:
+            FRAMEWORK: net10.0
         - func: run-socks5-proxy-tests
 
     - name: plain-auth-tests
@@ -1301,6 +1274,7 @@ tasks:
         - func: configure-framework
           vars:
             FRAMEWORK: net6.0
+        - func: assume-aws-test-secrets-role
         - func: run-plain-auth-tests
 
     - name: aws-auth-tests
@@ -1311,9 +1285,8 @@ tasks:
             ORCHESTRATION_FILE: "auth-aws.json"
             TOPOLOGY: "server"
         - func: add-aws-auth-variables-to-file
+        # FRAMEWORK comes from the build variant's framework axis
         - func: configure-framework
-          vars:
-            FRAMEWORK: net6.0
         # This step also creates test related users, so don't avoid this step in order to run other tests
         - func: run-aws-auth-test-with-regular-aws-credentials
         - func: run-aws-auth-test-with-assume-role-credentials
@@ -1337,19 +1310,6 @@ tasks:
           vars:
             REQUIRE_API_VERSION: true
 
-    - name: stable-api-tests-netstandard21
-      commands:
-        - func: setup-csfle-secrets
-        - func: bootstrap-mongo-orchestration
-          vars:
-            REQUIRE_API_VERSION: true
-        - func: configure-framework
-          vars:
-            FRAMEWORK: netstandard2.1
-        - func: run-tests
-          vars:
-            REQUIRE_API_VERSION: true
-
     - name: stable-api-tests-net60
       commands:
         - func: setup-csfle-secrets
@@ -1359,6 +1319,19 @@ tasks:
         - func: configure-framework
           vars:
             FRAMEWORK: net6.0
+        - func: run-tests
+          vars:
+            REQUIRE_API_VERSION: true
+
+    - name: stable-api-tests-net100
+      commands:
+        - func: setup-csfle-secrets
+        - func: bootstrap-mongo-orchestration
+          vars:
+            REQUIRE_API_VERSION: true
+        - func: configure-framework
+          vars:
+            FRAMEWORK: net10.0
         - func: run-tests
           vars:
             REQUIRE_API_VERSION: true
@@ -1646,42 +1619,22 @@ tasks:
 
     - name: test-smoke-tests-net472
       depends_on:
-        - name: push-packages-myget
-          variant: ".push-packages-myget"
+        - name: build-packages
+          variant: ".build-packages"
       commands:
+        - func: download-packages
         - func: configure-framework
           vars:
             FRAMEWORK: net472
         - func: bootstrap-mongo-orchestration
         - func: run-smoke-tests
 
-    - name: test-smoke-tests-netcoreapp31
-      depends_on:
-        - name: push-packages-myget
-          variant: ".push-packages-myget"
-      commands:
-        - func: configure-framework
-          vars:
-            FRAMEWORK: netcoreapp3.1
-        - func: bootstrap-mongo-orchestration
-        - func: run-smoke-tests
-
-    - name: test-smoke-tests-net50
-      depends_on:
-        - name: push-packages-myget
-          variant: ".push-packages-myget"
-      commands:
-        - func: configure-framework
-          vars:
-            FRAMEWORK: net5.0
-        - func: bootstrap-mongo-orchestration
-        - func: run-smoke-tests
-
     - name: test-smoke-tests-net60
       depends_on:
-        - name: push-packages-myget
-          variant: ".push-packages-myget"
+        - name: build-packages
+          variant: ".build-packages"
       commands:
+        - func: download-packages
         - func: configure-framework
           vars:
             FRAMEWORK: net6.0
@@ -1690,9 +1643,10 @@ tasks:
 
     - name: test-smoke-tests-net80
       depends_on:
-        - name: push-packages-myget
-          variant: ".push-packages-myget"
+        - name: build-packages
+          variant: ".build-packages"
       commands:
+        - func: download-packages
         - func: configure-framework
           vars:
             FRAMEWORK: net8.0
@@ -1701,12 +1655,25 @@ tasks:
 
     - name: test-smoke-tests-net100
       depends_on:
-        - name: push-packages-myget
-          variant: ".push-packages-myget"
+        - name: build-packages
+          variant: ".build-packages"
       commands:
+        - func: download-packages
         - func: configure-framework
           vars:
             FRAMEWORK: net10.0
+        - func: bootstrap-mongo-orchestration
+        - func: run-smoke-tests
+
+    - name: test-smoke-tests-net110
+      depends_on:
+        - name: build-packages
+          variant: ".build-packages"
+      commands:
+        - func: download-packages
+        - func: configure-framework
+          vars:
+            FRAMEWORK: net11.0
         - func: bootstrap-mongo-orchestration
         - func: run-smoke-tests
 
@@ -1826,6 +1793,7 @@ tasks:
         - func: configure-framework
         - func: download-packages
         - func: sign-packages
+        - func: trace-artifacts
         - func: push-packages
           vars:
             PACKAGES_SOURCE: "https://api.nuget.org/v3/index.json"
@@ -1847,15 +1815,12 @@ tasks:
         - func: build-apidocs
         - func: upload-apidocs
 
-    - name: generate-ssdlc-reports
+    - name: upload-sbom
+      tags: ["ssdlc"]
+      allowed_requesters: ["commit"]
+      exec_timeout_secs: 600
       commands:
-        - command: ec2.assume_role
-          params:
-            role_arn: ${UPLOAD_SSDLC_RELEASE_ASSETS_ROLE_ARN}
-        - func: download-packages
-        - func: trace-artifacts
-        - func: download-and-promote-augmented-sbom-to-s3-bucket
-        - func: generate-ssdlc-report
+        - func: upload-sbom
 
     - name: generate-release-notes
       commands:
@@ -1867,7 +1832,11 @@ tasks:
         - func: build-apidocs
 
     - name: test-odata
+      depends_on:
+        - name: build-packages
+          variant: ".build-packages"
       commands:
+        - func: download-packages
         - func: bootstrap-mongo-orchestration
         - command: expansions.update
           params:
@@ -1884,7 +1853,11 @@ tasks:
               DRIVER_VERSION="${PACKAGE_VERSION}" bash ./evergreen/run-tests.sh
 
     - name: test-analyzer
+      depends_on:
+        - name: build-packages
+          variant: ".build-packages"
       commands:
+        - func: download-packages
         - command: expansions.update
           params:
             updates:
@@ -1897,10 +1870,19 @@ tasks:
             SCRIPT: |
               ${PREPARE_SHELL}
               DOTNET_SDK_PATH="${DOTNET_ROOT}" bash ./evergreen/install-dependencies.sh
-              DRIVER_VERSION="${PACKAGE_VERSION}" TARGET_FRAMEWORK=netcoreapp3.1 bash ./evergreen/run-tests.sh
+              # CSHARP-6117: netcoreapp3.1 can no longer restore the driver package (the netstandard2.1
+              # asset is gone). This value REQUIRES a matching change in mongodb/mongo-csharp-analyzer:
+              # its tests/MongoDB.Analyzer.Tests csproj targets netcoreapp3.1;net472 and its
+              # evergreen/install-dependencies.sh installs only the 3.1 runtime, so `dotnet test
+              # --framework net8.0` fails until net8.0 is added there. Land that change first.
+              DRIVER_VERSION="${PACKAGE_VERSION}" TARGET_FRAMEWORK=net8.0 bash ./evergreen/run-tests.sh
 
     - name: test-efcore
+      depends_on:
+        - name: build-packages
+          variant: ".build-packages"
       commands:
+        - func: download-packages
         - func: configure-framework
           vars:
             DOTNET_SDK_VERSION: 10.0
@@ -1949,6 +1931,10 @@ axes:
         display_name: "rapid"
         variables:
            VERSION: "rapid"
+      - id: "9.0"
+        display_name: "9.0"
+        variables:
+          VERSION: "9.0"
       - id: "8.0"
         display_name: "8.0"
         variables:
@@ -1978,7 +1964,6 @@ axes:
         variables:
           OS: "windows-64"
           skip_ECS_auth_test: true
-          skip_web_identity_auth_test: true
         run_on: windows-2022-latest-small
       - id: "ubuntu-2004"
         display_name: "Ubuntu 20.04"
@@ -1990,21 +1975,21 @@ axes:
         variables:
           OS: "ubuntu-2204"
         run_on: ubuntu2204-small
+      - id: "ubuntu-2404"
+        display_name: "Ubuntu 24.04"
+        variables:
+          OS: "ubuntu-2404"
+        run_on: ubuntu2404-small
       - id: "macos-14"
         display_name: "macOS 14.00"
         variables:
           OS: "macos-1400"
-          skip_EC2_auth_test: true
           skip_ECS_auth_test: true
-          skip_web_identity_auth_test: true
         run_on: macos-14
       - id: "macos-14-arm64"
         display_name: "macOS 14.00 ARM"
         variables:
           OS: "macos-14-arm64"
-          skip_EC2_auth_test: true
-          skip_ECS_auth_test: true
-          skip_web_identity_auth_test: true
         run_on: macos-14-arm64
 
   - id: topology
@@ -2047,6 +2032,22 @@ axes:
         variables:
            SSL: "nossl"
 
+  - id: framework
+    display_name: Framework
+    values:
+      - id: "net472"
+        display_name: "net472"
+        variables:
+           FRAMEWORK: "net472"
+      - id: "net60"
+        display_name: "net6.0"
+        variables:
+           FRAMEWORK: "net6.0"
+      - id: "net100"
+        display_name: "net10.0"
+        variables:
+           FRAMEWORK: "net10.0"
+
   - id: compressor
     display_name: Compressor
     values:
@@ -2062,22 +2063,6 @@ axes:
         display_name: Zstandard
         variables:
            COMPRESSOR: "zstd"
-
-  - id: target_framework
-    display_name: Target .net framework
-    values:
-      - id: "net472"
-        display_name: net472
-        variables:
-          FRAMEWORK: net472
-      - id: "netstandard21"
-        display_name: netstandard2.1
-        variables:
-          FRAMEWORK: netstandard2.1
-      - id: "net60"
-        display_name: net6.0
-        variables:
-          FRAMEWORK: net6.0
 
 task_groups:
   - name: testazurekms-task-group
@@ -2402,14 +2387,14 @@ task_groups:
     teardown_group:
       - command: s3.put
         params:
-          aws_key: ${aws_key}
-          aws_secret: ${aws_secret}
+          role_arn: ${S3_ROLE_ARN}
           local_files_include_filter:
             - mongo-csharp-driver/artifacts/apicompat/*.${PACKAGE_VERSION}.txt
           remote_file: ${UPLOAD_BUCKET}/${revision}/
           preserve_path: false
-          bucket: mciuploads
-          permissions: public-read
+          bucket: ${S3_BUCKET}
+          permissions: private
+          visibility: signed
           content_type: text/plain
     tasks:
       - validate-apicompat
@@ -2422,10 +2407,10 @@ buildvariants:
     OS: "windows-64"
   tasks:
     - name: unit-tests-net472
-    - name: unit-tests-netstandard21
+    - name: unit-tests-net80
     - name: unit-tests-net60
     - name: unit-tests-net100
-    - name: unit-tests-net100-csharp14
+    - name: unit-tests-net110
 
 - name: unit-tests-ubuntu
   display_name: Unit Tests on Ubuntu
@@ -2433,10 +2418,10 @@ buildvariants:
   expansions:
     OS: "ubuntu-2004"
   tasks:
-    - name: unit-tests-netstandard21
+    - name: unit-tests-net80
     - name: unit-tests-net60
     - name: unit-tests-net100
-    - name: unit-tests-net100-csharp14
+    - name: unit-tests-net110
 
 - name: unit-tests-macos
   display_name: Unit Tests on MacOs
@@ -2444,10 +2429,10 @@ buildvariants:
   expansions:
     OS: "macos-14"
   tasks:
-    - name: unit-tests-netstandard21
+    - name: unit-tests-net80
     - name: unit-tests-net60
     - name: unit-tests-net100
-    - name: unit-tests-net100-csharp14
+    - name: unit-tests-net110
 
 - name: unit-tests-macos-arm
   display_name: Unit Tests on MacOs Arm
@@ -2457,17 +2442,17 @@ buildvariants:
   tasks:
     - name: unit-tests-net60
     - name: unit-tests-net100
-    - name: unit-tests-net100-csharp14
+    - name: unit-tests-net110
 
 - matrix_name: stable-api-tests
-  matrix_spec: { version: ["5.0", "6.0", "7.0", "8.0", "rapid", "latest"], topology: ["standalone", "sharded-cluster"], auth: "auth", ssl: "nossl", os: "windows-64" }
+  matrix_spec: { version: ["5.0", "6.0", "7.0", "8.0", "9.0", "rapid", "latest"], topology: ["standalone", "sharded-cluster"], auth: "auth", ssl: "nossl", os: "windows-64" }
   display_name: "Stable API ${version} ${topology} ${auth} ${ssl} ${os}"
   run_on:
     - windows-2022-latest-small
   tasks:
     - name: stable-api-tests-net472
-    - name: stable-api-tests-netstandard21
     - name: stable-api-tests-net60
+    - name: stable-api-tests-net100
 
 # Secure tests
 - matrix_name: "secure-tests-windows"
@@ -2476,38 +2461,33 @@ buildvariants:
   tags: ["tests-variant"]
   tasks:
     - name: test-net472
-    - name: test-netstandard21
     - name: test-net60
+    - name: test-net100
 
 - matrix_name: "secure-tests-macOS"
-  matrix_spec: { version: ["5.0", "6.0", "7.0", "8.0", "rapid", "latest"], topology: "replicaset", auth: "auth", ssl: "ssl", os: ["macos-14", "macos-14-arm64"] }
+  matrix_spec: { version: ["5.0", "6.0", "7.0", "8.0", "9.0", "rapid", "latest"], topology: "replicaset", auth: "auth", ssl: "ssl", os: ["macos-14", "macos-14-arm64"] }
   exclude_spec: { version: "5.0", topology: "*", auth: "*", ssl: "*", os: "macos-14-arm64" }
   display_name: "${version} ${topology} ${auth} ${ssl} ${os}"
   tags: ["tests-variant"]
   tasks:
-    - name: test-netstandard21
     - name: test-net60
-  rules:
-    - if: { version: "*", topology: "*", auth: "*", ssl: "*", os: "macos-14-arm64" }
-      then:
-        remove_tasks:
-          - test-netstandard21 # Apple M1 (arm64) cannot load runtimes lower then .NET 6.
+    - name: test-net100
 
 - matrix_name: "secure-tests-linux-2004"
   matrix_spec: { version: ["4.4", "5.0", "6.0", "7.0", "8.0"], topology: "*", auth: "auth", ssl: "ssl", os: "ubuntu-2004" }
   display_name: "${version} ${topology} ${auth} ${ssl} ${os}"
   tags: ["tests-variant"]
   tasks:
-    - name: test-netstandard21
     - name: test-net60
+    - name: test-net100
 
 - matrix_name: "secure-tests-linux-2204"
-  matrix_spec: { version: ["rapid", "latest"], topology: "*", auth: "auth", ssl: "ssl", os: "ubuntu-2204" }
+  matrix_spec: { version: ["9.0", "rapid", "latest"], topology: "*", auth: "auth", ssl: "ssl", os: "ubuntu-2204" }
   display_name: "${version} ${topology} ${auth} ${ssl} ${os}"
   tags: ["tests-variant"]
   tasks:
-    - name: test-netstandard21
     - name: test-net60
+    - name: test-net100
 
 # Unsecure tests
 - matrix_name: "unsecure-tests-windows"
@@ -2516,38 +2496,33 @@ buildvariants:
   tags: ["tests-variant"]
   tasks:
     - name: test-net472
-    - name: test-netstandard21
     - name: test-net60
+    - name: test-net100
 
 - matrix_name: "unsecure-tests-macOS"
-  matrix_spec: { version: ["5.0", "6.0", "7.0", "8.0", "rapid", "latest"], topology: "replicaset", auth: "noauth", ssl: "nossl", os: ["macos-14", "macos-14-arm64"] }
+  matrix_spec: { version: ["5.0", "6.0", "7.0", "8.0", "9.0", "rapid", "latest"], topology: "replicaset", auth: "noauth", ssl: "nossl", os: ["macos-14", "macos-14-arm64"] }
   exclude_spec: { version: "5.0", topology: "*", auth: "*", ssl: "*", os: "macos-14-arm64" }
   display_name: "${version} ${topology} ${auth} ${ssl} ${os}"
   tags: ["tests-variant"]
   tasks:
-    - name: test-netstandard21
     - name: test-net60
-  rules:
-    - if: { version: "*", topology: "*", auth: "*", ssl: "*", os: "macos-14-arm64" }
-      then:
-        remove_tasks:
-          - test-netstandard21 # Apple M1 (arm64) cannot load runtimes lower then .NET 6.
+    - name: test-net100
 
 - matrix_name: "unsecure-tests-linux-2004"
   matrix_spec: { version: ["4.4", "5.0", "6.0", "7.0", "8.0"], topology: "*", auth: "noauth", ssl: "nossl", os: "ubuntu-2004" }
   display_name: "${version} ${topology} ${auth} ${ssl} ${os}"
   tags: ["tests-variant"]
   tasks:
-    - name: test-netstandard21
     - name: test-net60
+    - name: test-net100
 
 - matrix_name: "unsecure-tests-linux-2204"
-  matrix_spec: { version: ["rapid", "latest"], topology: "*", auth: "noauth", ssl: "nossl", os: "ubuntu-2204" }
+  matrix_spec: { version: ["9.0", "rapid", "latest"], topology: "*", auth: "noauth", ssl: "nossl", os: "ubuntu-2204" }
   display_name: "${version} ${topology} ${auth} ${ssl} ${os}"
   tags: ["tests-variant"]
   tasks:
-    - name: test-netstandard21
     - name: test-net60
+    - name: test-net100
 
 # Compression tests
 - matrix_name: "tests-compression-windows"
@@ -2556,38 +2531,33 @@ buildvariants:
   tags: ["tests-variant"]
   tasks:
     - name: test-net472
-    - name: test-netstandard21
     - name: test-net60
+    - name: test-net100
 
 - matrix_name: "tests-compression-macOS"
-  matrix_spec: { compressor : ["snappy", "zstandard"], auth: "noauth", ssl: "nossl", version: ["5.0", "6.0", "7.0", "8.0", "rapid", "latest"], topology: "standalone", os: ["macos-14", "macos-14-arm64"] }
+  matrix_spec: { compressor : ["snappy", "zstandard"], auth: "noauth", ssl: "nossl", version: ["5.0", "6.0", "7.0", "8.0", "9.0", "rapid", "latest"], topology: "standalone", os: ["macos-14", "macos-14-arm64"] }
   exclude_spec: { compressor : "*", auth: "*", ssl: "*", version: "5.0", topology: "*", os: "macos-14-arm64" }
   display_name: "${version} ${compressor} ${topology} ${auth} ${ssl} ${os} "
   tags: ["tests-variant"]
   tasks:
-    - name: test-netstandard21
     - name: test-net60
-  rules:
-    - if: { compressor : "*", auth: "*", ssl: "*", version: "*", topology: "*", os: "macos-14-arm64" }
-      then:
-        remove_tasks:
-          - test-netstandard21 # Apple M1 (arm64) cannot load runtimes lower then .NET 6.
+    - name: test-net100
 
 - matrix_name: "tests-compression-linux-2004"
   matrix_spec: { compressor: "*", auth: "noauth", ssl: "nossl", version: ["4.4", "5.0", "6.0", "7.0", "8.0"], topology: "standalone", os: "ubuntu-2004" }
   display_name: "${version} ${compressor} ${topology} ${auth} ${ssl} ${os} "
   tags: ["tests-variant"]
   tasks:
-    - name: test-netstandard21
     - name: test-net60
+    - name: test-net100
 
 - matrix_name: "tests-compression-linux-2204"
-  matrix_spec: { compressor: "*", auth: "noauth", ssl: "nossl", version: ["rapid", "latest"], topology: "standalone", os: "ubuntu-2204" }
+  matrix_spec: { compressor: "*", auth: "noauth", ssl: "nossl", version: ["9.0", "rapid", "latest"], topology: "standalone", os: "ubuntu-2204" }
   display_name: "${version} ${compressor} ${topology} ${auth} ${ssl} ${os} "
   tags: ["tests-variant"]
   tasks:
-    - name: test-netstandard21
     - name: test-net60
+    - name: test-net100
 
 # Auth tests
 - matrix_name: plain-auth-tests
@@ -2627,48 +2597,54 @@ buildvariants:
     - name: oidc-auth-k8s-gke-task-group
 
 - matrix_name: "ocsp-tests"
-  matrix_spec: { version: ["4.4", "5.0", "6.0", "7.0", "8.0", "rapid", "latest"], auth: "noauth", ssl: "ssl", topology: "standalone", os: "windows-64" }
+  matrix_spec: { version: ["4.4", "5.0", "6.0", "7.0", "8.0", "9.0", "rapid", "latest"], auth: "noauth", ssl: "ssl", topology: "standalone", os: "windows-64" }
   display_name: "OCSP ${version} ${os}"
   batchtime: 20160 # 14 days
   tasks:
     - name: ".ocsp"
 
+# MONGODB-AWS auth: each OS runs every credential scenario it supports against latest on the lowest (net6.0) and newest
+# (net10.0) .NET target framework, and Windows also runs net472.
 - matrix_name: aws-auth-tests-windows
-  matrix_spec: { version: ["4.4", "5.0", "6.0", "7.0", "8.0", "rapid", "latest"], topology: "standalone", os: "windows-64" }
-  display_name: "MONGODB-AWS Auth test ${version} ${os}"
+  matrix_spec: { version: "latest", topology: "standalone", os: "windows-64", framework: ["net472", "net60", "net100"] }
+  display_name: "MONGODB-AWS Auth test ${version} ${os} ${framework}"
   run_on:
     - windows-2022-latest-small
   tasks:
     - name: aws-auth-tests
 
-- matrix_name: aws-auth-tests-linux
-  matrix_spec: { version: ["6.0", "7.0", "8.0", "rapid", "latest"], topology: "standalone", os: "ubuntu-2004" }
-  display_name: "MONGODB-AWS Auth test ${version} ${os}"
+- matrix_name: aws-auth-tests-macos
+  matrix_spec: { version: "latest", topology: "standalone", os: "macos-14", framework: ["net60", "net100"] }
+  display_name: "MONGODB-AWS Auth test ${version} ${os} ${framework}"
   tasks:
     - name: aws-auth-tests
 
-- matrix_name: aws-auth-tests-macos
-  matrix_spec: { version: ["6.0", "7.0", "8.0", "rapid", "latest"], topology: "standalone", os: "macos-14" }
-  display_name: "MONGODB-AWS Auth test ${version} ${os}"
+- matrix_name: aws-auth-tests-ubuntu-2404
+  matrix_spec: { version: "latest", topology: "standalone", os: "ubuntu-2404", framework: ["net60", "net100"] }
+  display_name: "MONGODB-AWS Auth test ${version} ${os} ${framework}"
   tasks:
     - name: aws-auth-tests
 
 - name: gssapi-auth-tests-windows
   run_on:
     - windows-2022-latest-small
+  expansions:
+    OS: "windows-64"
   display_name: "GSSAPI (Kerberos) Auth tests - Windows"
   tasks:
     - name: test-gssapi-net472
-    - name: test-gssapi-netstandard21
     - name: test-gssapi-net60
+    - name: test-gssapi-net100
 
 - name: gssapi-auth-tests-linux
   run_on:
     - ubuntu2004-test
+  expansions:
+    OS: "ubuntu-2004"
   display_name: "GSSAPI (Kerberos) Auth tests - Linux"
   tasks:
-    - name: test-gssapi-netstandard21
     - name: test-gssapi-net60
+    - name: test-gssapi-net100
 
 - matrix_name: "x509-tests"
   matrix_spec: { os: ["ubuntu-2204", "macos-14", "windows-64"], ssl: ["ssl"], version: ["latest"], topology: ["standalone"] }
@@ -2681,29 +2657,29 @@ buildvariants:
   matrix_spec: { version: ["5.0", "6.0", "7.0", "8.0"], auth: "noauth", ssl: "nossl", topology: "sharded-cluster", os: "ubuntu-2004" }
   display_name: "Load Balancer ${version} ${auth} ${ssl} ${os}"
   tasks:
-    - name: "test-load-balancer-netstandard21"
     - name: "test-load-balancer-net60"
+    - name: "test-load-balancer-net100"
 
 - matrix_name: load-balancer-tests-2204
-  matrix_spec: { version: ["rapid", "latest"], auth: "noauth", ssl: "nossl", topology: "sharded-cluster", os: "ubuntu-2204" }
+  matrix_spec: { version: ["9.0", "rapid", "latest"], auth: "noauth", ssl: "nossl", topology: "sharded-cluster", os: "ubuntu-2204" }
   display_name: "Load Balancer ${version} ${auth} ${ssl} ${os}"
   tasks:
-    - name: "test-load-balancer-netstandard21"
     - name: "test-load-balancer-net60"
+    - name: "test-load-balancer-net100"
 
 - matrix_name: load-balancer-tests-secure
   matrix_spec: { version: ["5.0", "6.0", "7.0", "8.0"], auth: "auth", ssl: "ssl", topology: "sharded-cluster", os: "ubuntu-2004" }
   display_name: "Load Balancer ${version} ${auth} ${ssl} ${os}"
   tasks:
-    - name: "test-load-balancer-netstandard21"
     - name: "test-load-balancer-net60"
+    - name: "test-load-balancer-net100"
 
 - matrix_name: load-balancer-tests-secure-2204
-  matrix_spec: { version: ["rapid", "latest"], auth: "auth", ssl: "ssl", topology: "sharded-cluster", os: "ubuntu-2204" }
+  matrix_spec: { version: ["9.0", "rapid", "latest"], auth: "auth", ssl: "ssl", topology: "sharded-cluster", os: "ubuntu-2204" }
   display_name: "Load Balancer ${version} ${auth} ${ssl} ${os}"
   tasks:
-    - name: "test-load-balancer-netstandard21"
     - name: "test-load-balancer-net60"
+    - name: "test-load-balancer-net100"
 
 # Performance tests
 - name: driver-performance-tests
@@ -2741,70 +2717,63 @@ buildvariants:
   matrix_spec: { os: "ubuntu-2204", ssl: ["nossl", "ssl"], version: ["latest"], topology: ["replicaset"] }
   display_name: "Socks5 Proxy ${version} ${os} ${ssl}"
   tasks:
-    - name: test-socks5-proxy-netstandard21
     - name: test-socks5-proxy-net60
+    - name: test-socks5-proxy-net100
 
 - matrix_name: "socks5-proxy-tests-windows"
   matrix_spec: { os: "windows-64", ssl: ["nossl", "ssl"], version: ["latest"], topology: ["replicaset"] }
   display_name: "Socks5 Proxy ${version} ${os} ${ssl}"
   tasks:
     - name: test-socks5-proxy-net472
-    - name: test-socks5-proxy-netstandard21
     - name: test-socks5-proxy-net60
+    - name: test-socks5-proxy-net100
 
 - matrix_name: "socks5-proxy-tests-macos"
   matrix_spec: { os: "macos-14", ssl: ["nossl", "ssl"], version: ["latest"], topology: ["replicaset"] }
   display_name: "Socks5 Proxy ${version} ${os} ${ssl}"
   tasks:
-    - name: test-socks5-proxy-netstandard21
     - name: test-socks5-proxy-net60
+    - name: test-socks5-proxy-net100
 
 # CSFLE tests
 - matrix_name: "csfle-with-mocked-kms-tests-windows"
-  matrix_spec: { os: "windows-64", ssl: "nossl", version: ["4.4", "5.0", "6.0", "7.0", "8.0", "rapid", "latest"], topology: ["replicaset"] }
+  matrix_spec: { os: "windows-64", ssl: "nossl", version: ["4.4", "5.0", "6.0", "7.0", "8.0", "9.0", "rapid", "latest"], topology: ["replicaset"] }
   display_name: "CSFLE Mocked KMS ${version} ${os}"
   tasks:
     - name: test-csfle-with-mocked-kms-tls-net472
-    - name: test-csfle-with-mocked-kms-tls-netstandard21
     - name: test-csfle-with-mocked-kms-tls-net60
+    - name: test-csfle-with-mocked-kms-tls-net100
     - name: test-csfle-with-mongocryptd-net472
-    - name: test-csfle-with-mongocryptd-netstandard21
     - name: test-csfle-with-mongocryptd-net60
+    - name: test-csfle-with-mongocryptd-net100
 
 - matrix_name: "csfle-with-mocked-kms-tests-linux-2004"
   matrix_spec: { os: "ubuntu-2004", ssl: "nossl", version: ["4.4", "5.0", "6.0", "7.0", "8.0"], topology: ["replicaset"] }
   display_name: "CSFLE Mocked KMS ${version} ${os}"
   tasks:
-    - name: test-csfle-with-mocked-kms-tls-netstandard21
     - name: test-csfle-with-mocked-kms-tls-net60
-    - name: test-csfle-with-mongocryptd-netstandard21
+    - name: test-csfle-with-mocked-kms-tls-net100
     - name: test-csfle-with-mongocryptd-net60
+    - name: test-csfle-with-mongocryptd-net100
 
 - matrix_name: "csfle-with-mocked-kms-tests-linux-2204"
-  matrix_spec: { os: "ubuntu-2204", ssl: "nossl", version: ["rapid", "latest"], topology: ["replicaset"] }
+  matrix_spec: { os: "ubuntu-2204", ssl: "nossl", version: ["9.0", "rapid", "latest"], topology: ["replicaset"] }
   display_name: "CSFLE Mocked KMS ${version} ${os}"
   tasks:
-    - name: test-csfle-with-mocked-kms-tls-netstandard21
     - name: test-csfle-with-mocked-kms-tls-net60
-    - name: test-csfle-with-mongocryptd-netstandard21
+    - name: test-csfle-with-mocked-kms-tls-net100
     - name: test-csfle-with-mongocryptd-net60
+    - name: test-csfle-with-mongocryptd-net100
 
 - matrix_name: "csfle-with-mocked-kms-tests-macOS"
-  matrix_spec: { os: ["macos-14", "macos-14-arm64"], ssl: "nossl", version: ["4.4", "5.0", "6.0", "7.0", "8.0", "rapid", "latest"], topology: ["replicaset"] }
+  matrix_spec: { os: ["macos-14", "macos-14-arm64"], ssl: "nossl", version: ["4.4", "5.0", "6.0", "7.0", "8.0", "9.0", "rapid", "latest"], topology: ["replicaset"] }
   exclude_spec: { os: "macos-14-arm64", ssl: "*", version: ["4.4", "5.0"], topology: "*" }
   display_name: "CSFLE Mocked KMS ${version} ${os}"
   tasks:
-    - name: test-csfle-with-mocked-kms-tls-netstandard21
     - name: test-csfle-with-mocked-kms-tls-net60
-    - name: test-csfle-with-mongocryptd-netstandard21
+    - name: test-csfle-with-mocked-kms-tls-net100
     - name: test-csfle-with-mongocryptd-net60
-  rules:
-    - if: { os: "macos-14-arm64", ssl: "*", version: "*", topology: "*" }
-      then:
-        remove_tasks:
-        # Apple M1 (arm64) cannot load runtimes lower then .NET 6.
-          - test-csfle-with-mocked-kms-tls-netstandard21
-          - test-csfle-with-mongocryptd-netstandard21
+    - name: test-csfle-with-mongocryptd-net100
 
 - name: "csfle-with-azure-kms-tests"
   display_name: "CSFLE with AZURE KMS"
@@ -2827,17 +2796,16 @@ buildvariants:
   matrix_spec:
     os: ["macos-14", "windows-64"]
     ssl: "nossl"
-    version: ["5.0", "6.0", "7.0", "8.0", "latest"]
+    version: ["5.0", "6.0", "7.0", "8.0", "9.0", "latest"]
     topology: ["replicaset"]
   display_name: "smoke-tests ${version} on ${os}"
   batchtime: 1440 # 1 day
   tasks:
     - name: test-smoke-tests-net472
-    - name: test-smoke-tests-netcoreapp31
-    - name: test-smoke-tests-net50
     - name: test-smoke-tests-net60
     - name: test-smoke-tests-net80
     - name: test-smoke-tests-net100
+    - name: test-smoke-tests-net110
   rules:
     - if: { version: "*", topology: "*", ssl: "*", os: ["macos-14"] }
       then:
@@ -2853,26 +2821,24 @@ buildvariants:
   display_name: "smoke-tests ${version} on ${os}"
   batchtime: 1440 # 1 day
   tasks:
-    - name: test-smoke-tests-netcoreapp31
-    - name: test-smoke-tests-net50
     - name: test-smoke-tests-net60
     - name: test-smoke-tests-net80
     - name: test-smoke-tests-net100
+    - name: test-smoke-tests-net110
 
 - matrix_name: "smoke-tests-linux-2204"
   matrix_spec:
     os: ["ubuntu-2204"]
     ssl: "nossl"
-    version: ["latest"]
+    version: ["9.0", "latest"]
     topology: ["replicaset"]
   display_name: "smoke-tests ${version} on ${os}"
   batchtime: 1440 # 1 day
   tasks:
-    - name: test-smoke-tests-netcoreapp31
-    - name: test-smoke-tests-net50
     - name: test-smoke-tests-net60
     - name: test-smoke-tests-net80
     - name: test-smoke-tests-net100
+    - name: test-smoke-tests-net110
 
 # Package release variants
 - matrix_name: build-packages
@@ -2890,6 +2856,7 @@ buildvariants:
   display_name: "Validate API compatibility"
   tasks:
     - name: validate-apicompat-task-group
+      disable: true
       depends_on:
         - name: build-packages
           variant: ".build-packages"
@@ -2935,6 +2902,7 @@ buildvariants:
   tags: ["push-packages-myget"]
   tasks:
     - name: push-packages-myget
+      activate: false
       depends_on:
         - name: build-packages
           variant: ".build-packages"
@@ -2951,18 +2919,6 @@ buildvariants:
         - name: push-packages-nuget
           variant: ".push-packages"
 
-- matrix_name: ssdlc-reports
-  matrix_spec:
-    os: "ubuntu-2004"
-  display_name: "SSDLC Reports"
-  tags: ["release-tag"]
-  tasks:
-    - name: generate-ssdlc-reports
-      git_tag_only: true
-      depends_on:
-      - name: push-packages-nuget
-        variant: ".push-packages"
-
 - matrix_name: odata-tests
   batchtime: 720 # 12 hours
   matrix_spec:
@@ -2971,9 +2927,6 @@ buildvariants:
   display_name: "OData tests on ${os} with MongoDB ${version}"
   tasks:
     - name: test-odata
-      depends_on:
-        - name: push-packages-myget
-          variant: ".push-packages-myget"
 
 - matrix_name: odata-tests-linux-2004
   batchtime: 720 # 12 hours
@@ -2983,9 +2936,6 @@ buildvariants:
   display_name: "OData tests on ${os} with MongoDB ${version}"
   tasks:
     - name: test-odata
-      depends_on:
-        - name: push-packages-myget
-          variant: ".push-packages-myget"
 
 - matrix_name: odata-tests-linux-2204
   batchtime: 720 # 12 hours
@@ -2995,9 +2945,6 @@ buildvariants:
   display_name: "OData tests on ${os} with MongoDB ${version}"
   tasks:
     - name: test-odata
-      depends_on:
-        - name: push-packages-myget
-          variant: ".push-packages-myget"
 
 - matrix_name: analyzer-tests
   batchtime: 720 # 12 hours
@@ -3006,9 +2953,6 @@ buildvariants:
   display_name: "Analyzer tests on ${os}"
   tasks:
     - name: test-analyzer
-      depends_on:
-        - name: push-packages-myget
-          variant: ".push-packages-myget"
 
 - matrix_name: efcore-tests
   batchtime: 720 # 12 hours
@@ -3019,9 +2963,6 @@ buildvariants:
   display_name: "Efcore tests on ${os} with MongoDB ${version}"
   tasks:
     - name: test-efcore
-      depends_on:
-        - name: push-packages-myget
-          variant: ".push-packages-myget"
 
 - matrix_name: efcore-tests-linux-2004
   batchtime: 720 # 12 hours
@@ -3032,9 +2973,6 @@ buildvariants:
   display_name: "Efcore tests on ${os} with MongoDB ${version}"
   tasks:
     - name: test-efcore
-      depends_on:
-        - name: push-packages-myget
-          variant: ".push-packages-myget"
 
 - matrix_name: efcore-tests-linux-2204
   batchtime: 720 # 12 hours
@@ -3045,6 +2983,14 @@ buildvariants:
   display_name: "Efcore tests on ${os} with MongoDB ${version}"
   tasks:
     - name: test-efcore
-      depends_on:
-        - name: push-packages-myget
-          variant: ".push-packages-myget"
+
+- name: sbom
+  display_name: "SBOM"
+  allowed_requesters: ["commit"]
+  stepback: false
+  paths:
+    - sbom.json
+  run_on:
+    - ubuntu2004-small
+  tasks:
+    - name: upload-sbom

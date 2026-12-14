@@ -1,17 +1,17 @@
-﻿/* Copyright 2019-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -31,6 +31,7 @@ using MongoDB.Driver.Core.TestHelpers;
 using MongoDB.Driver.Core.TestHelpers.JsonDrivenTests;
 using MongoDB.Driver.Core.TestHelpers.Logging;
 using MongoDB.Driver.Core.TestHelpers.XunitExtensions;
+using MongoDB.Driver.Support;
 using MongoDB.Driver.Tests.JsonDrivenTests;
 using Xunit.Abstractions;
 using Xunit.Sdk;
@@ -39,7 +40,6 @@ namespace MongoDB.Driver.Tests.Specifications.Runner
 {
     public abstract class MongoClientJsonDrivenTestRunnerBase : LoggableTestClass
     {
-        // private fields
         private bool _async;
         private readonly string _collectionNameKey = "collection_name";
         private readonly string _databaseNameKey = "database_name";
@@ -72,14 +72,11 @@ namespace MongoDB.Driver.Tests.Specifications.Runner
 
         protected BsonDocument LastKnownClusterTime { get; set; }
 
-        // public constructors
         public MongoClientJsonDrivenTestRunnerBase(ITestOutputHelper testOutputHelper)
             : base(testOutputHelper)
         {
         }
 
-        // Protected
-        // Virtual properties
         protected virtual HashSet<string> DefaultCommandsToNotCapture => _defaultCommandsToNotCapture;
 
         protected virtual string[] ExpectedSharedColumns => _expectedSharedColumns;
@@ -106,7 +103,6 @@ namespace MongoDB.Driver.Tests.Specifications.Runner
 
         protected IDictionary<string, object> ObjectMap => _objectMap;
 
-        // Virtual methods
         protected virtual void AssertEvent(object actualEvent, BsonDocument expectedEvent)
         {
             AssertEvent(actualEvent, expectedEvent, null);
@@ -453,7 +449,7 @@ namespace MongoDB.Driver.Tests.Specifications.Runner
                 IServerSelector failPointServerSelector;
                 if (settings.DirectConnection)
                 {
-                    var serverAddress = EndPointHelper.Parse(settings.Server.ToString());
+                    var serverAddress = settings.Server.ToEndPoint();
                     failPointServerSelector = new EndPointServerSelector(serverAddress);
                 }
                 else
@@ -535,7 +531,6 @@ namespace MongoDB.Driver.Tests.Specifications.Runner
             actualDocuments.Should().BeEquivalentToWithComparer(expectedDocuments, BsonValueEquivalencyComparer.Instance);
         }
 
-        // private methods
         private ReadPreference ReadPreferenceFromBsonValue(BsonValue value)
         {
             if (value.BsonType == BsonType.String)

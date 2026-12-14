@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -302,7 +303,6 @@ namespace MongoDB.Driver.Core.Operations
             return false;
         }
 
-        // nested types
         private class Batch
         {
             public WriteRequestType BatchType;
@@ -314,14 +314,12 @@ namespace MongoDB.Driver.Core.Operations
 
         private class BatchHelper
         {
-            // private fields
             private readonly List<BulkWriteBatchResult> _batchResults = new List<BulkWriteBatchResult>();
             private bool _hasWriteErrors;
             private readonly bool _isOrdered;
             private List<WriteRequestWithIndex> _unprocessed;
-            private WriteConcern _writeConcern;
+            private readonly WriteConcern _writeConcern;
 
-            // constructors
             public BatchHelper(IEnumerable<WriteRequest> requests, bool ordered, WriteConcern writeConcern)
             {
                 Ensure.IsNotNull(requests, nameof(requests));
@@ -336,7 +334,6 @@ namespace MongoDB.Driver.Core.Operations
                 }
             }
 
-            // public methods
             public IEnumerable<Batch> GetBatches()
             {
                 if (_unprocessed.Count == 0)
@@ -361,7 +358,6 @@ namespace MongoDB.Driver.Core.Operations
                 return combiner.CreateResultOrThrowIfHasErrors(connectionId, _unprocessed.Select(r => r.Request).ToList());
             }
 
-            // private methods
             private Batch GetNextBatch()
             {
                 var batchType = _unprocessed[0].Request.RequestType;

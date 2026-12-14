@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2016-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using MongoDB.Bson;
@@ -103,10 +104,8 @@ namespace MongoDB.Driver
     public sealed class Collation : IEquatable<Collation>, IConvertibleToBsonDocument
     {
         #region static
-        // private static fields
         private static readonly Collation __simple = new Collation("simple");
 
-        // public static properties
         /// <summary>
         /// Gets the simple binary compare collation.
         /// </summary>
@@ -115,7 +114,6 @@ namespace MongoDB.Driver
             get { return __simple; }
         }
 
-        // public static methods
         /// <summary>
         /// Creates a Collation instance from a BsonDocument.
         /// </summary>
@@ -169,7 +167,6 @@ namespace MongoDB.Driver
                 backwards);
         }
 
-        // internal static methods
         internal static CollationAlternate ToCollationAlternate(string value)
         {
             switch (value)
@@ -259,7 +256,6 @@ namespace MongoDB.Driver
         }
         #endregion
 
-        // private fields
         private readonly CollationAlternate? _alternate;
         private readonly bool? _backwards;
         private readonly CollationCaseFirst? _caseFirst;
@@ -270,7 +266,6 @@ namespace MongoDB.Driver
         private readonly bool? _numericOrdering;
         private readonly CollationStrength? _strength;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="Collation" /> class.
         /// </summary>
@@ -305,7 +300,6 @@ namespace MongoDB.Driver
             _backwards = backwards.WithDefault(null);
         }
 
-        // public properties
         /// <summary>
         /// Gets whether spaces and punctuation are considered base characters.
         /// </summary>
@@ -378,7 +372,6 @@ namespace MongoDB.Driver
             get { return _strength; }
         }
 
-        // public methods
         /// <summary>
         /// Indicates whether the current object is equal to another object of the same type.
         /// </summary>

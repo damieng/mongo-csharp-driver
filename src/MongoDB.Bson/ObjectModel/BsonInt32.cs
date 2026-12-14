@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using MongoDB.Bson.IO;
@@ -25,25 +25,23 @@ namespace MongoDB.Bson
     public class BsonInt32 : BsonValue, IComparable<BsonInt32>, IEquatable<BsonInt32>
     {
         #region static
-        const int __minPrecreatedValue = -100;
-        const int __maxPrecreatedValue = 100;
-        private static readonly BsonInt32[] __precreatedInstances = new BsonInt32[__maxPrecreatedValue - __minPrecreatedValue + 1];
+        private const int MinPrecreatedValue = -100;
+        private const int MaxPrecreatedValue = 100;
+        private static readonly BsonInt32[] __precreatedInstances = new BsonInt32[MaxPrecreatedValue - MinPrecreatedValue + 1];
 
         static BsonInt32()
         {
-            for (var i = __minPrecreatedValue; i <= __maxPrecreatedValue; i++)
+            for (var i = MinPrecreatedValue; i <= MaxPrecreatedValue; i++)
             {
                 var precreatedInstance = new BsonInt32(i);
-                var index = i - __minPrecreatedValue;
+                var index = i - MinPrecreatedValue;
                 __precreatedInstances[index] = precreatedInstance;
             }
         }
         #endregion
 
-        // private fields
         private readonly int _value;
 
-        // constructors
         /// <summary>
         /// Creates a new instance of the BsonInt32 class.
         /// </summary>
@@ -53,7 +51,6 @@ namespace MongoDB.Bson
             _value = value;
         }
 
-        // public properties
         /// <summary>
         /// Gets the BsonType of this BsonValue.
         /// </summary>
@@ -70,7 +67,6 @@ namespace MongoDB.Bson
             get { return _value; }
         }
 
-        // public operators
         /// <summary>
         /// Converts an int to a BsonInt32.
         /// </summary>
@@ -78,9 +74,9 @@ namespace MongoDB.Bson
         /// <returns>A BsonInt32.</returns>
         public static implicit operator BsonInt32(int value)
         {
-            if (value >= __minPrecreatedValue && value <= __maxPrecreatedValue)
+            if (value >= MinPrecreatedValue && value <= MaxPrecreatedValue)
             {
-                var index = value - __minPrecreatedValue;
+                var index = value - MinPrecreatedValue;
                 return __precreatedInstances[index];
             }
             return new BsonInt32(value);
@@ -109,13 +105,12 @@ namespace MongoDB.Bson
             return lhs.OperatorEqualsImplementation(rhs);
         }
 
-        // public static methods
         /// <summary>
         /// Creates a new BsonInt32.
         /// </summary>
         /// <param name="value">An object to be mapped to a BsonInt32.</param>
         /// <returns>A BsonInt32 or null.</returns>
-        public new static BsonInt32 Create(object value)
+        public static new BsonInt32 Create(object value)
         {
             if (value == null)
             {
@@ -125,7 +120,6 @@ namespace MongoDB.Bson
             return (BsonInt32)BsonTypeMapper.MapToBsonValue(value, BsonType.Int32);
         }
 
-        // public methods
         /// <summary>
         /// Compares this BsonInt32 to another BsonInt32.
         /// </summary>
@@ -264,7 +258,6 @@ namespace MongoDB.Bson
             return JsonConvert.ToString(_value);
         }
 
-        // protected methods
         /// <inheritdoc/>
         protected override TypeCode IConvertibleGetTypeCodeImplementation()
         {
@@ -394,7 +387,7 @@ namespace MongoDB.Bson
                 return _value == (int)rhsDecimal128.Value; // use == instead of Equals so NaN is handled correctly
             }
 
-            return this.Equals(rhs);
+            return Equals(rhs);
         }
     }
 }

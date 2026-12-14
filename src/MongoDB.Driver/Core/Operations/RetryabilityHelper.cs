@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -29,14 +30,12 @@ namespace MongoDB.Driver.Core.Operations
     /// </summary>
     internal static class RetryabilityHelper
     {
-        // private constants
         private const string ResumableChangeStreamErrorLabel = "ResumableChangeStreamError";
         private const string RetryableWriteErrorLabel = "RetryableWriteError";
         private const string RetryableErrorLabel = "RetryableError";
         private const string SystemOverloadedErrorLabel = "SystemOverloadedError";
         public const string NoWritesPerformedErrorLabel = "NoWritesPerformed";
 
-        // private static fields
         private static readonly HashSet<ServerErrorCode> __resumableChangeStreamErrorCodes;
         private static readonly HashSet<Type> __resumableChangeStreamExceptions;
         private static readonly HashSet<Type> __retryableReadExceptions;
@@ -45,7 +44,6 @@ namespace MongoDB.Driver.Core.Operations
         private static readonly HashSet<ServerErrorCode> __retryableWriteErrorCodes;
         private static readonly HashSet<string> __saslCommands;
 
-        // static constructor
         static RetryabilityHelper()
         {
             var resumableAndRetryableExceptions = new HashSet<Type>()
@@ -106,7 +104,6 @@ namespace MongoDB.Driver.Core.Operations
             };
         }
 
-        // public static methods
         public static void AddRetryableWriteErrorLabelIfRequired(MongoException exception, ConnectionDescription connectionDescription)
         {
             if (ShouldRetryableWriteExceptionLabelBeAdded(exception, connectionDescription))
@@ -118,30 +115,57 @@ namespace MongoDB.Driver.Core.Operations
         /// <summary>
         /// Implements an exponential backoff with jitter algorithm to determine the delay used by client backpressure retries.
         /// </summary>
-        public static int GetRetryDelayMs(IRandom random, int attempt, double backoffBase, int backoffInitial, int backoffMax)
+        public static int GetRetryDelayMs(IRandom random, int attempt, double backoffBase, long backoffInitial, int backoffMax)
         {
             Ensure.IsNotNull(random, nameof(random));
             Ensure.IsGreaterThanZero(attempt, nameof(attempt));
             Ensure.IsGreaterThanZero(backoffBase, nameof(backoffBase));
             Ensure.IsGreaterThanZero(backoffInitial, nameof(backoffInitial));
-            Ensure.IsGreaterThan(backoffMax, backoffInitial, nameof(backoffMax));
+            Ensure.IsGreaterThanZero(backoffMax, nameof(backoffMax));
 
             var j = random.NextDouble();
-            return (int)(j * Math.Min(backoffMax, backoffInitial * Math.Pow(backoffBase, attempt - 1)));
+            return (int)(j * Math.Min(backoffMax, backoffInitial * Math.Pow(backoffBase, attempt)));
         }
 
         /// <summary>
         /// Gets the operation retry backoff delay used for operation retries under client backpressure.
         /// </summary>
-        public static TimeSpan GetOperationRetryBackoffDelay(int attempt, IRandom random)
+        /// <param name="attempt">The retry attempt number.</param>
+        /// <param name="random">The random number generator.</param>
+        /// <param name="baseBackoffMs">
+        /// A server-supplied backoff base (from the overload error's <c>baseBackoffMS</c> field) that overrides
+        /// the driver's default initial backoff, or <see langword="null"/> to use the default.
+        /// </param>
+        public static TimeSpan GetOperationRetryBackoffDelay(int attempt, IRandom random, long? baseBackoffMs = null)
         {
             return TimeSpan.FromMilliseconds(
                 GetRetryDelayMs(
                     random,
                     attempt,
                     OperationRetryBackpressureConstants.BasePowerBackoff,
-                    OperationRetryBackpressureConstants.InitialBackoff,
+                    baseBackoffMs ?? OperationRetryBackpressureConstants.InitialBackoff,
                     OperationRetryBackpressureConstants.MaxBackoff));
+        }
+
+        /// <summary>
+        /// Reads a server-supplied backoff override (the <c>baseBackoffMS</c> field) from a retryable overload error,
+        /// or <see langword="null"/> when absent. Only <see cref="MongoCommandException"/> results are inspected; a
+        /// missing, non-integer, or non-positive value is treated as absent.
+        /// </summary>
+        public static long? GetBaseBackoffMs(Exception exception)
+        {
+            if (exception is MongoCommandException { Result: { } result } &&
+                result.TryGetValue("baseBackoffMS", out var value) &&
+                value.BsonType is BsonType.Int32 or BsonType.Int64)
+            {
+                var ms = value.ToInt64();
+                if (ms > 0)
+                {
+                    return ms;
+                }
+            }
+
+            return null;
         }
 
         public static bool IsCommandRetryable(BsonDocument command)
@@ -158,7 +182,7 @@ namespace MongoDB.Driver.Core.Operations
             {
                 return true;
             }
-            if (exception is MongoCursorNotFoundException or MongoConnectionPoolPausedException )
+            if (exception is MongoCursorNotFoundException or MongoConnectionPoolPausedException)
             {
                 return true;
             }
@@ -233,7 +257,6 @@ namespace MongoDB.Driver.Core.Operations
             return exception is MongoException mongoException && mongoException.HasErrorLabel(NoWritesPerformedErrorLabel);
         }
 
-        // private static methods
         private static bool IsNetworkException(Exception exception)
         {
             return exception is MongoConnectionException mongoConnectionException && mongoConnectionException.IsNetworkException;

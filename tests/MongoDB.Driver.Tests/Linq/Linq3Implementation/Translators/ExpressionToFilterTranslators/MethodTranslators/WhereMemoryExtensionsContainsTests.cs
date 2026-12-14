@@ -1,4 +1,4 @@
-﻿/* Copyright 2010-present MongoDB Inc.
+/* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -28,7 +28,7 @@ using Xunit;
 
 namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionToFilterTranslators.MethodTranslators;
 
-#if NET6_0_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#if NET6_0_OR_GREATER
 // Regression test for CSHARP-5749.
 public class WhereMemoryExtensionsContainsTests : LinqIntegrationTest<WhereMemoryExtensionsContainsTests.ClassFixture>
 {
@@ -176,7 +176,7 @@ public class WhereMemoryExtensionsContainsTests : LinqIntegrationTest<WhereMemor
 
     private Expression<Func<T, bool>> Rewrite<T>(Expression<Func<T, bool>> predicate)
     {
-        return (Expression<Func<T,bool>>)new EnumerableToMemoryExtensionsRewriter().Visit(predicate);
+        return (Expression<Func<T, bool>>)new EnumerableToMemoryExtensionsRewriter().Visit(predicate);
     }
 
     public class EnumerableToMemoryExtensionsRewriter : ExpressionVisitor

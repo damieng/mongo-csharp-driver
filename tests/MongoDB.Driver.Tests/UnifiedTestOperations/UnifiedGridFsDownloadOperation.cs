@@ -1,17 +1,17 @@
-﻿/* Copyright 2020-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Threading;
@@ -23,12 +23,12 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
 {
     public class UnifiedGridFsDownloadOperation : IUnifiedEntityTestOperation
     {
-        private readonly IGridFSBucket _bucket;
-        private readonly ObjectId _id;
+        private readonly GridFSBucket _bucket;
+        private readonly BsonValue _id;
 
         public UnifiedGridFsDownloadOperation(
-            IGridFSBucket bucket,
-            ObjectId id)
+            GridFSBucket bucket,
+            BsonValue id)
         {
             _bucket = bucket;
             _id = id;
@@ -76,21 +76,23 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
         {
             var bucket = _entityMap.Buckets[targetBucketId];
 
-            ObjectId? id = null;
+            BsonValue id = null;
 
             foreach (var argument in arguments)
             {
                 switch (argument.Name)
                 {
                     case "id":
-                        id = argument.Value.AsObjectId;
+                        id = argument.Value;
                         break;
                     default:
                         throw new FormatException($"Invalid GridFsDownloadOperation argument name: '{argument.Name}'.");
                 }
             }
 
-            return new UnifiedGridFsDownloadOperation(bucket, id.Value);
+            return new UnifiedGridFsDownloadOperation(
+                bucket,
+                id ?? throw new FormatException("GridFsDownloadOperation argument 'id' is required."));
         }
     }
 }

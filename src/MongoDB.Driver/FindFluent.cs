@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Text;
@@ -25,13 +26,11 @@ namespace MongoDB.Driver
 {
     internal class FindFluent<TDocument, TProjection> : FindFluentBase<TDocument, TProjection>
     {
-        // private fields
         private readonly IMongoCollection<TDocument> _collection;
         private FilterDefinition<TDocument> _filter;
         private readonly FindOptions<TDocument, TProjection> _options;
         private readonly IClientSessionHandle _session;
 
-        // constructors
         public FindFluent(IClientSessionHandle session, IMongoCollection<TDocument> collection, FilterDefinition<TDocument> filter, FindOptions<TDocument, TProjection> options)
         {
             _session = session; // can be null
@@ -40,7 +39,6 @@ namespace MongoDB.Driver
             _options = Ensure.IsNotNull(options, nameof(options));
         }
 
-        // public properties
         public override FilterDefinition<TDocument> Filter
         {
             get { return _filter; }
@@ -52,39 +50,10 @@ namespace MongoDB.Driver
             get { return _options; }
         }
 
-        // public methods
         public override IFindFluent<TDocument, TResult> As<TResult>(IBsonSerializer<TResult> resultSerializer)
         {
             var projection = Builders<TDocument>.Projection.As<TResult>(resultSerializer);
             return Project(projection);
-        }
-
-        [Obsolete("Use CountDocuments instead.")]
-        public override long Count(CancellationToken cancellationToken)
-        {
-            var options = CreateCountOptions();
-            if (_session == null)
-            {
-                return _collection.Count(_filter, options, cancellationToken);
-            }
-            else
-            {
-                return _collection.Count(_session, _filter, options, cancellationToken);
-            }
-        }
-
-        [Obsolete("Use CountDocumentsAsync instead.")]
-        public override Task<long> CountAsync(CancellationToken cancellationToken)
-        {
-            var options = CreateCountOptions();
-            if (_session == null)
-            {
-                return _collection.CountAsync(_filter, options, cancellationToken);
-            }
-            else
-            {
-                return _collection.CountAsync(_session, _filter, options, cancellationToken);
-            }
         }
 
         public override long CountDocuments(CancellationToken cancellationToken)
@@ -137,9 +106,6 @@ namespace MongoDB.Driver
                 MaxTime = _options.MaxTime,
                 Min = _options.Min,
                 NoCursorTimeout = _options.NoCursorTimeout,
-#pragma warning disable 618
-                OplogReplay = _options.OplogReplay,
-#pragma warning restore 618
                 Projection = projection,
                 ReturnKey = _options.ReturnKey,
                 ShowRecordId = _options.ShowRecordId,
@@ -267,7 +233,6 @@ namespace MongoDB.Driver
             return sb.ToString();
         }
 
-        // private methods
         private CountOptions CreateCountOptions()
         {
             return new CountOptions
@@ -285,7 +250,7 @@ namespace MongoDB.Driver
         {
             var args = new RenderArgs<TDocument>(
                 _collection.DocumentSerializer,
-                _collection.Settings.SerializerRegistry,
+                _collection.Settings.SerializationDomain,
                 renderForFind: renderForFind,
                 translationOptions: translationOptions);
 

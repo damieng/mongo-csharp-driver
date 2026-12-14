@@ -1,17 +1,17 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -30,7 +30,7 @@ namespace MongoDB.Bson.Tests.IO
         [Fact]
         public void Bookmarks_should_work()
         {
-            var document = new BsonDocument { { "x", 1 }, { "y", 2 }, { "z", new BsonDocument { { "a", "a"}, { "b", "b" } } } };
+            var document = new BsonDocument { { "x", 1 }, { "y", 2 }, { "z", new BsonDocument { { "a", "a" }, { "b", "b" } } } };
 
             using var memoryStream = new MemoryStream(document.ToBson());
             using var bsonReader = new BsonBinaryReader(memoryStream);
@@ -434,8 +434,7 @@ namespace MongoDB.Bson.Tests.IO
             stream.Position.Should().Be(stream.Length);
         }
 
-        // private methods
-        private static string __hexDigits = "0123456789abcdef";
+        private static readonly string __hexDigits = "0123456789abcdef";
 
         private byte[] DecodeByteString(string byteString)
         {
@@ -457,7 +456,6 @@ namespace MongoDB.Bson.Tests.IO
             return bytes.ToArray();
         }
 
-        // nested classes
         private class CWithRawBsonArray : IDisposable
         {
             public int Id { get; set; }

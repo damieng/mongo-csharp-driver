@@ -1,17 +1,17 @@
-﻿/* Copyright 2021-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -35,13 +35,11 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
     [Trait("Category", "Integration")]
     public class CrudProseTests : LoggableTestClass
     {
-        // public constructors
         public CrudProseTests(ITestOutputHelper output) :
             base(output)
         {
         }
 
-        // public methods
         // https://github.com/mongodb/specifications/blob/7517681e6a3186cb7f3114314a9fe1bc3a747b9f/source/crud/tests/README.md?plain=1#L13
         [Fact]
         public void WriteConcernError_details_should_expose_writeConcernError_errInfo()
@@ -152,13 +150,13 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         // https://github.com/mongodb/specifications/blob/7517681e6a3186cb7f3114314a9fe1bc3a747b9f/source/crud/tests/README.md?plain=1#L68C8-L68C104
         [Theory]
         [ParameterAttributeData]
-        public async Task MongoClient_bulkWrite_splits_batches_on_maxWriteBatchSize([Values(true, false)]bool async)
+        public async Task MongoClient_bulkWrite_splits_batches_on_maxWriteBatchSize([Values(true, false)] bool async)
         {
             RequireServer.Check().Supports(Feature.ClientBulkWrite);
             var maxBatchCount = DriverTestConfiguration.GetConnectionDescription().MaxBatchCount;
             var models = Enumerable
                 .Range(0, maxBatchCount + 1)
-                .Select(_ => new BulkWriteInsertOneModel<BsonDocument>("db.coll", new BsonDocument{ { "a", "b" } }))
+                .Select(_ => new BulkWriteInsertOneModel<BsonDocument>("db.coll", new BsonDocument { { "a", "b" } }))
                 .ToArray();
 
             var eventCapturer = new EventCapturer().Capture<CommandStartedEvent>(e => e.CommandName == "bulkWrite");
@@ -176,7 +174,7 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         // https://github.com/mongodb/specifications/blob/7517681e6a3186cb7f3114314a9fe1bc3a747b9f/source/crud/tests/README.md?plain=1#L96
         [Theory]
         [ParameterAttributeData]
-        public async Task MongoClient_bulkWrite_splits_batches_on_maxMessageSizeBytes([Values(true, false)]bool async)
+        public async Task MongoClient_bulkWrite_splits_batches_on_maxMessageSizeBytes([Values(true, false)] bool async)
         {
             RequireServer.Check().Supports(Feature.ClientBulkWrite);
             var connectionDescription = DriverTestConfiguration.GetConnectionDescription();
@@ -204,7 +202,7 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         // https://github.com/mongodb/specifications/blob/7517681e6a3186cb7f3114314a9fe1bc3a747b9f/source/crud/tests/README.md?plain=1#L136
         [Theory]
         [ParameterAttributeData]
-        public async Task MongoClient_bulkWrite_collects_WriteConcernError_across_batches([Values(true, false)]bool async)
+        public async Task MongoClient_bulkWrite_collects_WriteConcernError_across_batches([Values(true, false)] bool async)
         {
             RequireServer.Check().Supports(Feature.ClientBulkWrite);
             var maxBatchCount = DriverTestConfiguration.GetConnectionDescription().MaxBatchCount;
@@ -222,7 +220,7 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
             }";
             var models = Enumerable
                 .Range(0, maxBatchCount + 1)
-                .Select(_ => new BulkWriteInsertOneModel<BsonDocument>("db.coll", new BsonDocument{ { "a", "b" } }))
+                .Select(_ => new BulkWriteInsertOneModel<BsonDocument>("db.coll", new BsonDocument { { "a", "b" } }))
                 .ToArray();
 
             var eventCapturer = new EventCapturer().Capture<CommandStartedEvent>(e => e.CommandName == "bulkWrite");
@@ -467,7 +465,7 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         // https://github.com/mongodb/specifications/blob/7517681e6a3186cb7f3114314a9fe1bc3a747b9f/source/crud/tests/README.md?plain=1#L602
         [Theory]
         [ParameterAttributeData]
-        public async Task MongoClient_bulkWrite_throws_if_no_operations_can_be_added_big_document([Values(true, false)]bool async)
+        public async Task MongoClient_bulkWrite_throws_if_no_operations_can_be_added_big_document([Values(true, false)] bool async)
         {
             RequireServer.Check().Supports(Feature.ClientBulkWrite);
             var maxMessageSize = DriverTestConfiguration.GetConnectionDescription().MaxMessageSize;
@@ -494,7 +492,7 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         // https://github.com/mongodb/specifications/blob/7517681e6a3186cb7f3114314a9fe1bc3a747b9f/source/crud/tests/README.md?plain=1#L602
         [Theory]
         [ParameterAttributeData]
-        public async Task MongoClient_bulkWrite_throws_if_no_operations_can_be_added_big_namespace([Values(true, false)]bool async)
+        public async Task MongoClient_bulkWrite_throws_if_no_operations_can_be_added_big_namespace([Values(true, false)] bool async)
         {
             RequireServer.Check().Supports(Feature.ClientBulkWrite);
             var maxMessageSize = DriverTestConfiguration.GetConnectionDescription().MaxMessageSize;
@@ -521,7 +519,7 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
         // https://github.com/mongodb/specifications/blob/7517681e6a3186cb7f3114314a9fe1bc3a747b9f/source/crud/tests/README.md?plain=1#L647
         [Theory]
         [ParameterAttributeData]
-        public async Task MongoClient_bulkWrite_throws_if_auto_encryption_configured([Values(true, false)]bool async)
+        public async Task MongoClient_bulkWrite_throws_if_auto_encryption_configured([Values(true, false)] bool async)
         {
             RequireServer.Check().Supports(Feature.ClientBulkWrite);
 
@@ -688,7 +686,6 @@ namespace MongoDB.Driver.Tests.Specifications.crud.prose_tests
             document.Names.Should().Contain("_id");
         }
 
-        // private methods
         private FailPoint ConfigureFailPoint(string failpointCommand) =>
             FailPoint.Configure(BsonDocument.Parse(failpointCommand));
 

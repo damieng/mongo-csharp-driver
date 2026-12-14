@@ -1,17 +1,17 @@
-﻿/* Copyright 2020-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections;
@@ -33,6 +33,7 @@ using MongoDB.Driver.Core.TestHelpers;
 using MongoDB.Driver.Core.TestHelpers.XunitExtensions;
 using MongoDB.Driver.Encryption;
 using MongoDB.Driver.GridFS;
+using MongoDB.Driver.TestHelpers;
 using MongoDB.Driver.TestHelpers.Core;
 using MongoDB.Driver.Tests.Specifications.client_side_encryption;
 using LogLevel = Microsoft.Extensions.Logging.LogLevel;
@@ -47,13 +48,12 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
 
         #endregion
 
-        // private fields
         private readonly bool _async;
         private readonly Dictionary<string, IEventFormatter> _eventFormatters;
         private readonly LoggingSettings _loggingSettings;
         private readonly BsonDocument _lastKnownClusterTime;
 
-        private readonly Dictionary<string, IGridFSBucket> _buckets = new();
+        private readonly Dictionary<string, GridFSBucket> _buckets = new();
         private readonly Dictionary<string, IEnumerator<ChangeStreamDocument<BsonDocument>>> _changeStreams = new();
         private readonly Dictionary<string, IMongoClient> _clients = new();
         private readonly Dictionary<string, ClientEncryption> _clientEncryptions = new();
@@ -88,10 +88,9 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
             _lastKnownClusterTime = lastKnownClusterTime;
         }
 
-        // public properties
         public bool Async => _async;
 
-        public Dictionary<string, IGridFSBucket> Buckets
+        public Dictionary<string, GridFSBucket> Buckets
         {
             get
             {
@@ -272,7 +271,6 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
             }
         }
 
-        // public methods
         public void AdjustSessionsClusterTime(BsonDocument clusterTime)
         {
             if (clusterTime == null)
@@ -315,7 +313,6 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
             _disposables.Add(disposable);
         }
 
-        // private methods
         private AutoEncryptionOptions ConfigureAutoEncryptionOptions(BsonDocument autoEncryptOpts)
         {
             var extraOptions = new Dictionary<string, object>();
@@ -455,7 +452,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
             }
         }
 
-        private IGridFSBucket CreateBucket(BsonDocument entity, Dictionary<string, IMongoDatabase> databases)
+        private GridFSBucket CreateBucket(BsonDocument entity, Dictionary<string, IMongoDatabase> databases)
         {
             IMongoDatabase database = null;
 
@@ -505,7 +502,6 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
             var retryWrites = true;
             ServerMonitoringMode? serverMonitoringMode = null;
             TimeSpan? serverSelectionTimeout = null;
-            int? waitQueueSize = null;
             TimeSpan? socketTimeout = null;
             TimeSpan? timeout = null;
             var useMultipleShardRouters = false;
@@ -627,9 +623,6 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
                                     break;
                                 case "w":
                                     writeConcern = new WriteConcern(WriteConcern.WValue.Parse(option.Value.ToString()));
-                                    break;
-                                case "waitQueueSize":
-                                    waitQueueSize = option.Value.ToInt32();
                                     break;
                                 case "waitQueueTimeoutMS":
                                     waitQueueTimeout = TimeSpan.FromMilliseconds(option.Value.ToInt32());
@@ -774,9 +767,6 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
                         settings.ReadPreference = readPreference;
                     }
 
-#pragma warning disable CS0618 // Type or member is obsolete
-                    settings.WaitQueueSize = waitQueueSize.GetValueOrDefault(defaultValue: settings.WaitQueueSize);
-#pragma warning restore CS0618 // Type or member is obsolete
                     settings.WaitQueueTimeout = waitQueueTimeout.GetValueOrDefault(defaultValue: settings.WaitQueueTimeout);
                     settings.WriteConcern = writeConcern;
                     settings.HeartbeatInterval = heartbeatFrequency.GetValueOrDefault(defaultValue: TimeSpan.FromMilliseconds(5)); // 5 ms default value for spec tests
@@ -887,6 +877,7 @@ namespace MongoDB.Driver.Tests.UnifiedTestOperations
                 }
             }
 
+            TestServerCertificateValidator.ConfigureKmsTls(options);
             return new ClientEncryption(options);
         }
 

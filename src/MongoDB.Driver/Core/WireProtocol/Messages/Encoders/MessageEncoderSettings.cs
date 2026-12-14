@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections;
@@ -25,8 +26,6 @@ namespace MongoDB.Driver.Core.WireProtocol.Messages.Encoders
         // encoder settings used by the binary encoders
         public const string BinaryDocumentFieldDecryptor = nameof(BinaryDocumentFieldDecryptor);
         public const string BinaryDocumentFieldEncryptor = nameof(BinaryDocumentFieldEncryptor);
-        [Obsolete("Configure serializers instead.")]
-        public const string GuidRepresentation = nameof(GuidRepresentation);
         public const string MaxDocumentSize = nameof(MaxDocumentSize);
         public const string MaxMessageSize = nameof(MaxMessageSize);
         public const string MaxSerializationDepth = nameof(MaxSerializationDepth);
@@ -46,10 +45,8 @@ namespace MongoDB.Driver.Core.WireProtocol.Messages.Encoders
 
     internal sealed class MessageEncoderSettings : IEnumerable<KeyValuePair<string, object>>
     {
-        // fields
         private readonly Dictionary<string, object> _settings = new();
 
-        // methods
         public MessageEncoderSettings Add<T>(string name, T value)
         {
             _settings.Add(name, value);

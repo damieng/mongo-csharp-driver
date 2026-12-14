@@ -1,9 +1,5 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <Import Project="..\BuildProps\Tests.Build.props" />
-
-  <PropertyGroup>
-    <CodeAnalysisRuleSet>..\..\MongoDBTest.ruleset</CodeAnalysisRuleSet>
-  </PropertyGroup>
 
   <PropertyGroup>
     <AssemblyTitle>MongoDB.Driver.Tests</AssemblyTitle>

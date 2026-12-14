@@ -2,7 +2,6 @@
 
   <PropertyGroup>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <CodeAnalysisRuleSet>MongoDB.Driver.Encryption.ruleset</CodeAnalysisRuleSet>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -10,11 +9,11 @@
     <Description>Libmongocrypt wrapper for the .NET driver.</Description>
     <PackageDescription>Libmongocrypt wrapper for the .NET driver.</PackageDescription>
     <BuildInParallel>false</BuildInParallel>
-    <NoWarn>CA1060;CA2101;CA1307;SYSLIB0022;SYSLIB0004</NoWarn>
+    <NoWarn>$(NoWarn);CA1060;CA2101;CA1307;SYSLIB0022;SYSLIB0004</NoWarn>
   </PropertyGroup>
 
   <PropertyGroup>
-    <LibMongoCryptVersion>1.20.0</LibMongoCryptVersion>
+    <LibMongoCryptVersion>1.21.1</LibMongoCryptVersion>
     <LibMongoCryptBaseUrl>https://github.com/mongodb/libmongocrypt/releases/download/$(LibMongoCryptVersion)</LibMongoCryptBaseUrl>
   </PropertyGroup>
 

@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Diagnostics;
@@ -20,6 +21,7 @@ using System.Net;
 using System.Threading;
 using Microsoft.Extensions.Logging;
 using MongoDB.Bson;
+using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Connections;
 using MongoDB.Driver.Core.Events;
 using MongoDB.Driver.Core.Logging;
@@ -30,7 +32,7 @@ namespace MongoDB.Driver.Core.Servers
 {
     internal sealed class ServerMonitor : IServerMonitor
     {
-        private static readonly TimeSpan __minHeartbeatInterval = TimeSpan.FromMilliseconds(500);
+        public static readonly TimeSpan MinHeartbeatInterval = TimeSpan.FromMilliseconds(500);
 
         private readonly ServerDescription _baseDescription;
         private volatile IConnection _connection;
@@ -129,7 +131,6 @@ namespace MongoDB.Driver.Core.Servers
 
         public object Lock => _lock;
 
-        // public methods
         public void CancelCurrentCheck()
         {
             if (IsDisposed())
@@ -209,7 +210,6 @@ namespace MongoDB.Driver.Core.Servers
             _heartbeatDelay?.RequestHeartbeat();
         }
 
-        // private methods
         private IConnection InitializeConnection(OperationContext operationContext) // called setUpConnection in spec
         {
             var connection = _connectionFactory.CreateConnection(_serverId, _endPoint);
@@ -322,7 +322,8 @@ namespace MongoDB.Driver.Core.Servers
 
         private void Heartbeat(CancellationToken cancellationToken)
         {
-            using var operationContext = new OperationContext(null, cancellationToken);
+            using var session = NoCoreSession.NewHandle();
+            using var operationContext = new OperationContext(session, null, cancellationToken);
             CommandWireProtocol<BsonDocument> helloProtocol = null;
             bool processAnother = true;
             while (processAnother && !cancellationToken.IsCancellationRequested)
@@ -414,7 +415,6 @@ namespace MongoDB.Driver.Core.Servers
                         tags: heartbeatHelloResult.Tags,
                         topologyVersion: heartbeatHelloResult.TopologyVersion,
                         type: heartbeatHelloResult.ServerType,
-                        version: WireVersion.ToServerVersion(heartbeatHelloResult.MaxWireVersion),
                         wireVersionRange: new Range<int>(heartbeatHelloResult.MinWireVersion, heartbeatHelloResult.MaxWireVersion));
                 }
                 else
@@ -510,7 +510,7 @@ namespace MongoDB.Driver.Core.Servers
                     HeartbeatDelay newHeartbeatDelay;
                     lock (_lock)
                     {
-                        newHeartbeatDelay = new HeartbeatDelay(metronome.GetNextTickDelay(), __minHeartbeatInterval);
+                        newHeartbeatDelay = new HeartbeatDelay(metronome.GetNextTickDelay(), MinHeartbeatInterval);
 
                         _heartbeatDelay?.Dispose();
                         _heartbeatDelay = newHeartbeatDelay;
@@ -577,7 +577,6 @@ namespace MongoDB.Driver.Core.Servers
             }
         }
 
-        // nested types
         private static class State
         {
             public const int Initial = 0;

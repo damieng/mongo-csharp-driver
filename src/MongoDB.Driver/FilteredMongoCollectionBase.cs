@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2015-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -27,18 +28,15 @@ namespace MongoDB.Driver
 {
     internal abstract class FilteredMongoCollectionBase<TDocument> : MongoCollectionBase<TDocument>, IFilteredMongoCollection<TDocument>
     {
-        // private fields
         private readonly FilterDefinition<TDocument> _filter;
         private readonly IMongoCollection<TDocument> _wrappedCollection;
 
-        // constructors
         public FilteredMongoCollectionBase(IMongoCollection<TDocument> wrappedCollection, FilterDefinition<TDocument> filter)
         {
             _wrappedCollection = wrappedCollection;
             _filter = filter;
         }
 
-        // public properties
         public override CollectionNamespace CollectionNamespace
         {
             get { return _wrappedCollection.CollectionNamespace; }
@@ -74,13 +72,11 @@ namespace MongoDB.Driver
             get { return _wrappedCollection.Settings; }
         }
 
-        // protected properties
         protected IMongoCollection<TDocument> WrappedCollection
         {
             get { return _wrappedCollection; }
         }
 
-        // public methods
         public override IAsyncCursor<TResult> Aggregate<TResult>(PipelineDefinition<TDocument, TResult> pipeline, AggregateOptions options = null, CancellationToken cancellationToken = default(CancellationToken))
         {
             var filteredPipeline = CreateFilteredPipeline(pipeline);
@@ -147,30 +143,6 @@ namespace MongoDB.Driver
         public override Task<BulkWriteResult<TDocument>> BulkWriteAsync(IClientSessionHandle session, IEnumerable<WriteModel<TDocument>> requests, BulkWriteOptions options = null, CancellationToken cancellationToken = default(CancellationToken))
         {
             return _wrappedCollection.BulkWriteAsync(session, CombineModelFilters(requests), options, cancellationToken);
-        }
-
-        [Obsolete("Use CountDocuments or EstimatedDocumentCount instead.")]
-        public override long Count(FilterDefinition<TDocument> filter, CountOptions options = null, CancellationToken cancellationToken = default(CancellationToken))
-        {
-            return _wrappedCollection.Count(CombineFilters(filter), options, cancellationToken);
-        }
-
-        [Obsolete("Use CountDocuments or EstimatedDocumentCount instead.")]
-        public override long Count(IClientSessionHandle session, FilterDefinition<TDocument> filter, CountOptions options = null, CancellationToken cancellationToken = default(CancellationToken))
-        {
-            return _wrappedCollection.Count(session, CombineFilters(filter), options, cancellationToken);
-        }
-
-        [Obsolete("Use CountDocumentsAsync or EstimatedDocumentCountAsync instead.")]
-        public override Task<long> CountAsync(FilterDefinition<TDocument> filter, CountOptions options = null, CancellationToken cancellationToken = default(CancellationToken))
-        {
-            return _wrappedCollection.CountAsync(CombineFilters(filter), options, cancellationToken);
-        }
-
-        [Obsolete("Use CountDocumentsAsync or EstimatedDocumentCountAsync instead.")]
-        public override Task<long> CountAsync(IClientSessionHandle session, FilterDefinition<TDocument> filter, CountOptions options = null, CancellationToken cancellationToken = default(CancellationToken))
-        {
-            return _wrappedCollection.CountAsync(session, CombineFilters(filter), options, cancellationToken);
         }
 
         public override long CountDocuments(FilterDefinition<TDocument> filter, CountOptions options = null, CancellationToken cancellationToken = default(CancellationToken))
@@ -355,7 +327,6 @@ namespace MongoDB.Driver
             return _wrappedCollection.MapReduceAsync(session, map, reduce, options, cancellationToken);
         }
 
-        // private methods
         private FilterDefinition<TDocument> CombineFilters(FilterDefinition<TDocument> filter)
         {
             if (_filter == null)

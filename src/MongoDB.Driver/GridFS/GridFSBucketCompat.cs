@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2016-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System.Collections.Generic;
 using System.IO;
@@ -30,10 +31,8 @@ namespace MongoDB.Driver.GridFS
     /// </summary>
     public class GridFSBucket : GridFSBucket<ObjectId>, IGridFSBucket
     {
-        // private fields
         private readonly GridFSBucket<BsonValue> _bsonValueBucket;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="GridFSBucket" /> class.
         /// </summary>
@@ -45,7 +44,6 @@ namespace MongoDB.Driver.GridFS
             _bsonValueBucket = new GridFSBucket<BsonValue>(database, options);
         }
 
-        // methods
         /// <summary>
         /// Deletes a file from GridFS.
         /// </summary>
@@ -235,7 +233,6 @@ namespace MongoDB.Driver.GridFS
             return id;
         }
 
-        // private methods
         private IEnumerable<GridFSFileInfo> TransformFileInfos(IEnumerable<GridFSFileInfo<ObjectId>> fileInfos)
         {
             return fileInfos.Select(fi => new GridFSFileInfo(fi.BackingDocument));
@@ -243,7 +240,7 @@ namespace MongoDB.Driver.GridFS
 
         private FilterDefinition<GridFSFileInfo<ObjectId>> WrapFilter(FilterDefinition<GridFSFileInfo> filter, ExpressionTranslationOptions translationOptions)
         {
-            var renderedFilter = filter.Render(new(GridFSFileInfoSerializer.Instance, BsonSerializer.SerializerRegistry, translationOptions: translationOptions));
+            var renderedFilter = filter.Render(new(GridFSFileInfoSerializer.Instance, Database.Client.Settings.SerializationDomain, translationOptions: translationOptions));
             return new BsonDocumentFilterDefinition<GridFSFileInfo<ObjectId>>(renderedFilter);
         }
 
@@ -251,7 +248,7 @@ namespace MongoDB.Driver.GridFS
         {
             if (options != null)
             {
-                var renderedSort = options.Sort == null ? null : options.Sort.Render(new(GridFSFileInfoSerializer.Instance, BsonSerializer.SerializerRegistry, translationOptions: translationOptions));
+                var renderedSort = options.Sort == null ? null : options.Sort.Render(new(GridFSFileInfoSerializer.Instance, Database.Client.Settings.SerializationDomain, translationOptions: translationOptions));
                 var wrappedSort = renderedSort == null ? null : new BsonDocumentSortDefinition<GridFSFileInfo<ObjectId>>(renderedSort);
                 return new GridFSFindOptions<ObjectId>
                 {

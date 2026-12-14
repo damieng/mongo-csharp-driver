@@ -19,28 +19,24 @@ using MongoDB.Bson.Serialization.Options;
 
 namespace MongoDB.Bson.Serialization.Serializers
 {
-#if NET5_0_OR_GREATER
+#if NET6_0_OR_GREATER
     /// <summary>
     /// Represents a serializer for Halfs.
     /// </summary>
     public sealed class HalfSerializer : StructSerializerBase<Half>, IRepresentationConfigurable<HalfSerializer>, IRepresentationConverterConfigurable<HalfSerializer>
     {
         #region static
-        // private static fields
         private static readonly HalfSerializer __instance = new HalfSerializer();
 
-        // public static properties
         /// <summary>
         /// Gets the default HalfSerializer.
         /// </summary>
         public static HalfSerializer Instance => __instance;
         #endregion
 
-        // private fields
         private readonly BsonType _representation;
         private readonly RepresentationConverter _converter;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="HalfSerializer"/> class.
         /// </summary>
@@ -82,14 +78,12 @@ namespace MongoDB.Bson.Serialization.Serializers
             _converter = converter;
         }
 
-        // public properties
         /// <inheritdoc/>
         public RepresentationConverter Converter => _converter;
 
         /// <inheritdoc/>
         public BsonType Representation => _representation;
 
-        // public methods
         /// <inheritdoc/>
         public override Half Deserialize(BsonDeserializationContext context, BsonDeserializationArgs args)
         {
@@ -177,7 +171,6 @@ namespace MongoDB.Bson.Serialization.Serializers
             return _representation == representation ? this : new HalfSerializer(representation);
         }
 
-        // explicit interface implementations
         IBsonSerializer IRepresentationConverterConfigurable.WithConverter(RepresentationConverter converter)
         {
             return WithConverter(converter);

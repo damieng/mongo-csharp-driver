@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -29,9 +30,8 @@ namespace MongoDB.Driver.Core.Operations
     internal abstract class BulkUnmixedWriteOperationBase<TWriteRequest> : IWriteOperation<BulkWriteOperationResult>, IExecutableInRetryableWriteContext<BulkWriteOperationResult>
         where TWriteRequest : WriteRequest
     {
-        // fields
         private bool? _bypassDocumentValidation;
-        private CollectionNamespace _collectionNamespace;
+        private readonly CollectionNamespace _collectionNamespace;
         private BsonValue _comment;
         private bool _enableOverloadRetargeting;
         private readonly bool _isOperationRetryable;
@@ -40,11 +40,10 @@ namespace MongoDB.Driver.Core.Operations
         private int? _maxBatchCount;
         private int? _maxBatchLength;
         private MessageEncoderSettings _messageEncoderSettings;
-        private List<TWriteRequest> _requests;
+        private readonly List<TWriteRequest> _requests;
         private bool _retryRequested;
         private WriteConcern _writeConcern = WriteConcern.Acknowledged;
 
-        // constructors
         protected BulkUnmixedWriteOperationBase(
             CollectionNamespace collectionNamespace,
             IEnumerable<TWriteRequest> requests,
@@ -64,7 +63,6 @@ namespace MongoDB.Driver.Core.Operations
             _messageEncoderSettings = messageEncoderSettings;
         }
 
-        // properties
         public bool? BypassDocumentValidation
         {
             get { return _bypassDocumentValidation; }
@@ -139,7 +137,6 @@ namespace MongoDB.Driver.Core.Operations
             set { _writeConcern = Ensure.IsNotNull(value, nameof(value)); }
         }
 
-        // public methods
         public BulkWriteOperationResult Execute(OperationContext operationContext, RetryableWriteContext context) =>
             ExecuteBatches(operationContext, context);
 
@@ -164,12 +161,10 @@ namespace MongoDB.Driver.Core.Operations
             }
         }
 
-        // protected methods
         protected abstract IRetryableWriteOperation<BsonDocument> CreateBatchOperation(Batch batch);
 
         protected abstract bool RequestHasHint(TWriteRequest request);
 
-        // private methods
         private EventContext.OperationIdDisposer BeginOperation() =>
             EventContext.BeginOperation(null, _requests.FirstOrDefault()?.RequestType.ToString().ToLower());
 
@@ -245,7 +240,6 @@ namespace MongoDB.Driver.Core.Operations
             return helper.CreateFinalResultOrThrow(context.Channel);
         }
 
-        // nested types
         private class BatchHelper
         {
             private readonly List<BulkWriteBatchResult> _batchResults = new List<BulkWriteBatchResult>();
@@ -286,7 +280,6 @@ namespace MongoDB.Driver.Core.Operations
                 return combiner.CreateResultOrThrowIfHasErrors(channel?.ConnectionDescription.ConnectionId, remainingRequests);
             }
 
-            // private methods
             private bool ShouldContinue()
             {
                 return !_hasWriteErrors || !_isOrdered;

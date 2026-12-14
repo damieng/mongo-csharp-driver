@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -21,6 +22,7 @@ using System.Linq;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
+using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Connections;
 using MongoDB.Driver.Core.Events;
@@ -33,7 +35,6 @@ namespace MongoDB.Driver.Core.ConnectionPools
 {
     internal sealed partial class ExclusiveConnectionPool
     {
-        // private methods
         private TimeSpan CalculateRemainingTimeout(TimeSpan timeout, Stopwatch stopwatch)
         {
             if (timeout == Timeout.InfiniteTimeSpan)
@@ -76,7 +77,6 @@ namespace MongoDB.Driver.Core.ConnectionPools
             return new TimeoutException(message);
         }
 
-        // nested classes
         internal enum State
         {
             Uninitialized,
@@ -91,7 +91,7 @@ namespace MongoDB.Driver.Core.ConnectionPools
         {
             private static readonly bool[,] __transitions;
             private State _state;
-            private string _poolIdentifier;
+            private readonly string _poolIdentifier;
 
             static PoolState()
             {
@@ -183,13 +183,10 @@ namespace MongoDB.Driver.Core.ConnectionPools
 
         private sealed class AcquireConnectionHelper : IDisposable
         {
-            // private fields
             private readonly ExclusiveConnectionPool _pool;
 
-            private bool _enteredWaitQueue;
             private SemaphoreSlimSignalable.SemaphoreWaitResult _poolQueueWaitResult;
 
-            // constructors
             public AcquireConnectionHelper(ExclusiveConnectionPool pool)
             {
                 _pool = pool;
@@ -265,11 +262,6 @@ namespace MongoDB.Driver.Core.ConnectionPools
 
             public void Dispose()
             {
-                if (_enteredWaitQueue)
-                {
-                    Interlocked.Increment(ref _pool._waitQueueFreeSlots);
-                }
-
                 if (_poolQueueWaitResult == SemaphoreSlimSignalable.SemaphoreWaitResult.Entered)
                 {
                     try
@@ -281,25 +273,6 @@ namespace MongoDB.Driver.Core.ConnectionPools
                         // TODO: log this, but don't throw... it's a bug if we get here
                     }
                 }
-            }
-
-            // private methods
-            private void AcquireWaitQueueSlot()
-            {
-                // enter the wait-queue, deprecated feature
-                int freeSlots;
-                do
-                {
-                    freeSlots = _pool._waitQueueFreeSlots;
-
-                    if (freeSlots == 0)
-                    {
-                        throw MongoWaitQueueFullException.ForConnectionPool(_pool._endPoint);
-                    }
-                }
-                while (Interlocked.CompareExchange(ref _pool._waitQueueFreeSlots, freeSlots - 1, freeSlots) != freeSlots);
-
-                _enteredWaitQueue = true;
             }
 
             private void ThrowIfTimedOut(OperationContext operationContext, Stopwatch stopwatch)
@@ -317,7 +290,6 @@ namespace MongoDB.Driver.Core.ConnectionPools
                 stopwatch.Start();
 
                 _pool._poolState.ThrowIfNotReady();
-                AcquireWaitQueueSlot();
             }
 
             private IConnectionHandle EndCheckingOut(PooledConnection pooledConnection, Stopwatch stopwatch)
@@ -580,7 +552,6 @@ namespace MongoDB.Driver.Core.ConnectionPools
                 }
             }
 
-            // private methods
             private MongoConnectionException CreateConnectionClosedException(Exception ex)
             {
                 var connectionException = new MongoConnectionException(ConnectionId, "The underlying connection was closed.", ex);
@@ -606,9 +577,9 @@ namespace MongoDB.Driver.Core.ConnectionPools
 
         private sealed class AcquiredConnection : IConnectionHandle, ICheckOutReasonTracker
         {
-            private ExclusiveConnectionPool _connectionPool;
+            private readonly ExclusiveConnectionPool _connectionPool;
             private bool _disposed;
-            private ReferenceCounted<PooledConnection> _reference;
+            private readonly ReferenceCounted<PooledConnection> _reference;
 
             public AcquiredConnection(ExclusiveConnectionPool connectionPool, ReferenceCounted<PooledConnection> reference)
             {
@@ -965,7 +936,9 @@ namespace MongoDB.Driver.Core.ConnectionPools
                         throw _pool.CreateTimeoutException(stopwatch.Elapsed, $"Timed out waiting for in connecting queue after {stopwatch.ElapsedMilliseconds}ms.");
                     }
 
-                    return CreateOpenedInternal(new(Timeout.InfiniteTimeSpan, cancellationToken));
+                    using var session = NoCoreSession.NewHandle();
+                    using var operationContext = new OperationContext(session, Timeout.InfiniteTimeSpan, cancellationToken);
+                    return CreateOpenedInternal(operationContext);
                 }
                 catch (Exception ex)
                 {
@@ -1060,7 +1033,6 @@ namespace MongoDB.Driver.Core.ConnectionPools
                 }
             }
 
-            // private methods
             private PooledConnection CreateOpenedInternal(OperationContext operationContext)
             {
                 var stopwatch = StartCreating(operationContext);

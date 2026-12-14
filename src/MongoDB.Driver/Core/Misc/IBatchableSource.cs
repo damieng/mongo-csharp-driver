@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2018-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -26,7 +27,6 @@ namespace MongoDB.Driver.Core.Misc
     /// <typeparam name="T">The type of the items.</typeparam>
     public interface IBatchableSource<out T>
     {
-        // properties
         /// <summary>
         /// Gets a value indicating whether all items were processed.
         /// </summary>
@@ -75,7 +75,6 @@ namespace MongoDB.Driver.Core.Misc
         /// </value>
         int ProcessedCount { get; }
 
-        // methods
         /// <summary>
         /// Advances past the processed items.
         /// </summary>

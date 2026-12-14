@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -30,12 +31,10 @@ namespace MongoDB.Driver
     [BsonSerializer(typeof(MongoDBRefSerializer))]
     public class MongoDBRef : IEquatable<MongoDBRef>
     {
-        // private fields
-        private string _databaseName;
-        private string _collectionName;
-        private BsonValue _id;
+        private readonly string _databaseName;
+        private readonly string _collectionName;
+        private readonly BsonValue _id;
 
-        // constructors
         // default constructor is private and only used for deserialization
         private MongoDBRef()
         {
@@ -72,7 +71,6 @@ namespace MongoDB.Driver
             _id = id;
         }
 
-        // public properties
         /// <summary>
         /// Gets the name of the database that contains the document.
         /// </summary>
@@ -97,7 +95,6 @@ namespace MongoDB.Driver
             get { return _id; }
         }
 
-        // public operators
         /// <summary>
         /// Determines whether two specified MongoDBRef objects have different values.
         /// </summary>
@@ -120,7 +117,6 @@ namespace MongoDB.Driver
             return MongoDBRef.Equals(lhs, rhs);
         }
 
-        // public static methods
         /// <summary>
         /// Determines whether two specified MongoDBRef objects have the same value.
         /// </summary>
@@ -133,7 +129,6 @@ namespace MongoDB.Driver
             return lhs.Equals(rhs);
         }
 
-        // public methods
         /// <summary>
         /// Determines whether this instance and another specified MongoDBRef object have the same value.
         /// </summary>
@@ -193,7 +188,6 @@ namespace MongoDB.Driver
     /// </summary>
     public class MongoDBRefSerializer : ClassSerializerBase<MongoDBRef>, IBsonDocumentSerializer
     {
-        // private constants
         private static class Flags
         {
             public const long CollectionName = 1;
@@ -201,10 +195,8 @@ namespace MongoDB.Driver
             public const long DatabaseName = 4;
         }
 
-        // private fields
         private readonly SerializerHelper _helper;
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="MongoDBRefSerializer"/> class.
         /// </summary>
@@ -218,7 +210,6 @@ namespace MongoDB.Driver
             );
         }
 
-        // public methods
         /// <summary>
         /// Tries to get the serialization info for a member.
         /// </summary>
@@ -255,7 +246,6 @@ namespace MongoDB.Driver
             return true;
         }
 
-        // protected methods
         /// <summary>
         /// Deserializes a value.
         /// </summary>

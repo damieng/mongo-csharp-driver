@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.ObjectModel;
@@ -34,13 +35,11 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToFilter
 {
     internal static class StringExpressionToRegexFilterTranslator
     {
-        // private static fields
         private static readonly IReadOnlyMethodInfoSet __modifierOverloads;
         private static readonly IReadOnlyMethodInfoSet __translatableOverloads;
         private static readonly IReadOnlyMethodInfoSet __withComparisonTypeOverloads;
         private static readonly IReadOnlyMethodInfoSet __withIgnoreCaseAndCultureOverloads;
 
-        // static constructor
         static StringExpressionToRegexFilterTranslator()
         {
             __modifierOverloads = MethodInfoSet.Create(
@@ -72,7 +71,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToFilter
             ]);
         }
 
-        // public static methods
         public static bool CanTranslate(Expression expression)
         {
             if (expression is MethodCallExpression methodCallExpression)
@@ -189,7 +187,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToFilter
             throw new ExpressionNotSupportedException(expression);
         }
 
-        // private static methods
         private static AstFilter CreateRegexFilter(AstFilterField field, Modifiers modifiers, string pattern)
         {
             var combinedPattern = "^" + modifiers.LeadingPattern + pattern + modifiers.TrailingPattern + "$";
@@ -221,6 +218,9 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToFilter
                     case '.': escaped.Append("\\."); break; // dot doesn't really need to be escaped (in a character class) but LINQ2 escaped it
                     case '-': escaped.Append("\\-"); break;
                     case '^': escaped.Append("\\^"); break;
+                    case '\\': escaped.Append("\\\\"); break;
+                    case ']': escaped.Append("\\]"); break;
+                    case '[': escaped.Append("\\["); break;
                     case '\t': escaped.Append("\\t"); break;
                     default: escaped.Append(c); break;
                 }
@@ -565,9 +565,17 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToFilter
                 {
                     var anyOfExpression = arguments[0];
                     anyOf = anyOfExpression.GetConstantValue<char[]>(containingExpression: expression);
+                    if (anyOf == null)
+                    {
+                        throw new ExpressionNotSupportedException(anyOfExpression, because: "anyOf should not be null");
+                    }
+                    if (anyOf.Length == 0)
+                    {
+                        // IndexOfAny returns -1 when anyOf is empty, and the checks above only let Eq and Ne with a comparand >= 0 through
+                        return comparisonOperator == AstComparisonFilterOperator.Eq ? AstFilter.MatchesNothing() : AstFilter.MatchesEverything();
+                    }
                 }
-                else
-                if (method.IsOneOf(StringMethod.IndexOfWithCharOverloads))
+                else if (method.IsOneOf(StringMethod.IndexOfWithCharOverloads))
                 {
                     var valueExpression = arguments[0];
                     var value = valueExpression.GetConstantValue<char>(containingExpression: expression);
@@ -595,7 +603,10 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToFilter
                 }
                 if (anyOf.Length == 1)
                 {
-                    pattern += escapedSet; // verify presence of [escapedSet] at comparand (no brackets needed for single character)
+                    // no brackets needed for a single character, but it has to be escaped for use outside a
+                    // character class instead (which also keeps a literal prefix available to the server for
+                    // the index prefix optimization when this ends up at the beginning of the pattern)
+                    pattern += Regex.Escape(anyOf[0].ToString()); // verify presence of the character at comparand
                 }
                 else
                 {
@@ -712,16 +723,19 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToFilter
         {
             var trimChars = GetEscapedTrimChars(trimExpression);
 
+            // the lookarounds below must be negative so that they also succeed at the start/end of the input
+            // where there is no character to test; a positive form such as (?=[^abc]) fails there, which would
+            // make any value consisting entirely of trim chars unmatchable.
             if (trimChars == null)
             {
-                modifiers.LeadingPattern = modifiers.LeadingPattern + @"\s*(?!\s)";
+                modifiers.LeadingPattern = modifiers.LeadingPattern + @"(?:\s*(?!\s)|(?=\s*$))";
                 modifiers.TrailingPattern = @"(?<!\s)\s*" + modifiers.TrailingPattern;
             }
             else
             {
-                var set = Regex.Escape(trimChars);
-                modifiers.LeadingPattern = modifiers.LeadingPattern + @"[" + set + "]*(^[" + set + "])";
-                modifiers.TrailingPattern = @"(?<[^" + set + "])[" + set + "]*" + modifiers.TrailingPattern;
+                // note: trimChars is already escaped by GetEscapedTrimChars, do not escape it again
+                modifiers.LeadingPattern = modifiers.LeadingPattern + @"(?:[" + trimChars + "]*(?![" + trimChars + "])|(?=[" + trimChars + "]*$))";
+                modifiers.TrailingPattern = @"(?<![" + trimChars + "])[" + trimChars + "]*" + modifiers.TrailingPattern;
             }
 
             return modifiers;
@@ -737,7 +751,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToFilter
             }
             else
             {
-                modifiers.TrailingPattern = @"(?<=[^" + trimChars + "])[" + trimChars + "]*" + modifiers.TrailingPattern;
+                modifiers.TrailingPattern = @"(?<![" + trimChars + "])[" + trimChars + "]*" + modifiers.TrailingPattern;
             }
 
             return modifiers;
@@ -753,13 +767,12 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators.ExpressionToFilter
             }
             else
             {
-                modifiers.LeadingPattern = modifiers.LeadingPattern + @"[" + trimChars + "]*(?=[^" + trimChars + "])";
+                modifiers.LeadingPattern = modifiers.LeadingPattern + @"[" + trimChars + "]*(?![" + trimChars + "])";
             }
 
             return modifiers;
         }
 
-        // nested types
         private class Modifiers
         {
             public Modifiers()

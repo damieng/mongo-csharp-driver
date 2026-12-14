@@ -2,25 +2,23 @@
 set -o errexit  # Exit the script with error if any of the commands fail
 
 DOTNET_ROOT="${DOTNET_ROOT:-./.dotnet}"
-DOTNET_SDK_VERSION="${DOTNET_SDK_VERSION:-10.0}"
+DOTNET_SDK_VERSION="${DOTNET_SDK_VERSION:-}"
 
 echo "runtime: $FRAMEWORK"
 
 if [ -n "$FRAMEWORK" ]; then
-  if [ "$FRAMEWORK" = "net5.0" ]; then
-    RUNTIME_VERSIONS="5.0"
-  elif [ "$FRAMEWORK" = "net6.0" ]; then
+  if [ "$FRAMEWORK" = "net6.0" ]; then
     RUNTIME_VERSIONS="6.0"
   elif [ "$FRAMEWORK" = "net8.0" ]; then
     RUNTIME_VERSIONS="8.0"
   elif [ "$FRAMEWORK" = "net10.0" ]; then
     RUNTIME_VERSIONS="10.0"
-  elif [ "$FRAMEWORK" = "netstandard2.1" ]; then
-    RUNTIME_VERSIONS="3.1"
-  elif [ "$FRAMEWORK" = "netcoreapp3.1" ]; then
-    RUNTIME_VERSIONS="3.1"
+  elif [ "$FRAMEWORK" = "net11.0" ]; then
+    RUNTIME_VERSIONS="11.0"
   fi
 fi
+
+DOTNET_SDK_VERSION="${DOTNET_SDK_VERSION:-11.0}"
 
 RUNTIMES=()
 if [ -n "$RUNTIME_VERSIONS" ]; then
@@ -30,6 +28,9 @@ fi
 
 
 if [[ $OS =~ [Ww]indows.* ]]; then
+  # From .NET 11 the installer prefers .tar.gz on Windows whenever a `tar` is on PATH. On Evergreen that is
+  # GNU tar, which treats `C:\...` as a remote host ("Cannot connect to C: resolve failed"), so force .zip.
+  export DOTNET_INSTALL_SKIP_TAR=1
   echo "Downloading Windows .NET SDK installer into $DOTNET_ROOT folder..."
   curl -Lfo ./dotnet-install.ps1 https://builds.dotnet.microsoft.com/dotnet/scripts/v1/dotnet-install.ps1
   echo "Installing .NET ${DOTNET_SDK_VERSION} SDK..."

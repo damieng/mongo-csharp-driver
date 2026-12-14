@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Buffers.Binary;
@@ -24,7 +25,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using MongoDB.Bson.IO;
 using MongoDB.Driver.Authentication;
-using MongoDB.Driver.Core.Compression;
+using MongoDB.Driver.Compression;
 using MongoDB.Driver.Core.Configuration;
 using MongoDB.Driver.Core.Events;
 using MongoDB.Driver.Core.Logging;
@@ -38,13 +39,12 @@ namespace MongoDB.Driver.Core.Connections
 {
     internal sealed class BinaryConnection : IConnection
     {
-        // fields
         private readonly CommandEventHelper _commandEventHelper;
         private readonly ICompressorSource _compressorSource;
         private ConnectionId _connectionId;
         private readonly IConnectionInitializer _connectionInitializer;
         private ConnectionInitializerContext _connectionInitializerContext;
-        private EndPoint _endPoint;
+        private readonly EndPoint _endPoint;
         private ConnectionDescription _description;
         private bool _failedEventHasBeenRaised;
         private DateTime _lastUsedAtUtc;
@@ -60,7 +60,6 @@ namespace MongoDB.Driver.Core.Connections
         private readonly IStreamFactory _streamFactory;
         private readonly EventLogger<LogCategories.Connection> _eventLogger;
 
-        // constructors
         public BinaryConnection(
             ServerId serverId,
             EndPoint endPoint,
@@ -90,7 +89,6 @@ namespace MongoDB.Driver.Core.Connections
             _socketWriteTimeout = socketWriteTimeout;
         }
 
-        // properties
         public ConnectionId ConnectionId
         {
             get { return _connectionId; }
@@ -140,7 +138,6 @@ namespace MongoDB.Driver.Core.Connections
 
         private bool IsInitializing => _state.Value == State.Initializing;
 
-        // methods
         private void ConnectionFailed(Exception exception)
         {
             if (!_state.TryChange(State.Open, State.Failed) && !_state.TryChange(State.Initializing, State.Failed))
@@ -295,7 +292,14 @@ namespace MongoDB.Driver.Core.Connections
                 }
 
                 helper.FailedOpeningConnection(wrappedException ?? ex);
-                if (wrappedException == null) { throw; } else { throw wrappedException; }
+                if (wrappedException == null)
+                {
+                    throw;
+                }
+                else
+                {
+                    throw wrappedException;
+                }
             }
         }
 
@@ -334,7 +338,14 @@ namespace MongoDB.Driver.Core.Connections
                 }
 
                 helper.FailedOpeningConnection(wrappedException ?? ex);
-                if (wrappedException == null) { throw; } else { throw wrappedException; }
+                if (wrappedException == null)
+                {
+                    throw;
+                }
+                else
+                {
+                    throw wrappedException;
+                }
             }
         }
 
@@ -379,7 +390,14 @@ namespace MongoDB.Driver.Core.Connections
             {
                 var wrappedException = WrapExceptionIfRequired(operationContext, ex, "receiving a message from the server");
                 ConnectionFailed(wrappedException ?? ex);
-                if (wrappedException == null) { throw; } else { throw wrappedException; }
+                if (wrappedException == null)
+                {
+                    throw;
+                }
+                else
+                {
+                    throw wrappedException;
+                }
             }
         }
 
@@ -404,7 +422,14 @@ namespace MongoDB.Driver.Core.Connections
             {
                 var wrappedException = WrapExceptionIfRequired(operationContext, ex, "receiving a message from the server");
                 ConnectionFailed(wrappedException ?? ex);
-                if (wrappedException == null) { throw; } else { throw wrappedException; }
+                if (wrappedException == null)
+                {
+                    throw;
+                }
+                else
+                {
+                    throw wrappedException;
+                }
             }
         }
 
@@ -497,7 +522,14 @@ namespace MongoDB.Driver.Core.Connections
             {
                 var wrappedException = WrapExceptionIfRequired(operationContext, ex, "sending a message to the server");
                 ConnectionFailed(wrappedException ?? ex);
-                if (wrappedException == null) { throw; } else { throw wrappedException; }
+                if (wrappedException == null)
+                {
+                    throw;
+                }
+                else
+                {
+                    throw wrappedException;
+                }
             }
         }
 
@@ -518,7 +550,14 @@ namespace MongoDB.Driver.Core.Connections
             {
                 var wrappedException = WrapExceptionIfRequired(operationContext, ex, "sending a message to the server");
                 ConnectionFailed(wrappedException ?? ex);
-                if (wrappedException == null) { throw; } else { throw wrappedException; }
+                if (wrappedException == null)
+                {
+                    throw;
+                }
+                else
+                {
+                    throw wrappedException;
+                }
             }
         }
 
@@ -604,7 +643,6 @@ namespace MongoDB.Driver.Core.Connections
             _commandEventHelper.EnsureCommandActivityCompleted();
         }
 
-        // private methods
         private void AddBackpressureErrorLabelsIfRequired(MongoConnectionException exception)
         {
             if (exception == null)
@@ -733,7 +771,6 @@ namespace MongoDB.Driver.Core.Connections
             return new MongoConnectionException(_connectionId, message, ex);
         }
 
-        // nested classes
         private class OpenConnectionHelper
         {
             private readonly BinaryConnection _connection;
@@ -810,7 +847,7 @@ namespace MongoDB.Driver.Core.Connections
             private TimeSpan _deserializationDuration;
             private readonly MessageEncoderSettings _messageEncoderSettings;
             private TimeSpan _networkDuration;
-            private int _responseTo;
+            private readonly int _responseTo;
             private Stopwatch _stopwatch;
 
             public ReceiveMessageHelper(BinaryConnection connection, int responseTo, MessageEncoderSettings messageEncoderSettings, ICompressorSource compressorSource)

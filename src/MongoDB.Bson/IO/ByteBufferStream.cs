@@ -1,22 +1,22 @@
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
+using System.Buffers.Binary;
 using System.IO;
 using System.Text;
-using System.Buffers.Binary;
 
 namespace MongoDB.Bson.IO
 {
@@ -26,15 +26,13 @@ namespace MongoDB.Bson.IO
     /// </summary>
     public class ByteBufferStream : BsonStream, IStreamEfficientCopyTo
     {
-        // private fields
-        private IByteBuffer _buffer;
+        private readonly IByteBuffer _buffer;
         private bool _disposed;
         private int _length;
         private readonly bool _ownsBuffer;
         private int _position;
         private readonly byte[] _temp = new byte[12];
 
-        // constructors
         /// <summary>
         /// Initializes a new instance of the <see cref="ByteBufferStream"/> class.
         /// </summary>
@@ -52,7 +50,6 @@ namespace MongoDB.Bson.IO
             _length = buffer.Length;
         }
 
-        // public properties
         /// <summary>
         /// Gets the buffer.
         /// </summary>
@@ -121,7 +118,6 @@ namespace MongoDB.Bson.IO
             }
         }
 
-        // public methods
         /// <inheritdoc/>
         public void EfficientCopyTo(Stream destination)
         {
@@ -263,7 +259,6 @@ namespace MongoDB.Bson.IO
             SetPositionAfterWrite(_position + 1);
         }
 
-        // protected methods
         /// <inheritdoc/>
         protected override void Dispose(bool disposing)
         {
@@ -278,7 +273,6 @@ namespace MongoDB.Bson.IO
             base.Dispose(disposing);
         }
 
-        // private methods
         private void EnsureWriteable()
         {
             if (!CanWrite)
@@ -594,10 +588,10 @@ namespace MongoDB.Bson.IO
                     SetBytes(segmentEncoded.Array!, actualLength);
                 }
 
-                void SetBytes(byte[] bytes, int lenght)
+                void SetBytes(byte[] bytes, int length)
                 {
-                    _buffer.SetBytes(_position, bytes, 0, actualLength);
-                    _buffer.SetByte(_position + actualLength, 0);
+                    _buffer.SetBytes(_position, bytes, 0, length);
+                    _buffer.SetByte(_position + length, 0);
                 }
             }
 

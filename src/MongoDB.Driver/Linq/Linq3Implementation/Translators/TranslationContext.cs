@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -27,7 +28,7 @@ using MongoDB.Driver.Linq.Linq3Implementation.Serializers;
 
 namespace MongoDB.Driver.Linq.Linq3Implementation.Translators
 {
-    internal class TranslationContext
+    internal class TranslationContext : IHasSerializationDomain
     {
         #region static
         public static TranslationContext Create(
@@ -48,10 +49,11 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators
         {
             var ultimateSourceExpression = GetUltimateSource(expression);
             var ultimateSourceSerializer = IQueryableSerializer.Create(provider.PipelineInputSerializer);
-            return Create(expression, ultimateSourceExpression, ultimateSourceSerializer, translationOptions, data);
+            return Create(provider.SerializationDomain, expression, ultimateSourceExpression, ultimateSourceSerializer, translationOptions, data);
         }
 
         public static TranslationContext Create(
+            IBsonSerializationDomain serializationDomain,
             Expression expression,
             Expression initialNode,
             IBsonSerializer initialSerializer,
@@ -60,11 +62,12 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators
         {
             var nodeSerializers = new SerializerMap();
             nodeSerializers.AddSerializer(initialNode, initialSerializer);
-            SerializerFinder.FindSerializers(expression, translationOptions, nodeSerializers);
-            return Create(translationOptions, nodeSerializers, data);
+            SerializerFinder.FindSerializers(serializationDomain, expression, translationOptions, nodeSerializers);
+            return Create(serializationDomain, translationOptions, nodeSerializers, data);
         }
 
         public static TranslationContext Create(
+            IBsonSerializationDomain serializationDomain,
             Expression expression,
             IEnumerable<(Expression Node, IBsonSerializer Serializer)> initialNodeSerializers,
             ExpressionTranslationOptions translationOptions,
@@ -75,18 +78,19 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators
             {
                 nodeSerializers.AddSerializer(node, serializer);
             }
-            SerializerFinder.FindSerializers(expression, translationOptions, nodeSerializers);
-            return Create(translationOptions, nodeSerializers, data);
+            SerializerFinder.FindSerializers(serializationDomain, expression, translationOptions, nodeSerializers);
+            return Create(serializationDomain, translationOptions, nodeSerializers, data);
         }
 
         private static TranslationContext Create(
+            IBsonSerializationDomain serializationDomain,
             ExpressionTranslationOptions translationOptions,
             IReadOnlySerializerMap nodeSerializers,
             TranslationContextData data = null)
         {
             var symbolTable = new SymbolTable();
             var nameGenerator = new NameGenerator();
-            return new TranslationContext(translationOptions, nodeSerializers, data, symbolTable, nameGenerator);
+            return new TranslationContext(serializationDomain, translationOptions, nodeSerializers, data, symbolTable, nameGenerator);
         }
 
         internal static Expression GetUltimateSource(Expression expression)
@@ -125,20 +129,22 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators
         }
         #endregion
 
-        // private fields
         private readonly TranslationContextData _data;
         private readonly IReadOnlySerializerMap _nodeSerializers;
         private readonly NameGenerator _nameGenerator;
+        private readonly IBsonSerializationDomain _serializationDomain;
         private readonly SymbolTable _symbolTable;
         private readonly ExpressionTranslationOptions _translationOptions;
 
         private TranslationContext(
+            IBsonSerializationDomain serializationDomain,
             ExpressionTranslationOptions translationOptions,
             IReadOnlySerializerMap nodeSerializers,
             TranslationContextData data,
             SymbolTable symbolTable,
             NameGenerator nameGenerator)
         {
+            _serializationDomain = serializationDomain;
             _translationOptions = translationOptions ?? new ExpressionTranslationOptions();
             _nodeSerializers = Ensure.IsNotNull(nodeSerializers, nameof(nodeSerializers));
             _data = data; // can be null
@@ -146,13 +152,12 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators
             _nameGenerator = Ensure.IsNotNull(nameGenerator, nameof(nameGenerator));
         }
 
-        // public properties
         public TranslationContextData Data => _data;
         public NameGenerator NameGenerator => _nameGenerator;
+        public IBsonSerializationDomain SerializationDomain => _serializationDomain;
         public SymbolTable SymbolTable => _symbolTable;
         public ExpressionTranslationOptions TranslationOptions => _translationOptions;
 
-        // public methods
         public Symbol CreateRootSymbol(ParameterExpression parameter, IBsonSerializer serializer)
         {
             return CreateSymbolWithVarName(parameter, varName: "ROOT", serializer, isCurrent: true);
@@ -235,7 +240,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Translators
 
         public TranslationContext WithSymbolTable(SymbolTable symbolTable)
         {
-            return new TranslationContext(_translationOptions, _nodeSerializers, _data, symbolTable, _nameGenerator);
+            return new TranslationContext(_serializationDomain, _translationOptions, _nodeSerializers, _data, symbolTable, _nameGenerator);
         }
     }
 }

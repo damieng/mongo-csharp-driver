@@ -1,4 +1,4 @@
-﻿#nullable disable
+#nullable disable
 /* Original work:
  *   Copyright 2017 Tom Bentley
  * 

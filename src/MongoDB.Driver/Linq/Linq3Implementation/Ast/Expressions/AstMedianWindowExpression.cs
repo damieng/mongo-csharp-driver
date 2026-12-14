@@ -1,4 +1,3 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +12,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+#nullable disable
 
 using MongoDB.Bson;
 using MongoDB.Driver.Core.Misc;
@@ -57,7 +58,7 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Ast.Expressions
             };
         }
 
-        public AstMedianWindowExpression Update(AstExpression input,  AstWindow window)
+        public AstMedianWindowExpression Update(AstExpression input, AstWindow window)
         {
             if (input == _input && window == _window)
             {

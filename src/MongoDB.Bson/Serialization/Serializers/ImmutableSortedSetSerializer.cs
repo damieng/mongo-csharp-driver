@@ -1,5 +1,5 @@
 /* Copyright 2010-present MongoDB Inc.
-    *
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -24,6 +24,19 @@ namespace MongoDB.Bson.Serialization.Serializers
     /// <typeparam name="T">The type of element stored by the collection.</typeparam>
     public class ImmutableSortedSetSerializer<T>: EnumerableInterfaceImplementerSerializerBase<ImmutableSortedSet<T>, T>
     {
+        /// <summary>
+        /// Initializes a new instance of the <see cref="ImmutableSortedSetSerializer{T}"/> class.
+        /// </summary>
+        public ImmutableSortedSetSerializer()
+            : this(BsonSerializationDomain.Default)
+        {
+        }
+
+        internal ImmutableSortedSetSerializer(IBsonSerializationDomain serializationDomain)
+            : base(serializationDomain)
+        {
+        }
+
         /// <inheritdoc/>
         protected override object CreateAccumulator()
         {

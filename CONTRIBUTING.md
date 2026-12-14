@@ -16,7 +16,7 @@ Build the code and run the tests locally before submitting a pull request. This 
 
 ### Install the .NET SDKs
 
-The driver and tests are multi-targeted across .NET Core 3.1, .NET 6, and .NET 10 (plus .NET Framework 4.7.2 on Windows). Install the [.NET 10 SDK](https://dotnet.microsoft.com/download) to build; running the full test suite also needs the .NET 6 and .NET Core 3.1 runtimes, or you can [test a single target](#single-target-runs).
+The driver and tests are multi-targeted across .NET 6, .NET 8, and .NET 10 (plus .NET Framework 4.7.2 on Windows). Install the [.NET 10 SDK](https://dotnet.microsoft.com/download) to build; running the full test suite also needs the .NET 6 and .NET 8 runtimes, or you can [test a single target](#single-target-runs).
 
 ### Install git
 
@@ -81,12 +81,30 @@ dotnet test
 `dotnet test` runs every target by default. Note:
 
 - The .NET Framework target cannot be used on Mac or Linux.
-- Targets before .NET 6 cannot be used on ARM64.
 
 Restrict to one target with `--framework`:
 
 ```zsh
 dotnet test --framework net10.0
+```
+
+### Formatting and code style
+
+Formatting and code style come from `.editorconfig`. Most of it is reported by your IDE as you type, and some of it fails the build — but a few rules can only be checked by `dotnet format`, so CI runs it on every pull request.
+
+Check your changes, and fix them:
+
+```zsh
+dotnet format CSharpDriver.sln --verify-no-changes
+dotnet format CSharpDriver.sln
+```
+
+Some violations cannot be fixed automatically by `dotnet format` and have to be corrected by hand.
+
+Scoping the check to a single project is quicker than running it over the whole solution:
+
+```zsh
+dotnet format src/MongoDB.Bson/MongoDB.Bson.csproj --verify-no-changes
 ```
 
 ## Submit a PR

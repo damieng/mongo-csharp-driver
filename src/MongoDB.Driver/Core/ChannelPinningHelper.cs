@@ -1,18 +1,19 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using MongoDB.Driver.Core.Bindings;
 using MongoDB.Driver.Core.Clusters;
@@ -33,8 +34,7 @@ namespace MongoDB.Driver.Core
             {
                 readBinding = new ChannelReadWriteBinding(
                     session.CurrentTransaction.PinnedServer,
-                    session.CurrentTransaction.PinnedChannel.Fork(),
-                    session);
+                    session.CurrentTransaction.PinnedChannel.Fork());
             }
             else
             {
@@ -43,7 +43,7 @@ namespace MongoDB.Driver.Core
                     // unpin if the next operation is not under transaction
                     session.CurrentTransaction.UnpinAll();
                 }
-                readBinding = new ReadPreferenceBinding(cluster, readPreference, session);
+                readBinding = new ReadPreferenceBinding(cluster, readPreference);
             }
 
             return new ReadBindingHandle(readBinding);
@@ -58,8 +58,7 @@ namespace MongoDB.Driver.Core
             {
                 readWriteBinding = new ChannelReadWriteBinding(
                     session.CurrentTransaction.PinnedServer,
-                    session.CurrentTransaction.PinnedChannel.Fork(),
-                    session);
+                    session.CurrentTransaction.PinnedChannel.Fork());
             }
             else
             {
@@ -68,7 +67,7 @@ namespace MongoDB.Driver.Core
                     // unpin if the next operation is not under transaction
                     session.CurrentTransaction.UnpinAll();
                 }
-                readWriteBinding = new WritableServerBinding(cluster, session);
+                readWriteBinding = new WritableServerBinding(cluster);
             }
 
             return new ReadWriteBindingHandle(readWriteBinding);
@@ -86,12 +85,11 @@ namespace MongoDB.Driver.Core
 
                 effectiveChannelSource = new ChannelChannelSource(
                     channelSource.Server,
-                    channel.Fork(),
-                    channelSource.Session.Fork());
+                    channel.Fork());
             }
             else
             {
-                effectiveChannelSource = new ServerChannelSource(channelSource.Server, channelSource.Session.Fork());
+                effectiveChannelSource = new ServerChannelSource(channelSource.Server);
             }
 
             return new ChannelSourceHandle(effectiveChannelSource);
@@ -100,7 +98,7 @@ namespace MongoDB.Driver.Core
         internal static void PinChannellIfRequired(
             IChannelSourceHandle channelSource,
             IChannelHandle channel,
-            ICoreSessionHandle session)
+            ICoreSession session)
         {
             if (IsInLoadBalancedMode(channel.ConnectionDescription) &&
                 session.IsInTransaction &&
@@ -115,7 +113,6 @@ namespace MongoDB.Driver.Core
             }
         }
 
-        // private methods
         private static bool IsInLoadBalancedMode(ConnectionDescription connectionDescription) => connectionDescription?.ServiceId.HasValue ?? false;
         private static bool IsInLoadBalancedMode(ServerDescription serverDescription) => serverDescription?.Type == ServerType.LoadBalanced;
         private static bool IsInLoadBalancedMode(ClusterDescription clusterDescription) => clusterDescription?.Type == ClusterType.LoadBalanced;

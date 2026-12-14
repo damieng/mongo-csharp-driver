@@ -1,4 +1,3 @@
-﻿#nullable disable
 /* Copyright 2010-present MongoDB Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,6 +13,8 @@
  * limitations under the License.
  */
 
+#nullable disable
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,7 +25,6 @@ namespace MongoDB.Driver.Linq.Linq3Implementation.Reflection;
 
 internal static class MemoryExtensionsMethod
 {
-    // private static fields
     private static readonly MethodInfo __containsWithReadOnlySpanAndValue;
     private static readonly MethodInfo __containsWithReadOnlySpanAndValueAndComparer;
     private static readonly MethodInfo __containsWithSpanAndValue;
@@ -33,7 +33,6 @@ internal static class MemoryExtensionsMethod
     private static readonly MethodInfo __sequenceEqualWithSpanAndReadOnlySpan;
     private static readonly MethodInfo __sequenceEqualWithSpanAndReadOnlySpanAndComparer;
 
-    // static constructor
     static MemoryExtensionsMethod()
     {
         __containsWithReadOnlySpanAndValue = GetContainsWithReadOnlySpanAndValueMethod();
@@ -45,7 +44,6 @@ internal static class MemoryExtensionsMethod
         __sequenceEqualWithSpanAndReadOnlySpanAndComparer = GetSequenceEqualWithSpanAndReadOnlySpanAndComparer();
     }
 
-    // public static properties
     public static MethodInfo ContainsWithReadOnlySpanAndValue => __containsWithReadOnlySpanAndValue;
     public static MethodInfo ContainsWithReadOnlySpanAndValueAndComparer => __containsWithReadOnlySpanAndValueAndComparer;
     public static MethodInfo ContainsWithSpanAndValue => __containsWithSpanAndValue;
@@ -54,7 +52,6 @@ internal static class MemoryExtensionsMethod
     public static MethodInfo SequenceEqualWithSpanAndReadOnlySpan => __sequenceEqualWithSpanAndReadOnlySpan;
     public static MethodInfo SequenceEqualWithSpanAndReadOnlySpanAndComparer => __sequenceEqualWithSpanAndReadOnlySpanAndComparer;
 
-    // private static methods
     private static MethodInfo GetContainsWithReadOnlySpanAndValueMethod()
     {
         return

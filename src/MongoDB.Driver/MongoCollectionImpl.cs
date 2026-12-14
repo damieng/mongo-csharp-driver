@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -32,7 +33,6 @@ namespace MongoDB.Driver
 {
     internal sealed class MongoCollectionImpl<TDocument> : MongoCollectionBase<TDocument>, IMongoCollection
     {
-        // fields
         private readonly IClusterInternal _cluster;
         private readonly CollectionNamespace _collectionNamespace;
         private readonly IMongoDatabase _database;
@@ -41,9 +41,8 @@ namespace MongoDB.Driver
         private readonly IBsonSerializer<TDocument> _documentSerializer;
         private readonly MongoCollectionSettings _settings;
 
-        // constructors
         public MongoCollectionImpl(IMongoDatabase database, CollectionNamespace collectionNamespace, MongoCollectionSettings settings, IClusterInternal cluster, IOperationExecutor operationExecutor)
-            : this(database, collectionNamespace, settings, cluster, operationExecutor, Ensure.IsNotNull(settings, "settings").SerializerRegistry.GetSerializer<TDocument>())
+            : this(database, collectionNamespace, settings, cluster, operationExecutor, Ensure.IsNotNull(settings, "settings").SerializationDomain.LookupSerializer<TDocument>())
         {
         }
 
@@ -59,7 +58,6 @@ namespace MongoDB.Driver
             _messageEncoderSettings = GetMessageEncoderSettings();
         }
 
-        // properties
         public override CollectionNamespace CollectionNamespace
         {
             get { return _collectionNamespace; }
@@ -92,7 +90,6 @@ namespace MongoDB.Driver
             get { return _settings; }
         }
 
-        // public methods
         public override IAsyncCursor<TResult> Aggregate<TResult>(PipelineDefinition<TDocument, TResult> pipeline, AggregateOptions options, CancellationToken cancellationToken = default)
         {
             using var session = _operationExecutor.StartImplicitSession();
@@ -247,40 +244,6 @@ namespace MongoDB.Driver
             {
                 throw MongoBulkWriteException<TDocument>.FromCore(ex, requestsArray);
             }
-        }
-
-        [Obsolete("Use CountDocuments or EstimatedDocumentCount instead.")]
-        public override long Count(FilterDefinition<TDocument> filter, CountOptions options, CancellationToken cancellationToken = default)
-        {
-            using var session = _operationExecutor.StartImplicitSession();
-            return Count(session, filter, options, cancellationToken);
-        }
-
-        [Obsolete("Use CountDocuments or EstimatedDocumentCount instead.")]
-        public override long Count(IClientSessionHandle session, FilterDefinition<TDocument> filter, CountOptions options, CancellationToken cancellationToken = default)
-        {
-            Ensure.IsNotNull(session, nameof(session));
-            Ensure.IsNotNull(filter, nameof(filter));
-
-            var operation = CreateCountOperation(filter, options);
-            return ExecuteReadOperation(session, operation, options?.Timeout, cancellationToken);
-        }
-
-        [Obsolete("Use CountDocumentsAsync or EstimatedDocumentCountAsync instead.")]
-        public override async Task<long> CountAsync(FilterDefinition<TDocument> filter, CountOptions options, CancellationToken cancellationToken = default)
-        {
-            using var session = _operationExecutor.StartImplicitSession();
-            return await CountAsync(session, filter, options, cancellationToken).ConfigureAwait(false);
-        }
-
-        [Obsolete("Use CountDocumentsAsync or EstimatedDocumentCountAsync instead.")]
-        public override Task<long> CountAsync(IClientSessionHandle session, FilterDefinition<TDocument> filter, CountOptions options, CancellationToken cancellationToken = default)
-        {
-            Ensure.IsNotNull(session, nameof(session));
-            Ensure.IsNotNull(filter, nameof(filter));
-
-            var operation = CreateCountOperation(filter, options);
-            return ExecuteReadOperationAsync(session, operation, options?.Timeout, cancellationToken);
         }
 
         public override long CountDocuments(FilterDefinition<TDocument> filter, CountOptions options, CancellationToken cancellationToken = default)
@@ -592,7 +555,7 @@ namespace MongoDB.Driver
 
         public override IFilteredMongoCollection<TDerivedDocument> OfType<TDerivedDocument>()
         {
-            var derivedDocumentSerializer = _settings.SerializerRegistry.GetSerializer<TDerivedDocument>();
+            var derivedDocumentSerializer = _settings.SerializationDomain.LookupSerializer<TDerivedDocument>();
             var ofTypeSerializer = new OfTypeSerializer<TDocument, TDerivedDocument>(derivedDocumentSerializer);
             var derivedDocumentCollection = new MongoCollectionImpl<TDerivedDocument>(_database, _collectionNamespace, _settings, _cluster, _operationExecutor, ofTypeSerializer);
 
@@ -669,7 +632,6 @@ namespace MongoDB.Driver
             return new MongoCollectionImpl<TDocument>(_database, _collectionNamespace, newSettings, _cluster, _operationExecutor);
         }
 
-        // private methods
         private WriteRequest ConvertWriteModelToWriteRequest(WriteModel<TDocument> model, int index, RenderArgs<TDocument> renderArgs)
         {
             switch (model.ModelType)
@@ -769,10 +731,7 @@ namespace MongoDB.Driver
                 MaxAwaitTime = options.MaxAwaitTime,
                 MaxTime = options.MaxTime,
                 ReadConcern = _settings.ReadConcern,
-                RetryRequested = _database.Client.Settings.RetryReads,
-#pragma warning disable 618
-                UseCursor = options.UseCursor
-#pragma warning restore 618
+                RetryRequested = _database.Client.Settings.RetryReads
             };
         }
 
@@ -797,7 +756,7 @@ namespace MongoDB.Driver
             var deferredCursor = new DeferredAsyncCursor<TResult>(
                 () => forkedSession.Dispose(),
                 ct => ExecuteReadOperation(forkedSession, findOperation, ReadPreference.Primary, options?.Timeout, ct),
-                ct => ExecuteReadOperationAsync(forkedSession, findOperation, ReadPreference.Primary,  options?.Timeout, ct));
+                ct => ExecuteReadOperationAsync(forkedSession, findOperation, ReadPreference.Primary, options?.Timeout, ct));
             return deferredCursor;
         }
 
@@ -897,7 +856,8 @@ namespace MongoDB.Driver
                 _database.Client.Settings.RetryReads,
                 _database.Client.Settings.MaxAdaptiveRetries,
                 _database.Client.Settings.EnableOverloadRetargeting,
-                translationOptions);
+                translationOptions,
+                _settings.SerializationDomain);
         }
 
         private CountDocumentsOperation CreateCountDocumentsOperation(
@@ -923,29 +883,6 @@ namespace MongoDB.Driver
             };
         }
 
-        private CountOperation CreateCountOperation(
-            FilterDefinition<TDocument> filter,
-            CountOptions options)
-        {
-            options ??= new CountOptions();
-            var renderArgs = GetRenderArgs();
-
-            return new CountOperation(_collectionNamespace, _messageEncoderSettings)
-            {
-                Collation = options.Collation,
-                Comment = options.Comment,
-                EnableOverloadRetargeting = _database.Client.Settings.EnableOverloadRetargeting,
-                Filter = filter.Render(renderArgs),
-                Hint = options.Hint,
-                Limit = options.Limit,
-                MaxAdaptiveRetries = _database.Client.Settings.MaxAdaptiveRetries,
-                MaxTime = options.MaxTime,
-                ReadConcern = _settings.ReadConcern,
-                RetryRequested = _database.Client.Settings.RetryReads,
-                Skip = options.Skip
-            };
-        }
-
         private DistinctOperation<TField> CreateDistinctOperation<TField>(
             FieldDefinition<TDocument, TField> field,
             FilterDefinition<TDocument> filter,
@@ -954,7 +891,7 @@ namespace MongoDB.Driver
             options ??= new DistinctOptions();
             var renderArgs = GetRenderArgs();
             var renderedField = field.Render(renderArgs);
-            var valueSerializer = GetValueSerializerForDistinct(renderedField, _settings.SerializerRegistry);
+            var valueSerializer = GetValueSerializerForDistinct(renderedField, _settings.SerializationDomain);
 
             return new DistinctOperation<TField>(
                 _collectionNamespace,
@@ -981,7 +918,7 @@ namespace MongoDB.Driver
             options ??= new DistinctOptions();
             var renderArgs = GetRenderArgs();
             var renderedField = field.Render(renderArgs);
-            var itemSerializer = GetItemSerializerForDistinctMany(renderedField, _settings.SerializerRegistry);
+            var itemSerializer = GetItemSerializerForDistinctMany(renderedField, _settings.SerializationDomain);
 
             return new DistinctOperation<TItem>(
                 _collectionNamespace,
@@ -1047,6 +984,7 @@ namespace MongoDB.Driver
             FindOneAndReplaceOptions<TDocument, TProjection> options)
         {
             options ??= new FindOneAndReplaceOptions<TDocument, TProjection>();
+            ReplacementValidator.EnsureIsValidReplacement(replacement, nameof(replacement));
 
             var renderArgs = GetRenderArgs();
             var projection = options.Projection ?? new ClientSideDeserializationProjectionDefinition<TDocument, TProjection>();
@@ -1142,9 +1080,6 @@ namespace MongoDB.Driver
                 MaxTime = options.MaxTime,
                 Min = options.Min,
                 NoCursorTimeout = options.NoCursorTimeout,
-#pragma warning disable 618
-                OplogReplay = options.OplogReplay,
-#pragma warning restore 618
                 Projection = renderedProjection.Document,
                 ReadConcern = _settings.ReadConcern,
                 RetryRequested = _database.Client.Settings.RetryReads,
@@ -1174,15 +1109,11 @@ namespace MongoDB.Driver
                 Collation = options.Collation,
                 Filter = options.Filter?.Render(renderArgs),
                 FinalizeFunction = options.Finalize,
-#pragma warning disable 618
-                JavaScriptMode = options.JavaScriptMode,
-#pragma warning restore 618
                 Limit = options.Limit,
                 MaxTime = options.MaxTime,
                 ReadConcern = _settings.ReadConcern,
                 Scope = options.Scope,
                 Sort = options.Sort?.Render(renderArgs),
-                Verbose = options.Verbose
             };
         }
 
@@ -1213,23 +1144,13 @@ namespace MongoDB.Driver
                 EnableOverloadRetargeting = _database.Client.Settings.EnableOverloadRetargeting,
                 Filter = options.Filter?.Render(renderArgs),
                 FinalizeFunction = options.Finalize,
-#pragma warning disable 618
-                JavaScriptMode = options.JavaScriptMode,
-#pragma warning restore 618
                 Limit = options.Limit,
                 MaxAdaptiveRetries = _database.Client.Settings.MaxAdaptiveRetries,
                 MaxTime = options.MaxTime,
-#pragma warning disable 618
-                NonAtomicOutput = collectionOutputOptions.NonAtomic,
-#pragma warning restore 618
                 OutputMode = collectionOutputOptions.OutputMode,
                 RetryRequested = _database.Client.Settings.RetryWrites,
                 Scope = options.Scope,
-#pragma warning disable 618
-                ShardedOutput = collectionOutputOptions.Sharded,
-#pragma warning restore 618
                 Sort = options.Sort?.Render(renderArgs),
-                Verbose = options.Verbose,
                 WriteConcern = _settings.WriteConcern
             };
         }
@@ -1283,15 +1204,13 @@ namespace MongoDB.Driver
                     : operationContext.Fork();
             }
 
-            return isTracingEnabled
-                ? new OperationContext(
-                    timeout ?? _settings.Timeout,
-                    operationName,
-                    _collectionNamespace.DatabaseNamespace.DatabaseName,
-                    _collectionNamespace.CollectionName,
-                    isTracingEnabled,
-                    cancellationToken)
-                : new OperationContext(timeout ?? _settings.Timeout, cancellationToken);
+            return new OperationContext(session.WrappedCoreSession, timeout ?? _settings.Timeout, cancellationToken)
+            {
+                IsTracingEnabled = isTracingEnabled,
+                OperationName = isTracingEnabled ? operationName : null,
+                DatabaseName = isTracingEnabled ? _collectionNamespace.DatabaseNamespace.DatabaseName : null,
+                CollectionName = isTracingEnabled ? _collectionNamespace.CollectionName : null,
+            };
         }
 
         private TResult ExecuteReadOperation<TResult>(IClientSessionHandle session, IReadOperation<TResult> operation, TimeSpan? timeout, CancellationToken cancellationToken)
@@ -1301,7 +1220,7 @@ namespace MongoDB.Driver
         {
             var readPreference = explicitReadPreference ?? session.GetEffectiveReadPreference(_settings.ReadPreference);
             using var operationContext = CreateOperationContext(session, timeout, operation.OperationName, cancellationToken);
-            return _operationExecutor.ExecuteReadOperation(operationContext, session, operation, readPreference, true);
+            return _operationExecutor.ExecuteReadOperation(operationContext, operation, readPreference, true);
         }
 
         private Task<TResult> ExecuteReadOperationAsync<TResult>(IClientSessionHandle session, IReadOperation<TResult> operation, TimeSpan? timeout, CancellationToken cancellationToken)
@@ -1311,19 +1230,19 @@ namespace MongoDB.Driver
         {
             var readPreference = explicitReadPreference ?? session.GetEffectiveReadPreference(_settings.ReadPreference);
             using var operationContext = CreateOperationContext(session, timeout, operation.OperationName, cancellationToken);
-            return await _operationExecutor.ExecuteReadOperationAsync(operationContext, session, operation, readPreference, true).ConfigureAwait(false);
+            return await _operationExecutor.ExecuteReadOperationAsync(operationContext, operation, readPreference, true).ConfigureAwait(false);
         }
 
         private TResult ExecuteWriteOperation<TResult>(IClientSessionHandle session, IWriteOperation<TResult> operation, TimeSpan? timeout, CancellationToken cancellationToken)
         {
             using var operationContext = CreateOperationContext(session, timeout, operation.OperationName, cancellationToken);
-            return _operationExecutor.ExecuteWriteOperation(operationContext, session, operation, true);
+            return _operationExecutor.ExecuteWriteOperation(operationContext, operation, true);
         }
 
         private async Task<TResult> ExecuteWriteOperationAsync<TResult>(IClientSessionHandle session, IWriteOperation<TResult> operation, TimeSpan? timeout, CancellationToken cancellationToken)
         {
             using var operationContext = CreateOperationContext(session, timeout, operation.OperationName, cancellationToken);
-            return await _operationExecutor.ExecuteWriteOperationAsync(operationContext, session, operation, true).ConfigureAwait(false);
+            return await _operationExecutor.ExecuteWriteOperationAsync(operationContext, operation, true).ConfigureAwait(false);
         }
 
         private MessageEncoderSettings GetMessageEncoderSettings()
@@ -1342,7 +1261,7 @@ namespace MongoDB.Driver
             return messageEncoderSettings;
         }
 
-        private IBsonSerializer<TField> GetValueSerializerForDistinct<TField>(RenderedFieldDefinition<TField> renderedField, IBsonSerializerRegistry serializerRegistry)
+        private IBsonSerializer<TField> GetValueSerializerForDistinct<TField>(RenderedFieldDefinition<TField> renderedField, IBsonSerializationDomain serializationDomain)
         {
             if (renderedField.UnderlyingSerializer != null)
             {
@@ -1365,10 +1284,10 @@ namespace MongoDB.Driver
                 }
             }
 
-            return serializerRegistry.GetSerializer<TField>();
+            return serializationDomain.LookupSerializer<TField>();
         }
 
-        private IBsonSerializer<TItem> GetItemSerializerForDistinctMany<TItem>(RenderedFieldDefinition<IEnumerable<TItem>> renderedField, IBsonSerializerRegistry serializerRegistry)
+        private IBsonSerializer<TItem> GetItemSerializerForDistinctMany<TItem>(RenderedFieldDefinition<IEnumerable<TItem>> renderedField, IBsonSerializationDomain serializationDomain)
         {
             if (renderedField.UnderlyingSerializer != null)
             {
@@ -1385,19 +1304,19 @@ namespace MongoDB.Driver
                 }
             }
 
-            return serializerRegistry.GetSerializer<TItem>();
+            return serializationDomain.LookupSerializer<TItem>();
         }
 
         private RenderArgs<TDocument> GetRenderArgs()
         {
             var translationOptions = _database.Client.Settings.TranslationOptions;
-            return new RenderArgs<TDocument>(_documentSerializer, _settings.SerializerRegistry, translationOptions: translationOptions);
+            return new RenderArgs<TDocument>(_documentSerializer, _settings.SerializationDomain, translationOptions: translationOptions);
         }
 
         private RenderArgs<TDocument> GetRenderArgs(ExpressionTranslationOptions translationOptions)
         {
             translationOptions = translationOptions.AddMissingOptionsFrom(_database.Client.Settings.TranslationOptions);
-            return new RenderArgs<TDocument>(_documentSerializer, _settings.SerializerRegistry, translationOptions: translationOptions);
+            return new RenderArgs<TDocument>(_documentSerializer, _settings.SerializationDomain, translationOptions: translationOptions);
         }
 
         private IEnumerable<BsonDocument> RenderArrayFilters(IEnumerable<ArrayFilterDefinition> arrayFilters)
@@ -1410,7 +1329,7 @@ namespace MongoDB.Driver
             var renderedArrayFilters = new List<BsonDocument>();
             foreach (var arrayFilter in arrayFilters)
             {
-                var renderedArrayFilter = arrayFilter.Render(null, _settings.SerializerRegistry);
+                var renderedArrayFilter = arrayFilter.Render(null, _settings.SerializationDomain.SerializerRegistry);
                 renderedArrayFilters.Add(renderedArrayFilter);
             }
 
@@ -1429,22 +1348,18 @@ namespace MongoDB.Driver
                 return (IBsonSerializer<TResult>)_documentSerializer;
             }
 
-            return _settings.SerializerRegistry.GetSerializer<TResult>();
+            return _settings.SerializationDomain.LookupSerializer<TResult>();
         }
 
-        // nested types
         private class MongoIndexManager : MongoIndexManagerBase<TDocument>
         {
-            // private fields
             private readonly MongoCollectionImpl<TDocument> _collection;
 
-            // constructors
             public MongoIndexManager(MongoCollectionImpl<TDocument> collection)
             {
                 _collection = collection;
             }
 
-            // public properties
             public override CollectionNamespace CollectionNamespace
             {
                 get { return _collection.CollectionNamespace; }
@@ -1460,7 +1375,6 @@ namespace MongoDB.Driver
                 get { return _collection._settings; }
             }
 
-            // public methods
             public override IEnumerable<string> CreateMany(IEnumerable<CreateIndexModel<TDocument>> models, CancellationToken cancellationToken = default)
                 => CreateMany(models, null, cancellationToken: cancellationToken);
 
@@ -1645,7 +1559,6 @@ namespace MongoDB.Driver
                 return _collection.ExecuteReadOperationAsync(session, operation, options?.Timeout, cancellationToken);
             }
 
-            // private methods
             private CreateIndexesOperation CreateCreateIndexesOperation(IEnumerable<CreateIndexModel<TDocument>> models, CreateManyIndexesOptions options)
             {
                 var requests = CreateCreateIndexRequests(models);
@@ -1677,9 +1590,6 @@ namespace MongoDB.Driver
                         Name = options.Name,
                         Background = options.Background,
                         Bits = options.Bits,
-#pragma warning disable 618
-                        BucketSize = options.BucketSize,
-#pragma warning restore 618
                         Collation = options.Collation,
                         DefaultLanguage = options.DefaultLanguage,
                         ExpireAfter = options.ExpireAfter,
@@ -1741,10 +1651,8 @@ namespace MongoDB.Driver
 
         internal sealed class MongoSearchIndexManager : IMongoSearchIndexManager
         {
-            // private fields
             private readonly MongoCollectionImpl<TDocument> _collection;
 
-            // constructors
             public MongoSearchIndexManager(MongoCollectionImpl<TDocument> collection)
             {
                 _collection = Ensure.IsNotNull(collection, nameof(collection));
@@ -1848,7 +1756,6 @@ namespace MongoDB.Driver
                 await _collection.ExecuteWriteOperationAsync(session, operation, null, cancellationToken).ConfigureAwait(false);
             }
 
-            // private methods
             private PipelineDefinition<TDocument, BsonDocument> CreateListIndexesStage(string indexName)
             {
                 var nameDocument = new BsonDocument() { { "name", indexName, indexName != null } };

@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Globalization;
@@ -114,7 +114,7 @@ namespace MongoDB.Bson.Tests.Serialization
 
     public class TimeSpanSerializerDoubleMicrosecondsTests
     {
-        private static long __ticksPerMicrosecond = TimeSpan.TicksPerMillisecond / 1000;
+        private static readonly long __ticksPerMicrosecond = TimeSpan.TicksPerMillisecond / 1000;
 
         public class C : IC
         {
@@ -191,7 +191,7 @@ namespace MongoDB.Bson.Tests.Serialization
 
     public class TimeSpanSerializerDoubleNanosecondsTests
     {
-        private const long __nanosecondsPerTick = 100;
+        private const long NanosecondsPerTick = 100;
 
         public class C : IC
         {
@@ -210,7 +210,7 @@ namespace MongoDB.Bson.Tests.Serialization
         [InlineData(-92233720368547700.0, "-92233720368547696.0")] // almost Int64.MinValue
         public void TestNanoseconds(double nanoseconds, string jsonValue)
         {
-            var ticks = (long)(nanoseconds / __nanosecondsPerTick);
+            var ticks = (long)(nanoseconds / NanosecondsPerTick);
             TimeSpanSerializerTestsHelper<C>.TestValue(ticks, jsonValue);
         }
     }
@@ -327,7 +327,7 @@ namespace MongoDB.Bson.Tests.Serialization
 
     public class TimeSpanSerializerInt32MicrosecondsTests
     {
-        private static long __ticksPerMicrosecond = TimeSpan.TicksPerMillisecond / 1000;
+        private static readonly long __ticksPerMicrosecond = TimeSpan.TicksPerMillisecond / 1000;
 
         public class C : IC
         {
@@ -422,7 +422,7 @@ namespace MongoDB.Bson.Tests.Serialization
 
     public class TimeSpanSerializerInt32NanosecondsTests
     {
-        private const long __nanosecondsPerTick = 100;
+        private const long NanosecondsPerTick = 100;
 
         public class C : IC
         {
@@ -441,7 +441,7 @@ namespace MongoDB.Bson.Tests.Serialization
         [InlineData(-2147483600)] // almost Int32.MinValue
         public void TestNanoseconds(int nanoseconds)
         {
-            var ticks = nanoseconds / __nanosecondsPerTick;
+            var ticks = nanoseconds / NanosecondsPerTick;
             TimeSpanSerializerTestsHelper<C>.TestValue(ticks, nanoseconds.ToString());
         }
     }
@@ -564,7 +564,7 @@ namespace MongoDB.Bson.Tests.Serialization
 
     public class TimeSpanSerializerInt64MicrosecondsTests
     {
-        private static long __ticksPerMicrosecond = TimeSpan.TicksPerMillisecond / 1000;
+        private static readonly long __ticksPerMicrosecond = TimeSpan.TicksPerMillisecond / 1000;
 
         public class C : IC
         {
@@ -659,7 +659,7 @@ namespace MongoDB.Bson.Tests.Serialization
 
     public class TimeSpanSerializerInt64NanosecondsTests
     {
-        private const long __nanosecondsPerTick = 100;
+        private const long NanosecondsPerTick = 100;
 
         public class C : IC
         {
@@ -678,7 +678,7 @@ namespace MongoDB.Bson.Tests.Serialization
         [InlineData(-9223372036854775800, "NumberLong(\"-9223372036854775800\")")] // almost Int64.MinValue
         public void TestNanoseconds(long nanoseconds, string jsonValue)
         {
-            var ticks = nanoseconds / __nanosecondsPerTick;
+            var ticks = nanoseconds / NanosecondsPerTick;
             TimeSpanSerializerTestsHelper<C>.TestValue(ticks, jsonValue);
         }
     }

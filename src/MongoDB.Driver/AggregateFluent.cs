@@ -1,18 +1,19 @@
-#nullable disable
 /* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System.Collections.Generic;
 using System.Linq;
@@ -27,12 +28,10 @@ namespace MongoDB.Driver
 {
     internal abstract class AggregateFluent<TInput, TResult> : AggregateFluentBase<TResult>
     {
-        // fields
         protected readonly AggregateOptions _options;
         protected readonly PipelineDefinition<TInput, TResult> _pipeline;
         protected readonly IClientSessionHandle _session;
 
-        // constructors
         protected AggregateFluent(IClientSessionHandle session, PipelineDefinition<TInput, TResult> pipeline, AggregateOptions options)
         {
             _session = session; // can be null
@@ -40,7 +39,6 @@ namespace MongoDB.Driver
             _options = Ensure.IsNotNull(options, nameof(options));
         }
 
-        // properties
         public override AggregateOptions Options
         {
             get { return _options; }
@@ -53,7 +51,6 @@ namespace MongoDB.Driver
             get { return _pipeline.Stages.ToList(); }
         }
 
-        // methods
         public override IAggregateFluent<TNewResult> AppendStage<TNewResult>(PipelineStageDefinition<TResult, TNewResult> stage)
         {
             return WithPipeline(_pipeline.AppendStage(stage));
@@ -370,11 +367,6 @@ namespace MongoDB.Driver
             return WithPipeline(_pipeline.UnionWith(withCollection, withPipeline));
         }
 
-        public override IAggregateFluent<TNewResult> Unwind<TNewResult>(FieldDefinition<TResult> field, IBsonSerializer<TNewResult> newResultSerializer)
-        {
-            return WithPipeline(_pipeline.Unwind(field, new AggregateUnwindOptions<TNewResult> { ResultSerializer = newResultSerializer }));
-        }
-
         public override IAggregateFluent<TNewResult> Unwind<TNewResult>(FieldDefinition<TResult> field, AggregateUnwindOptions<TNewResult> options)
         {
             return WithPipeline(_pipeline.Unwind(field, options));
@@ -399,10 +391,8 @@ namespace MongoDB.Driver
 
     internal class CollectionAggregateFluent<TDocument, TResult> : AggregateFluent<TDocument, TResult>
     {
-        // private fields
         private readonly IMongoCollection<TDocument> _collection;
 
-        // constructors
         public CollectionAggregateFluent(
             IClientSessionHandle session,
             IMongoCollection<TDocument> collection,
@@ -413,10 +403,8 @@ namespace MongoDB.Driver
             _collection = Ensure.IsNotNull(collection, nameof(collection));
         }
 
-        // public properties
         public override IMongoDatabase Database => _collection.Database;
 
-        // public methods
         public override void ToCollection(CancellationToken cancellationToken)
         {
             if (_session == null)
@@ -465,7 +453,6 @@ namespace MongoDB.Driver
             }
         }
 
-        // protected methods
         protected override IAggregateFluent<TNewResult> WithPipeline<TNewResult>(PipelineDefinition<TDocument, TNewResult> pipeline)
         {
             return new CollectionAggregateFluent<TDocument, TNewResult>(_session, _collection, pipeline, _options);
@@ -474,10 +461,8 @@ namespace MongoDB.Driver
 
     internal class DatabaseAggregateFluent<TResult> : AggregateFluent<NoPipelineInput, TResult>
     {
-        // private fields
         private readonly IMongoDatabase _database;
 
-        // constructors
         public DatabaseAggregateFluent(
             IClientSessionHandle session,
             IMongoDatabase database,
@@ -488,10 +473,8 @@ namespace MongoDB.Driver
             _database = Ensure.IsNotNull(database, nameof(database));
         }
 
-        // public properties
         public override IMongoDatabase Database => _database;
 
-        // public methods
         public override void ToCollection(CancellationToken cancellationToken)
         {
             if (_session == null)
@@ -540,7 +523,6 @@ namespace MongoDB.Driver
             }
         }
 
-        // protected methods
         protected override IAggregateFluent<TNewResult> WithPipeline<TNewResult>(PipelineDefinition<NoPipelineInput, TNewResult> pipeline)
         {
             return new DatabaseAggregateFluent<TNewResult>(_session, _database, pipeline, _options);

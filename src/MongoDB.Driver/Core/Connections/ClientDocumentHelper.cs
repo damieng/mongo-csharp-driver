@@ -1,18 +1,19 @@
-﻿#nullable disable
-/* Copyright 2016-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#nullable disable
 
 using System;
 using System.Collections.Generic;
@@ -28,7 +29,6 @@ namespace MongoDB.Driver.Core.Connections
     internal class ClientDocumentHelper
     {
         #region static
-        // private static fields
         private static Lazy<BsonDocument> __driverDocument;
         private static Lazy<BsonDocument> __envDocument;
         private static Lazy<BsonDocument> __osDocument;
@@ -58,7 +58,6 @@ namespace MongoDB.Driver.Core.Connections
             __fileSystemProvider = fileSystemProvider;
         }
 
-        // private static methods
         internal static BsonDocument CreateClientDocument(string applicationName, IReadOnlyList<LibraryInfo> libraryInfos)
         {
             return CreateClientDocument(applicationName, __driverDocument.Value, __osDocument.Value, __platformString.Value, __envDocument.Value, libraryInfos);
@@ -185,11 +184,11 @@ namespace MongoDB.Driver.Core.Connections
 
             int? GetMemoryMb(string name) =>
                 name switch
-            {
-                awsLambdaName => GetIntValue("AWS_LAMBDA_FUNCTION_MEMORY_SIZE"),
-                gcpFuncName => GetIntValue("FUNCTION_MEMORY_MB"),
-                _ => null,
-            };
+                {
+                    awsLambdaName => GetIntValue("AWS_LAMBDA_FUNCTION_MEMORY_SIZE"),
+                    gcpFuncName => GetIntValue("FUNCTION_MEMORY_MB"),
+                    _ => null,
+                };
 
             int? GetTimeoutSec(string name) =>
                 name switch
@@ -428,11 +427,7 @@ namespace MongoDB.Driver.Core.Connections
             foreach (var libraryInfo in libraryInfos)
             {
                 driverName = $"{driverName}|{libraryInfo.Name}";
-
-                if (libraryInfo.Version != null)
-                {
-                    driverVersion = $"{driverVersion}|{libraryInfo.Version}";
-                }
+                driverVersion = $"{driverVersion}|{libraryInfo.Version}";
             }
 
             return new()

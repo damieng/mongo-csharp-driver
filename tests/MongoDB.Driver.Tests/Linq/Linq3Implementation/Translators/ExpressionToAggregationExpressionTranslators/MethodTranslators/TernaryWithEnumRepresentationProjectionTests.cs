@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -31,7 +31,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
     // Regression test for CSHARP-4337.
     public class TernaryWithEnumRepresentationProjectionTests : LinqIntegrationTest<TernaryWithEnumRepresentationProjectionTests.ClassFixture>
     {
-        private static (Expression<Func<C, R<bool>>> Projection, string ExpectedStage, bool[] ExpectedResults)[] __predicate_should_use_correct_representation_test_cases = new (Expression<Func<C, R<bool>>> Projection, string ExpectedStage, bool[] ExpectedResults)[]
+        private static readonly (Expression<Func<C, R<bool>>> Projection, string ExpectedStage, bool[] ExpectedResults)[] __predicate_should_use_correct_representation_test_cases = new (Expression<Func<C, R<bool>>> Projection, string ExpectedStage, bool[] ExpectedResults)[]
         {
             (d => new R<bool> { N = d.Id, V = d.I1 == E.E1 ? true : false }, "{ $project : { N : '$_id', V : { $eq : ['$I1', 1] }, _id : 0 } }", new[] { true, false }),
             (d => new R<bool> { N = d.Id, V = d.S1 == E.E1 ? true : false }, "{ $project : { N : '$_id', V : { $eq : ['$S1', 'E1'] }, _id : 0 } }", new[] { true, false }),
@@ -70,7 +70,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
             results.OrderBy(r => r.N).Select(r => r.V).Should().Equal(expectedResults);
         }
 
-        private static (Expression<Func<C, R<E>>> Projection, string ExpectedStage, E[] ExpectedResults)[] __result_should_use_correct_representation_test_cases = new (Expression<Func<C, R<E>>> Projection, string ExpectedStage, E[] ExpectedResults)[]
+        private static readonly (Expression<Func<C, R<E>>> Projection, string ExpectedStage, E[] ExpectedResults)[] __result_should_use_correct_representation_test_cases = new (Expression<Func<C, R<E>>> Projection, string ExpectedStage, E[] ExpectedResults)[]
         {
             (d => new R<E> { N = d.Id, V = true ? E.E1 : E.E2 }, "{ $project : { N : '$_id', V : { $literal : 1 }, _id : 0 } }", new[] { E.E1, E.E1 }),
             (d => new R<E> { N = d.Id, V = d.I1 == E.E1 ? E.E1 : E.E2 }, "{ $project : { N : '$_id', V : { $cond : { if : { $eq : ['$I1', 1] }, then : 1, else : 2 } }, _id : 0 } }", new[] { E.E1, E.E2 }),
@@ -115,7 +115,7 @@ namespace MongoDB.Driver.Tests.Linq.Linq3Implementation.Translators.ExpressionTo
             results.OrderBy(r => r.N).Select(r => r.V).Should().Equal(expectedResults);
         }
 
-        private static Expression<Func<C, R<E>>>[] __result_with_mixed_representations_should_throw_test_cases = new Expression<Func<C, R<E>>>[]
+        private static readonly Expression<Func<C, R<E>>>[] __result_with_mixed_representations_should_throw_test_cases = new Expression<Func<C, R<E>>>[]
         {
             d => new R<E> { N = d.Id, V = d.I1 == E.E1 ? d.I1 : d.S2 },
             d => new R<E> { N = d.Id, V = d.I1 == E.E1 ? d.S1 : d.I2 }

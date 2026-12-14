@@ -1,17 +1,17 @@
-﻿/* Copyright 2010-present MongoDB Inc.
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-* http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+/* Copyright 2010-present MongoDB Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 using System;
 using System.Collections.Generic;
@@ -341,7 +341,7 @@ namespace MongoDB.Bson.Tests.Serialization
             return binaryData;
         }
 
-        public readonly static IEnumerable<object[]> TestData =
+        public static readonly IEnumerable<object[]> TestData =
         [
             [BinaryVectorDataType.Int8, 1, sbyte.MaxValue],
             [BinaryVectorDataType.Int8, 55, sbyte.MaxValue],
@@ -351,7 +351,7 @@ namespace MongoDB.Bson.Tests.Serialization
             [BinaryVectorDataType.Float32, 55, float.MaxValue],
         ];
 
-        public readonly static IEnumerable<object[]> TestDataBinaryVector =
+        public static readonly IEnumerable<object[]> TestDataBinaryVector =
         [
             [BinaryVectorDataType.Int8, 1, 0, sbyte.MaxValue],
             [BinaryVectorDataType.Int8, 55, 0, sbyte.MaxValue],
@@ -365,16 +365,16 @@ namespace MongoDB.Bson.Tests.Serialization
         private static (T[], byte[] VectorBson) GetTestData<T>(BinaryVectorDataType dataType, int elementsCount, byte bitsPadding)
             where T : struct
         {
-                var elementsSpan = new ReadOnlySpan<T>(
-                    Enumerable.Range(0, elementsCount)
-                    .Select(i => Convert.ChangeType(i, typeof(T)).As<T>())
-                    .ToArray());
-                var elementsBytesLittleEndian = BitConverter.IsLittleEndian
-                    ? MemoryMarshal.Cast<T, byte>(elementsSpan)
-                    : BigEndianToLittleEndian(elementsSpan, dataType);
+            var elementsSpan = new ReadOnlySpan<T>(
+                Enumerable.Range(0, elementsCount)
+                .Select(i => Convert.ChangeType(i, typeof(T)).As<T>())
+                .ToArray());
+            var elementsBytesLittleEndian = BitConverter.IsLittleEndian
+                ? MemoryMarshal.Cast<T, byte>(elementsSpan)
+                : BigEndianToLittleEndian(elementsSpan, dataType);
 
-                byte[] vectorBsonData = [(byte)dataType, bitsPadding, .. elementsBytesLittleEndian];
-                return (elementsSpan.ToArray(), vectorBsonData);
+            byte[] vectorBsonData = [(byte)dataType, bitsPadding, .. elementsBytesLittleEndian];
+            return (elementsSpan.ToArray(), vectorBsonData);
         }
 
         private static (BinaryVector<T>, byte[] VectorBson) GetTestDataBinaryVector<T>(BinaryVectorDataType dataType, int elementsCount, byte bitsPadding)
