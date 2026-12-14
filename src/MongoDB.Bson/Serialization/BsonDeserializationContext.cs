@@ -94,7 +94,7 @@ namespace MongoDB.Bson.Serialization
         /// </returns>
         public static BsonDeserializationContext CreateRoot(
             IBsonReader reader,
-            Action<Builder> configurator = null!)
+            Action<Builder>? configurator = null)
         {
             var builder = new Builder(reader, BsonSerializationDomain.Default);
             if (configurator != null)
@@ -125,7 +125,7 @@ namespace MongoDB.Bson.Serialization
         /// A new context.
         /// </returns>
         public BsonDeserializationContext With(
-            Action<Builder> configurator = null!)
+            Action<Builder>? configurator = null)
         {
             var builder = new Builder(this, _reader);
             if (configurator != null)

@@ -13,6 +13,8 @@
  * limitations under the License.
  */
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace MongoDB.Bson.Serialization.Serializers
 {
     /// <summary>
@@ -67,7 +69,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <returns>
         ///   <c>true</c> if the serialization info exists; otherwise <c>false</c>.
         /// </returns>
-        public bool TryGetItemSerializationInfo(out BsonSerializationInfo serializationInfo)
+        public bool TryGetItemSerializationInfo([NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             serializationInfo = new BsonSerializationInfo(
                 null!,

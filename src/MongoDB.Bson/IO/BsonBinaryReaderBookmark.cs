@@ -28,7 +28,7 @@ public class BsonBinaryReaderBookmark : BsonReaderBookmark
     internal BsonBinaryReaderBookmark(
         BsonReaderState state,
         BsonType currentBsonType,
-        string currentName,
+        string? currentName,
         BsonBinaryReaderContext currentContext,
         Stack<BsonBinaryReaderContext> contextStack,
         long position)

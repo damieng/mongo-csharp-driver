@@ -14,6 +14,7 @@
  */
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 
 namespace MongoDB.Bson.Serialization.Serializers
 {
@@ -120,7 +121,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         }
 
         /// <inheritdoc/>
-        public bool TryGetItemSerializationInfo(out BsonSerializationInfo serializationInfo)
+        public bool TryGetItemSerializationInfo([NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             if (_derivedSerializer is IBsonArraySerializer arraySerializer)
             {
@@ -131,7 +132,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         }
 
         /// <inheritdoc/>
-        public bool TryGetMemberSerializationInfo(string memberName, out BsonSerializationInfo serializationInfo)
+        public bool TryGetMemberSerializationInfo(string memberName, [NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             if (_derivedSerializer is IBsonDocumentSerializer documentSerializer)
             {

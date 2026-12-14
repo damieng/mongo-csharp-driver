@@ -34,8 +34,8 @@ namespace MongoDB.Bson.Serialization
         private string? _elementName;
         private bool _frozen; // once a class map has been frozen no further changes are allowed
         private int _order;
-        private Func<object, object>? _getter;
-        private Action<object, object>? _setter;
+        private Func<object, object?>? _getter;
+        private Action<object, object?>? _setter;
         private volatile IBsonSerializer? _serializer;
         private IIdGenerator? _idGenerator;
         private bool _isRequired;
@@ -126,7 +126,7 @@ namespace MongoDB.Bson.Serialization
         /// <summary>
         /// Gets the getter function.
         /// </summary>
-        public Func<object, object> Getter
+        public Func<object, object?> Getter
         {
             get
             {
@@ -143,7 +143,7 @@ namespace MongoDB.Bson.Serialization
         /// <summary>
         /// Gets the setter function.
         /// </summary>
-        public Action<object, object> Setter
+        public Action<object, object?> Setter
         {
             get
             {
@@ -165,9 +165,9 @@ namespace MongoDB.Bson.Serialization
         /// <summary>
         /// Gets the Id generator.
         /// </summary>
-        public IIdGenerator IdGenerator
+        public IIdGenerator? IdGenerator
         {
-            get { return _idGenerator!; }
+            get { return _idGenerator; }
         }
 
         /// <summary>
@@ -189,9 +189,9 @@ namespace MongoDB.Bson.Serialization
         /// <summary>
         /// Gets the method that will be called to determine whether the member should be serialized.
         /// </summary>
-        public Func<object, bool> ShouldSerializeMethod
+        public Func<object, bool>? ShouldSerializeMethod
         {
-            get { return _shouldSerializeMethod!; }
+            get { return _shouldSerializeMethod; }
         }
 
         /// <summary>
@@ -213,9 +213,9 @@ namespace MongoDB.Bson.Serialization
         /// <summary>
         /// Gets the default value.
         /// </summary>
-        public object DefaultValue
+        public object? DefaultValue
         {
-            get { return _defaultValueCreator != null ? _defaultValueCreator() : _defaultValue!; }
+            get { return _defaultValueCreator != null ? _defaultValueCreator() : _defaultValue; }
         }
 
         /// <summary>
@@ -351,16 +351,16 @@ namespace MongoDB.Bson.Serialization
             if (_frozen) { ThrowFrozenException(); }
 
             _defaultValue = GetDefaultValue(_memberType);
-            _defaultValueCreator = null!;
+            _defaultValueCreator = null;
             _defaultValueSpecified = false;
             _elementName = _memberInfo.Name;
-            _idGenerator = null!;
+            _idGenerator = null;
             _ignoreIfDefault = false;
             _ignoreIfNull = false;
             _isRequired = false;
             _order = int.MaxValue;
-            _serializer = null!;
-            _shouldSerializeMethod = null!;
+            _serializer = null;
+            _shouldSerializeMethod = null;
 
             return this;
         }
@@ -388,11 +388,11 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         /// <param name="defaultValue">The default value.</param>
         /// <returns>The member map.</returns>
-        public BsonMemberMap SetDefaultValue(object defaultValue)
+        public BsonMemberMap SetDefaultValue(object? defaultValue)
         {
             if (_frozen) { ThrowFrozenException(); }
             _defaultValue = defaultValue;
-            _defaultValueCreator = null!;
+            _defaultValueCreator = null;
             _defaultValueSpecified = true;
             return this;
         }
@@ -532,7 +532,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="obj">The object.</param>
         /// <param name="value">The value.</param>
         /// <returns>True if the value should be serialized.</returns>
-        public bool ShouldSerialize(object obj, object value)
+        public bool ShouldSerialize(object obj, object? value)
         {
             if (_ignoreIfNull)
             {
@@ -559,7 +559,7 @@ namespace MongoDB.Bson.Serialization
             return true;
         }
 
-        private static object GetDefaultValue(Type type)
+        private static object? GetDefaultValue(Type type)
         {
             var typeInfo = type.GetTypeInfo();
             if (typeInfo.IsEnum)
@@ -594,10 +594,10 @@ namespace MongoDB.Bson.Serialization
                 case TypeCode.Decimal: return 0M;
                 case TypeCode.DateTime: return DateTime.MinValue;
             }
-            return null!;
+            return null;
         }
 
-        private Action<object, object> GetFieldSetter()
+        private Action<object, object?> GetFieldSetter()
         {
             var fieldInfo = (FieldInfo)_memberInfo;
 
@@ -621,11 +621,11 @@ namespace MongoDB.Bson.Serialization
             var value = Expression.Convert(valueParameter, fieldInfo.FieldType);
             var body = Expression.Assign(field, value);
 
-            var lambda = Expression.Lambda<Action<object, object>>(body, objParameter, valueParameter);
+            var lambda = Expression.Lambda<Action<object, object?>>(body, objParameter, valueParameter);
             return lambda.Compile();
         }
 
-        private Func<object, object> GetGetter()
+        private Func<object, object?> GetGetter()
         {
             var propertyInfo = _memberInfo as PropertyInfo;
             if (propertyInfo != null)
@@ -642,7 +642,7 @@ namespace MongoDB.Bson.Serialization
 
             // lambdaExpression = (obj) => (object) ((TClass) obj).Member
             var objParameter = Expression.Parameter(typeof(object), "obj");
-            var lambdaExpression = Expression.Lambda<Func<object, object>>(
+            var lambdaExpression = Expression.Lambda<Func<object, object?>>(
                 Expression.Convert(
                     Expression.MakeMemberAccess(
                         Expression.Convert(objParameter, _memberInfo.DeclaringType!),
@@ -656,7 +656,7 @@ namespace MongoDB.Bson.Serialization
             return lambdaExpression.Compile();
         }
 
-        private Action<object, object> GetPropertySetter()
+        private Action<object, object?> GetPropertySetter()
         {
             var propertyInfo = (PropertyInfo)_memberInfo;
             var setMethodInfo = propertyInfo.SetMethod;
@@ -677,7 +677,7 @@ namespace MongoDB.Bson.Serialization
             // lambdaExpression = (obj, value) => ((TClass) obj).SetMethod((TMember) value)
             var objParameter = Expression.Parameter(typeof(object), "obj");
             var valueParameter = Expression.Parameter(typeof(object), "value");
-            var lambdaExpression = Expression.Lambda<Action<object, object>>(
+            var lambdaExpression = Expression.Lambda<Action<object, object?>>(
                 Expression.Call(
                     Expression.Convert(objParameter, _memberInfo.DeclaringType!),
                     setMethodInfo!,

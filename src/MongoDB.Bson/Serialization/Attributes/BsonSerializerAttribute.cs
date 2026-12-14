@@ -45,9 +45,9 @@ namespace MongoDB.Bson.Serialization.Attributes
         /// <summary>
         /// Gets or sets the type of the serializer to use for a class.
         /// </summary>
-        public Type SerializerType
+        public Type? SerializerType
         {
-            get { return _serializerType!; }
+            get { return _serializerType; }
             set { _serializerType = value; }
         }
 

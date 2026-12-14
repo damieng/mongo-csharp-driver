@@ -64,7 +64,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         /// <param name="accumulator">The accumulator.</param>
         /// <param name="item">The item.</param>
-        protected override void AddItem(object accumulator, object item)
+        protected override void AddItem(object accumulator, object? item)
         {
             ((IList)accumulator).Add(item);
         }

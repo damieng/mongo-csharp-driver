@@ -120,14 +120,14 @@ namespace MongoDB.Bson.Serialization.Serializers
             }
         }
 
-        object IBsonSerializer.Deserialize(BsonDeserializationContext context, BsonDeserializationArgs args)
+        object? IBsonSerializer.Deserialize(BsonDeserializationContext context, BsonDeserializationArgs args)
         {
-            return Deserialize(context, args)!;
+            return Deserialize(context, args);
         }
 
-        void IBsonSerializer.Serialize(BsonSerializationContext context, BsonSerializationArgs args, object value)
+        void IBsonSerializer.Serialize(BsonSerializationContext context, BsonSerializationArgs args, object? value)
         {
-            Serialize(context, args, (TValue)value);
+            Serialize(context, args, (TValue)value!);
         }
     }
 }

@@ -17,6 +17,7 @@ using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using MongoDB.Bson.IO;
@@ -112,7 +113,7 @@ namespace MongoDB.Bson.Serialization
             }
 
             var actualTypeSerializer = this.LookupSerializerInSameDomain(actualType);
-            return (TClass)actualTypeSerializer.Deserialize(context);
+            return (TClass)actualTypeSerializer.Deserialize(context)!;
         }
 
         /// <summary>
@@ -133,7 +134,7 @@ namespace MongoDB.Bson.Serialization
                 throw new FormatException(message);
             }
 
-            Dictionary<string, object> values = null!;
+            Dictionary<string, object?> values = null!;
             // Important for struct support:
             // should use object variable here, so created value should be boxed right away!
             object document = null!;
@@ -142,7 +143,7 @@ namespace MongoDB.Bson.Serialization
             if (_classMap.HasCreatorMaps)
             {
                 // for creator-based deserialization we first gather the values in a dictionary and then call a matching creator
-                values = new Dictionary<string, object>();
+                values = new Dictionary<string, object?>();
             }
             else
             {
@@ -230,7 +231,7 @@ namespace MongoDB.Bson.Serialization
 
                     if (extraElementsMemberMapIndex >= 0)
                     {
-                        var extraElementsMemberMap = _classMap.ExtraElementsMemberMap;
+                        var extraElementsMemberMap = _classMap.ExtraElementsMemberMap!; // extraElementsMemberMapIndex >= 0 so there is one
                         if (document != null)
                         {
                             DeserializeExtraElementMember(context, document, elementName, extraElementsMemberMap);
@@ -328,9 +329,9 @@ namespace MongoDB.Bson.Serialization
         /// <returns>True if the document has an Id.</returns>
         public bool GetDocumentId(
             object document,
-            out object id,
-            out Type idNominalType,
-            out IIdGenerator idGenerator)
+            out object? id,
+            [NotNullWhen(true)] out Type? idNominalType,
+            out IIdGenerator? idGenerator)
         {
             var idMemberMap = _classMap.IdMemberMap;
             if (idMemberMap != null)
@@ -341,9 +342,9 @@ namespace MongoDB.Bson.Serialization
                 return true;
             }
 
-            id = null!;
-            idNominalType = null!;
-            idGenerator = null!;
+            id = null;
+            idNominalType = null;
+            idGenerator = null;
             return false;
         }
 
@@ -355,7 +356,7 @@ namespace MongoDB.Bson.Serialization
         /// <returns>
         ///   <c>true</c> if the serialization info exists; otherwise <c>false</c>.
         /// </returns>
-        public bool TryGetMemberSerializationInfo(string memberName, out BsonSerializationInfo serializationInfo)
+        public bool TryGetMemberSerializationInfo(string memberName, [NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             for (var i = 0; i < _classMap.AllMemberMaps.Count; i++)
             {
@@ -369,7 +370,7 @@ namespace MongoDB.Bson.Serialization
                 }
             }
 
-            serializationInfo = null!;
+            serializationInfo = null;
             return false;
         }
 
@@ -427,7 +428,7 @@ namespace MongoDB.Bson.Serialization
             }
         }
 
-        private BsonCreatorMap ChooseBestCreator(Dictionary<string, object> values)
+        private BsonCreatorMap ChooseBestCreator(Dictionary<string, object?> values)
         {
             // there's only one selector for now, but there might be more in the future (possibly even user provided)
             var selector = new MostArgumentsCreatorSelector();
@@ -441,7 +442,7 @@ namespace MongoDB.Bson.Serialization
             return creatorMap;
         }
 
-        private TClass CreateInstanceUsingCreator(Dictionary<string, object> values)
+        private TClass CreateInstanceUsingCreator(Dictionary<string, object?> values)
         {
             var creatorMap = ChooseBestCreator(values);
             object document = creatorMap.CreateInstance(values); // removes values consumed
@@ -485,7 +486,7 @@ namespace MongoDB.Bson.Serialization
         {
             if (extraElementsMemberMap.MemberType == typeof(BsonDocument))
             {
-                var extraElements = (BsonDocument)extraElementsMemberMap.Getter(obj);
+                var extraElements = (BsonDocument?)extraElementsMemberMap.Getter(obj);
                 if (extraElements == null)
                 {
                     extraElements = new BsonDocument();
@@ -497,7 +498,7 @@ namespace MongoDB.Bson.Serialization
             }
             else
             {
-                var extraElements = (IDictionary<string, object>)extraElementsMemberMap.Getter(obj);
+                var extraElements = (IDictionary<string, object>?)extraElementsMemberMap.Getter(obj);
                 if (extraElements == null)
                 {
                     if (extraElementsMemberMap.MemberType == typeof(IDictionary<string, object>))
@@ -518,7 +519,7 @@ namespace MongoDB.Bson.Serialization
 
         private void DeserializeExtraElementValue(
             BsonDeserializationContext context,
-            Dictionary<string, object> values,
+            Dictionary<string, object?> values,
             string elementName,
             BsonMemberMap extraElementsMemberMap)
         {
@@ -565,7 +566,7 @@ namespace MongoDB.Bson.Serialization
             }
         }
 
-        private object DeserializeMemberValue(BsonDeserializationContext context, BsonMemberMap memberMap)
+        private object? DeserializeMemberValue(BsonDeserializationContext context, BsonMemberMap memberMap)
         {
             try
             {

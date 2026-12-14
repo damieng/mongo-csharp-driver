@@ -62,7 +62,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             {
                 var name = reader.ReadName();
                 var serializer = ChooseSerializer(name);
-                var value = (BsonValue)serializer.Deserialize(context);
+                var value = (BsonValue)serializer.Deserialize(context)!;
                 document[name] = value;
             }
             reader.ReadEndDocument();

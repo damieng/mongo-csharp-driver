@@ -91,7 +91,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                         break;
                     case Flags.Value:
                         var valueDeserializationArgs = new BsonDeserializationArgs { NominalType = actualType };
-                        value = (TValue)serializer.Deserialize(context, valueDeserializationArgs);
+                        value = (TValue)serializer.Deserialize(context, valueDeserializationArgs)!;
                         break;
                 }
             });

@@ -362,9 +362,10 @@ namespace MongoDB.Bson.IO
                 ThrowInvalidState("ReadName", BsonReaderState.Name);
             }
 
-            nameDecoder.Inform(CurrentName);
+            var name = CurrentName!; // State is Name so the current name has been read
+            nameDecoder.Inform(name);
             State = BsonReaderState.Value;
-            return CurrentName;
+            return name;
         }
 
         /// <summary>

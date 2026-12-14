@@ -16,6 +16,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using MongoDB.Bson.IO;
 using MongoDB.Bson.Serialization.Options;
 
@@ -133,11 +134,11 @@ namespace MongoDB.Bson.Serialization.Serializers
         public override int GetHashCode() => 0;
 
         /// <inheritdoc/>
-        public bool TryGetMemberSerializationInfo(string memberName, out BsonSerializationInfo serializationInfo)
+        public bool TryGetMemberSerializationInfo(string memberName, [NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             if (_dictionaryRepresentation != DictionaryRepresentation.Document)
             {
-                serializationInfo = null!;
+                serializationInfo = null;
                 return false;
             }
 
@@ -213,8 +214,8 @@ namespace MongoDB.Bson.Serialization.Serializers
             bsonReader.ReadStartArray();
             while (bsonReader.ReadBsonType() != BsonType.EndOfDocument)
             {
-                object key;
-                object value;
+                object? key;
+                object? value;
 
                 var bsonType = bsonReader.GetCurrentBsonType();
                 switch (bsonType)
@@ -227,8 +228,8 @@ namespace MongoDB.Bson.Serialization.Serializers
                         break;
 
                     case BsonType.Document:
-                        key = null!;
-                        value = null!;
+                        key = null;
+                        value = null;
                         _helper.DeserializeMembers(context, (elementName, flag) =>
                         {
                             switch (flag)
@@ -275,7 +276,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 keyReader.ReadName("k");
                 var key = _keySerializer.Deserialize(context);
                 keyReader.ReadEndDocument();
-                return key;
+                return key!;
             }
         }
 
@@ -494,11 +495,11 @@ namespace MongoDB.Bson.Serialization.Serializers
         public override int GetHashCode() => 0;
 
         /// <inheritdoc/>
-        public bool TryGetItemSerializationInfo(out BsonSerializationInfo serializationInfo)
+        public bool TryGetItemSerializationInfo([NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             if (_dictionaryRepresentation == DictionaryRepresentation.Document && !IsNumericType(typeof(TKey)))
             {
-                serializationInfo = null!;
+                serializationInfo = null;
                 return false;
             }
 
@@ -522,11 +523,11 @@ namespace MongoDB.Bson.Serialization.Serializers
         }
 
         /// <inheritdoc/>
-        public bool TryGetMemberSerializationInfo(string memberName, out BsonSerializationInfo serializationInfo)
+        public bool TryGetMemberSerializationInfo(string memberName, [NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             if (_dictionaryRepresentation != DictionaryRepresentation.Document)
             {
-                serializationInfo = null!;
+                serializationInfo = null;
                 return false;
             }
 
@@ -683,7 +684,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 keyReader.ReadName("k");
                 var key = _lazyKeySerializer.Value.Deserialize(context);
                 keyReader.ReadEndDocument();
-                return key;
+                return key!;
             }
         }
 

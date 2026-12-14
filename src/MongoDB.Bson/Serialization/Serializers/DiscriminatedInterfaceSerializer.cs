@@ -14,6 +14,7 @@
  */
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using MongoDB.Bson.Serialization.Conventions;
 
@@ -75,7 +76,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         }
 
         internal DiscriminatedInterfaceSerializer(IBsonSerializationDomain serializationDomain)
-            : this(serializationDomain, discriminatorConvention: null!)
+            : this(serializationDomain, discriminatorConvention: null)
         {
         }
 
@@ -85,13 +86,13 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <param name="discriminatorConvention">The discriminator convention.</param>
         /// <exception cref="System.ArgumentException">interfaceType</exception>
         /// <exception cref="System.ArgumentNullException">interfaceType</exception>
-        public DiscriminatedInterfaceSerializer(IDiscriminatorConvention discriminatorConvention)
+        public DiscriminatedInterfaceSerializer(IDiscriminatorConvention? discriminatorConvention)
             : this(BsonSerializationDomain.Default, discriminatorConvention)
         {
         }
 
-        internal DiscriminatedInterfaceSerializer(IBsonSerializationDomain serializationDomain, IDiscriminatorConvention discriminatorConvention)
-            : this(serializationDomain, discriminatorConvention, CreateInterfaceSerializer(serializationDomain), objectSerializer: null!)
+        internal DiscriminatedInterfaceSerializer(IBsonSerializationDomain serializationDomain, IDiscriminatorConvention? discriminatorConvention)
+            : this(serializationDomain, discriminatorConvention, CreateInterfaceSerializer(serializationDomain), objectSerializer: null)
         {
         }
 
@@ -102,13 +103,13 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <param name="interfaceSerializer">The interface serializer (necessary to support LINQ queries).</param>
         /// <exception cref="System.ArgumentException">interfaceType</exception>
         /// <exception cref="System.ArgumentNullException">interfaceType</exception>
-        public DiscriminatedInterfaceSerializer(IDiscriminatorConvention discriminatorConvention, IBsonSerializer<TInterface> interfaceSerializer)
+        public DiscriminatedInterfaceSerializer(IDiscriminatorConvention? discriminatorConvention, IBsonSerializer<TInterface> interfaceSerializer)
             : this(BsonSerializationDomain.Default, discriminatorConvention, interfaceSerializer)
         {
         }
 
-        internal DiscriminatedInterfaceSerializer(IBsonSerializationDomain serializationDomain, IDiscriminatorConvention discriminatorConvention, IBsonSerializer<TInterface> interfaceSerializer)
-            : this(serializationDomain, discriminatorConvention, interfaceSerializer, objectSerializer: null!)
+        internal DiscriminatedInterfaceSerializer(IBsonSerializationDomain serializationDomain, IDiscriminatorConvention? discriminatorConvention, IBsonSerializer<TInterface> interfaceSerializer)
+            : this(serializationDomain, discriminatorConvention, interfaceSerializer, objectSerializer: null)
         {
         }
 
@@ -120,12 +121,12 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <param name="objectSerializer">The serializer that is used to serialize any objects.</param>
         /// <exception cref="System.ArgumentException">interfaceType</exception>
         /// <exception cref="System.ArgumentNullException">interfaceType</exception>
-        public DiscriminatedInterfaceSerializer(IDiscriminatorConvention discriminatorConvention, IBsonSerializer<TInterface> interfaceSerializer, IBsonSerializer<object> objectSerializer)
+        public DiscriminatedInterfaceSerializer(IDiscriminatorConvention? discriminatorConvention, IBsonSerializer<TInterface> interfaceSerializer, IBsonSerializer<object>? objectSerializer)
             : this(BsonSerializationDomain.Default, discriminatorConvention, interfaceSerializer, objectSerializer)
         {
         }
 
-        internal DiscriminatedInterfaceSerializer(IBsonSerializationDomain serializationDomain, IDiscriminatorConvention discriminatorConvention, IBsonSerializer<TInterface> interfaceSerializer, IBsonSerializer<object> objectSerializer)
+        internal DiscriminatedInterfaceSerializer(IBsonSerializationDomain serializationDomain, IDiscriminatorConvention? discriminatorConvention, IBsonSerializer<TInterface> interfaceSerializer, IBsonSerializer<object>? objectSerializer)
         {
             var interfaceTypeInfo = typeof(TInterface).GetTypeInfo();
             if (!interfaceTypeInfo.IsInterface)
@@ -193,7 +194,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 }
 
                 var serializer = this.LookupSerializerInSameDomain(actualType);
-                return (TInterface)serializer.Deserialize(context, args);
+                return (TInterface)serializer.Deserialize(context, args)!;
             }
         }
 
@@ -234,14 +235,14 @@ namespace MongoDB.Bson.Serialization.Serializers
         }
 
         /// <inheritdoc/>
-        public bool TryGetMemberSerializationInfo(string memberName, out BsonSerializationInfo serializationInfo)
+        public bool TryGetMemberSerializationInfo(string memberName, [NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             if (_interfaceSerializer is IBsonDocumentSerializer documentSerializer)
             {
                 return documentSerializer.TryGetMemberSerializationInfo(memberName, out serializationInfo);
             }
 
-            serializationInfo = null!;
+            serializationInfo = null;
             return false;
         }
     }

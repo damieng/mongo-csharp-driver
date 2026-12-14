@@ -70,7 +70,7 @@ namespace MongoDB.Bson.Serialization
         /// <returns>The value.</returns>
         protected T GetValue<T>(string memberName)
         {
-            BsonSerializationInfo info;
+            BsonSerializationInfo? info;
             if (!_serializer.TryGetMemberSerializationInfo(memberName, out info))
             {
                 var message = string.Format("The member {0} does not exist.", memberName);
@@ -84,7 +84,7 @@ namespace MongoDB.Bson.Serialization
                 throw new KeyNotFoundException(message);
             }
 
-            return (T)info.DeserializeValue(bsonValue);
+            return (T)info.DeserializeValue(bsonValue)!;
         }
 
         /// <summary>
@@ -96,7 +96,7 @@ namespace MongoDB.Bson.Serialization
         /// <returns>The value.</returns>
         protected T GetValue<T>(string memberName, T defaultValue)
         {
-            BsonSerializationInfo info;
+            BsonSerializationInfo? info;
             if (!_serializer.TryGetMemberSerializationInfo(memberName, out info))
             {
                 var message = string.Format("The member {0} does not exist.", memberName);
@@ -109,7 +109,7 @@ namespace MongoDB.Bson.Serialization
                 return defaultValue;
             }
 
-            return (T)info.DeserializeValue(bsonValue);
+            return (T)info.DeserializeValue(bsonValue)!;
         }
 
         /// <summary>
@@ -119,7 +119,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="value">The value.</param>
         protected void SetValue(string memberName, object value)
         {
-            BsonSerializationInfo info;
+            BsonSerializationInfo? info;
             if (!_serializer.TryGetMemberSerializationInfo(memberName, out info))
             {
                 var message = string.Format("The member {0} does not exist.", memberName);

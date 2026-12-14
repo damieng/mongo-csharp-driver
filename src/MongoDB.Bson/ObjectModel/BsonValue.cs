@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 
 namespace MongoDB.Bson
@@ -639,6 +640,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="value">A byte[].</param>
         /// <returns>A BsonValue.</returns>
+        [return: NotNullIfNotNull(nameof(value))]
         public static implicit operator BsonValue?(byte[]? value)
         {
             return (value != null) ? (BsonValue)new BsonBinaryData(value) : null;
@@ -799,6 +801,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="value">A Regex.</param>
         /// <returns>A BsonValue.</returns>
+        [return: NotNullIfNotNull(nameof(value))]
         public static implicit operator BsonValue?(Regex? value)
         {
             return (value != null) ? (BsonValue)new BsonRegularExpression(value) : null;
@@ -809,6 +812,7 @@ namespace MongoDB.Bson
         /// </summary>
         /// <param name="value">A string.</param>
         /// <returns>A BsonValue.</returns>
+        [return: NotNullIfNotNull(nameof(value))]
         public static implicit operator BsonValue?(string? value)
         {
             return (value != null) ? (BsonValue)(BsonString)value : null;

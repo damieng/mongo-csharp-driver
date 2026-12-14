@@ -44,7 +44,7 @@ namespace MongoDB.Bson.Serialization.Conventions
         /// <param name="nominalType">The nominal type.</param>
         /// <param name="actualType">The actual type.</param>
         /// <returns>The discriminator value.</returns>
-        public override BsonValue GetDiscriminator(Type nominalType, Type actualType)
+        public override BsonValue? GetDiscriminator(Type nominalType, Type actualType)
         {
             // TODO: this isn't quite right, not all classes are serialized using  a class map serializer
             var classMap = _serializationDomain.ClassMapRegistry.LookupClassMap(actualType);
@@ -53,7 +53,7 @@ namespace MongoDB.Bson.Serialization.Conventions
                 if (classMap.HasRootClass && !classMap.IsRootClass)
                 {
                     var values = new List<BsonValue>();
-                    for (; !classMap.IsRootClass; classMap = classMap.BaseClassMap)
+                    for (; !classMap.IsRootClass; classMap = classMap.BaseClassMap!)
                     {
                         values.Add(classMap.Discriminator!);
                     }
@@ -66,7 +66,7 @@ namespace MongoDB.Bson.Serialization.Conventions
                 }
             }
 
-            return null!;
+            return null;
         }
     }
 }

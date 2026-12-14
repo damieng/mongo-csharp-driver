@@ -47,7 +47,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 else
                 {
                     var actualTypeSerializer = this.LookupSerializerInSameDomain(actualType);
-                    return (TValue)actualTypeSerializer.Deserialize(context, args);
+                    return (TValue)actualTypeSerializer.Deserialize(context, args)!;
                 }
             }
         }

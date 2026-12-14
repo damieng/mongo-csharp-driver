@@ -224,7 +224,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 case BsonType.Array:
                     if (context.DynamicArraySerializer != null)
                     {
-                        return context.DynamicArraySerializer.Deserialize(context);
+                        return context.DynamicArraySerializer.Deserialize(context)!;
                     }
                     goto default;
 
@@ -251,7 +251,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     return bsonReader.ReadDecimal128();
 
                 case BsonType.Document:
-                    return DeserializeDiscriminatedValue(context, args);
+                    return DeserializeDiscriminatedValue(context, args)!;
 
                 case BsonType.Double:
                     return bsonReader.ReadDouble();
@@ -404,7 +404,7 @@ namespace MongoDB.Bson.Serialization.Serializers
             return new ObjectSerializer(_serializationDomain, _discriminatorConvention, _guidRepresentation, allowedDeserializationTypes, allowedSerializationTypes);
         }
 
-        private object DeserializeDiscriminatedValue(BsonDeserializationContext context, BsonDeserializationArgs args)
+        private object? DeserializeDiscriminatedValue(BsonDeserializationContext context, BsonDeserializationArgs args)
         {
             var bsonReader = context.Reader;
 
@@ -441,7 +441,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 }
                 else
                 {
-                    object value = null!;
+                    object? value = null;
                     var wasValuePresent = false;
 
                     bsonReader.ReadStartDocument();

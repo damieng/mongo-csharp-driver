@@ -64,7 +64,7 @@ namespace MongoDB.Bson.Serialization
         /// </returns>
         public static BsonSerializationContext CreateRoot(
             IBsonWriter writer,
-            Action<Builder> configurator = null!)
+            Action<Builder>? configurator = null)
         {
             var builder = new Builder(writer, BsonSerializationDomain.Default);
             if (configurator != null)
@@ -95,7 +95,7 @@ namespace MongoDB.Bson.Serialization
         /// A new context.
         /// </returns>
         public BsonSerializationContext With(
-            Action<Builder> configurator = null!)
+            Action<Builder>? configurator = null)
         {
             var builder = new Builder(this, _writer);
             if (configurator != null)

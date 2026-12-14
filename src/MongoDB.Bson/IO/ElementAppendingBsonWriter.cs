@@ -41,7 +41,7 @@ namespace MongoDB.Bson.IO
         public ElementAppendingBsonWriter(
             IBsonWriter wrapped,
             IEnumerable<BsonElement> elements,
-            Action<BsonWriterSettings> settingsConfigurator)
+            Action<BsonWriterSettings>? settingsConfigurator)
             : base(wrapped)
         {
             if (elements == null) { throw new ArgumentNullException(nameof(elements)); }

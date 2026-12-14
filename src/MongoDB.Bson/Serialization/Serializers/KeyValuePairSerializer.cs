@@ -15,6 +15,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace MongoDB.Bson.Serialization.Serializers
 {
@@ -257,11 +258,11 @@ namespace MongoDB.Bson.Serialization.Serializers
         }
 
         /// <inheritdoc />
-        public bool TryGetMemberSerializationInfo(string memberName, out BsonSerializationInfo serializationInfo)
+        public bool TryGetMemberSerializationInfo(string memberName, [NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             if (_representation != BsonType.Document)
             {
-                serializationInfo = null!;
+                serializationInfo = null;
                 return false;
             }
 
@@ -275,7 +276,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                     return true;
             }
 
-            serializationInfo = null!;
+            serializationInfo = null;
             return false;
         }
 

@@ -16,6 +16,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using MongoDB.Bson.Serialization.Conventions;
 
 namespace MongoDB.Bson.Serialization.Serializers
@@ -159,7 +160,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <returns>
         ///   <c>true</c> if the serialization info exists; otherwise <c>false</c>.
         /// </returns>
-        public bool TryGetItemSerializationInfo(out BsonSerializationInfo serializationInfo)
+        public bool TryGetItemSerializationInfo([NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             var itemSerializer = _lazyItemSerializer.Value;
             serializationInfo = new BsonSerializationInfo(null!, itemSerializer, itemSerializer.ValueType);
@@ -205,7 +206,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// </summary>
         /// <param name="accumulator">The accumulator.</param>
         /// <param name="item">The item.</param>
-        protected abstract void AddItem(object accumulator, object item);
+        protected abstract void AddItem(object accumulator, object? item);
 
         /// <summary>
         /// Creates the accumulator.
@@ -369,7 +370,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <returns>
         /// The serialization info for the items.
         /// </returns>
-        public bool TryGetItemSerializationInfo(out BsonSerializationInfo serializationInfo)
+        public bool TryGetItemSerializationInfo([NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             var serializer = _lazyItemSerializer.Value;
             serializationInfo = new BsonSerializationInfo(null!, serializer, serializer.ValueType);

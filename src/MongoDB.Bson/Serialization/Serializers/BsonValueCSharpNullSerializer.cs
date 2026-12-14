@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+using System.Diagnostics.CodeAnalysis;
 using MongoDB.Bson.IO;
 
 namespace MongoDB.Bson.Serialization.Serializers
@@ -147,7 +148,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <returns>
         /// The serialization info for the items.
         /// </returns>
-        public bool TryGetItemSerializationInfo(out BsonSerializationInfo serializationInfo)
+        public bool TryGetItemSerializationInfo([NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             return BsonValueSerializer.Instance.TryGetItemSerializationInfo(out serializationInfo);
         }
@@ -160,7 +161,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <returns>
         ///   <c>true</c> if the serialization info exists; otherwise <c>false</c>.
         /// </returns>
-        public bool TryGetMemberSerializationInfo(string memberName, out BsonSerializationInfo serializationInfo)
+        public bool TryGetMemberSerializationInfo(string memberName, [NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             return BsonValueSerializer.Instance.TryGetMemberSerializationInfo(memberName, out serializationInfo);
         }
@@ -189,7 +190,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <returns>
         ///   <c>true</c> if the serialization info exists; otherwise <c>false</c>.
         /// </returns>
-        public bool TryGetItemSerializationInfo(out BsonSerializationInfo serializationInfo)
+        public bool TryGetItemSerializationInfo([NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             return BsonValueSerializer.Instance.TryGetItemSerializationInfo(out serializationInfo);
         }
@@ -219,7 +220,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <returns>
         ///   <c>true</c> if the serialization info exists; otherwise <c>false</c>.
         /// </returns>
-        public bool TryGetMemberSerializationInfo(string memberName, out BsonSerializationInfo serializationInfo)
+        public bool TryGetMemberSerializationInfo(string memberName, [NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             return BsonValueSerializer.Instance.TryGetMemberSerializationInfo(memberName, out serializationInfo);
         }

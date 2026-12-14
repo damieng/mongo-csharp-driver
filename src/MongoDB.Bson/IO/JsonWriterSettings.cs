@@ -109,9 +109,9 @@ namespace MongoDB.Bson.IO
         /// <summary>
         /// Gets or sets the shell version (used with OutputMode Shell).
         /// </summary>
-        public Version ShellVersion
+        public Version? ShellVersion
         {
-            get { return _shellVersion!; }
+            get { return _shellVersion; }
             set
             {
                 if (IsFrozen) { throw new InvalidOperationException("JsonWriterSettings is frozen."); }
@@ -141,7 +141,7 @@ namespace MongoDB.Bson.IO
                 MaxSerializationDepth = MaxSerializationDepth,
                 NewLineChars = _newLineChars,
                 OutputMode = _outputMode,
-                ShellVersion = _shellVersion!
+                ShellVersion = _shellVersion
             };
             return clone;
         }

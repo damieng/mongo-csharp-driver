@@ -41,7 +41,7 @@ namespace MongoDB.Bson.Serialization.Conventions
         /// </summary>
         /// <param name="nominalType">The nominal type.</param>
         /// <param name="actualType">The actual type.</param>
-        /// <returns>The discriminator value.</returns>
-        BsonValue GetDiscriminator(Type nominalType, Type actualType);
+        /// <returns>The discriminator value (or null if no discriminator is needed).</returns>
+        BsonValue? GetDiscriminator(Type nominalType, Type actualType);
     }
 }

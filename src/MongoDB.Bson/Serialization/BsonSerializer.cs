@@ -60,7 +60,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="document">The BsonDocument.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static TNominalType Deserialize<TNominalType>(BsonDocument document, Action<BsonDeserializationContext.Builder> configurator = null!)
+        public static TNominalType Deserialize<TNominalType>(BsonDocument document, Action<BsonDeserializationContext.Builder>? configurator = null)
             => BsonSerializationDomain.Default.Deserialize<TNominalType>(document, configurator);
 
         /// <summary>
@@ -70,7 +70,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="bsonReader">The BsonReader.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static TNominalType Deserialize<TNominalType>(IBsonReader bsonReader, Action<BsonDeserializationContext.Builder> configurator = null!)
+        public static TNominalType Deserialize<TNominalType>(IBsonReader bsonReader, Action<BsonDeserializationContext.Builder>? configurator = null)
             => BsonSerializationDomain.Default.Deserialize<TNominalType>(bsonReader, configurator);
 
         /// <summary>
@@ -80,7 +80,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="bytes">The BSON byte array.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static TNominalType Deserialize<TNominalType>(byte[] bytes, Action<BsonDeserializationContext.Builder> configurator = null!)
+        public static TNominalType Deserialize<TNominalType>(byte[] bytes, Action<BsonDeserializationContext.Builder>? configurator = null)
             => BsonSerializationDomain.Default.Deserialize<TNominalType>(bytes, configurator);
 
         /// <summary>
@@ -90,7 +90,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="stream">The BSON Stream.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static TNominalType Deserialize<TNominalType>(Stream stream, Action<BsonDeserializationContext.Builder> configurator = null!)
+        public static TNominalType Deserialize<TNominalType>(Stream stream, Action<BsonDeserializationContext.Builder>? configurator = null)
             => BsonSerializationDomain.Default.Deserialize<TNominalType>(stream, configurator);
 
         /// <summary>
@@ -100,7 +100,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="json">The JSON string.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static TNominalType Deserialize<TNominalType>(string json, Action<BsonDeserializationContext.Builder> configurator = null!)
+        public static TNominalType Deserialize<TNominalType>(string json, Action<BsonDeserializationContext.Builder>? configurator = null)
             => BsonSerializationDomain.Default.Deserialize<TNominalType>(json, configurator);
 
         /// <summary>
@@ -110,7 +110,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="textReader">The JSON TextReader.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static TNominalType Deserialize<TNominalType>(TextReader textReader, Action<BsonDeserializationContext.Builder> configurator = null!)
+        public static TNominalType Deserialize<TNominalType>(TextReader textReader, Action<BsonDeserializationContext.Builder>? configurator = null)
             => BsonSerializationDomain.Default.Deserialize<TNominalType>(textReader, configurator);
 
         /// <summary>
@@ -120,7 +120,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="nominalType">The nominal type of the object.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static object Deserialize(BsonDocument document, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null!)
+        public static object Deserialize(BsonDocument document, Type nominalType, Action<BsonDeserializationContext.Builder>? configurator = null)
             => BsonSerializationDomain.Default.Deserialize(document, nominalType, configurator);
 
         /// <summary>
@@ -130,7 +130,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="nominalType">The nominal type of the object.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static object Deserialize(IBsonReader bsonReader, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null!)
+        public static object Deserialize(IBsonReader bsonReader, Type nominalType, Action<BsonDeserializationContext.Builder>? configurator = null)
             => BsonSerializationDomain.Default.Deserialize(bsonReader, nominalType, configurator);
 
         /// <summary>
@@ -140,7 +140,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="nominalType">The nominal type of the object.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static object Deserialize(byte[] bytes, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null!)
+        public static object Deserialize(byte[] bytes, Type nominalType, Action<BsonDeserializationContext.Builder>? configurator = null)
             => BsonSerializationDomain.Default.Deserialize(bytes, nominalType, configurator);
 
         /// <summary>
@@ -150,7 +150,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="nominalType">The nominal type of the object.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static object Deserialize(Stream stream, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null!)
+        public static object Deserialize(Stream stream, Type nominalType, Action<BsonDeserializationContext.Builder>? configurator = null)
             => BsonSerializationDomain.Default.Deserialize(stream, nominalType, configurator);
 
         /// <summary>
@@ -160,7 +160,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="nominalType">The nominal type of the object.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static object Deserialize(string json, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null!)
+        public static object Deserialize(string json, Type nominalType, Action<BsonDeserializationContext.Builder>? configurator = null)
             => BsonSerializationDomain.Default.Deserialize(json, nominalType, configurator);
 
         /// <summary>
@@ -170,7 +170,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="nominalType">The nominal type of the object.</param>
         /// <param name="configurator">The configurator.</param>
         /// <returns>A deserialized value.</returns>
-        public static object Deserialize(TextReader textReader, Type nominalType, Action<BsonDeserializationContext.Builder> configurator = null!)
+        public static object Deserialize(TextReader textReader, Type nominalType, Action<BsonDeserializationContext.Builder>? configurator = null)
             => BsonSerializationDomain.Default.Deserialize(textReader, nominalType, configurator);
 
         internal static IDiscriminatorConvention GetOrRegisterDiscriminatorConvention(Type type, IDiscriminatorConvention discriminatorConvention)
@@ -292,7 +292,7 @@ namespace MongoDB.Bson.Serialization
         public static void Serialize<TNominalType>(
             IBsonWriter bsonWriter,
             TNominalType value,
-            Action<BsonSerializationContext.Builder> configurator = null!,
+            Action<BsonSerializationContext.Builder>? configurator = null,
             BsonSerializationArgs args = default)
             => BsonSerializationDomain.Default.Serialize<TNominalType>(bsonWriter, value, configurator, args);
 
@@ -308,7 +308,7 @@ namespace MongoDB.Bson.Serialization
             IBsonWriter bsonWriter,
             Type nominalType,
             object value,
-            Action<BsonSerializationContext.Builder> configurator = null!,
+            Action<BsonSerializationContext.Builder>? configurator = null,
             BsonSerializationArgs args = default(BsonSerializationArgs))
             => BsonSerializationDomain.Default.Serialize(bsonWriter, nominalType, value, configurator, args);
 

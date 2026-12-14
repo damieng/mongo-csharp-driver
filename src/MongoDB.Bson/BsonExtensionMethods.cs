@@ -14,6 +14,7 @@
  */
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using MongoDB.Bson.IO;
 using MongoDB.Bson.Serialization;
@@ -97,7 +98,7 @@ namespace MongoDB.Bson
             {
                 using (var bsonWriter = new BsonBinaryWriter(memoryStream, writerSettings ?? BsonBinaryWriterSettings.Defaults))
                 {
-                    var context = BsonSerializationContext.CreateRoot(bsonWriter, configurator!);
+                    var context = BsonSerializationContext.CreateRoot(bsonWriter, configurator);
                     serializer.Serialize(context, args, obj!);
                 }
                 return memoryStream.ToArray();
@@ -113,6 +114,7 @@ namespace MongoDB.Bson
         /// <param name="configurator">The serialization context configurator.</param>
         /// <param name="args">The serialization args.</param>
         /// <returns>A BsonDocument.</returns>
+        [return: NotNullIfNotNull(nameof(obj))]
         public static BsonDocument? ToBsonDocument<TNominalType>(
             this TNominalType? obj,
             IBsonSerializer<TNominalType>? serializer = null,
@@ -132,6 +134,7 @@ namespace MongoDB.Bson
         /// <param name="configurator">The serialization context configurator.</param>
         /// <param name="args">The serialization args.</param>
         /// <returns>A BsonDocument.</returns>
+        [return: NotNullIfNotNull(nameof(obj))]
         public static BsonDocument? ToBsonDocument(
             this object? obj,
             Type nominalType,
@@ -199,7 +202,7 @@ namespace MongoDB.Bson
             var document = new BsonDocument();
             using var bsonWriter = new BsonDocumentWriter(document, bsonDocumentWriterSettings);
 
-            var context = BsonSerializationContext.CreateRoot(bsonWriter, configurator!);
+            var context = BsonSerializationContext.CreateRoot(bsonWriter, configurator);
             serializer.Serialize(context, args, obj);
 
             return document;
@@ -271,7 +274,7 @@ namespace MongoDB.Bson
             {
                 using (var bsonWriter = new JsonWriter(stringWriter, writerSettings ?? JsonWriterSettings.Defaults))
                 {
-                    var context = BsonSerializationContext.CreateRoot(bsonWriter, configurator!);
+                    var context = BsonSerializationContext.CreateRoot(bsonWriter, configurator);
                     serializer.Serialize(context, args, obj!);
                 }
                 return stringWriter.ToString();

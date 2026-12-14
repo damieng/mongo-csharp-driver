@@ -29,7 +29,7 @@ namespace MongoDB.Bson.IO
         internal JsonReaderBookmark(
             BsonReaderState state,
             BsonType currentBsonType,
-            string currentName,
+            string? currentName,
             JsonReaderContext context,
             JsonToken currentToken,
             BsonValue currentValue,

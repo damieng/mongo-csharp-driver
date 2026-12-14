@@ -26,7 +26,7 @@ namespace MongoDB.Bson.IO
         internal BsonDocumentReaderBookmark(
             BsonReaderState state,
             BsonType currentBsonType,
-            string currentName,
+            string? currentName,
             BsonDocumentReaderContext context,
             BsonValue currentValue)
             : base(state, currentBsonType, currentName)

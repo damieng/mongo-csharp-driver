@@ -15,6 +15,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace MongoDB.Bson.Serialization.Serializers
 {
@@ -157,7 +158,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <returns>
         /// The serialization info for the items.
         /// </returns>
-        public bool TryGetItemSerializationInfo(out BsonSerializationInfo serializationInfo)
+        public bool TryGetItemSerializationInfo([NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             var itemSerializer = _lazyItemSerializer.Value;
             serializationInfo = new BsonSerializationInfo(null!, itemSerializer, itemSerializer.ValueType);

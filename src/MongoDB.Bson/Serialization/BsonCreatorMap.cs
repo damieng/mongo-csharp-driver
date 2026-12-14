@@ -26,14 +26,14 @@ namespace MongoDB.Bson.Serialization
     public class BsonCreatorMap
     {
         private readonly BsonClassMap _classMap;
-        private readonly MemberInfo _memberInfo; // null if there is no corresponding constructor or factory method
+        private readonly MemberInfo? _memberInfo; // null if there is no corresponding constructor or factory method
         private readonly Delegate _delegate;
         private bool _isFrozen;
         private List<MemberInfo>? _arguments; // the members that define the values for the delegate's parameters
 
         // these values are set when Freeze is called
         private List<string>? _elementNames; // the element names of the serialized arguments
-        private Dictionary<string, object>? _defaultValues; // not all arguments have default values
+        private Dictionary<string, object?>? _defaultValues; // not all arguments have default values
 
         /// <summary>
         /// Initializes a new instance of the BsonCreatorMap class.
@@ -41,7 +41,7 @@ namespace MongoDB.Bson.Serialization
         /// <param name="classMap">The class map.</param>
         /// <param name="memberInfo">The member info (null if none).</param>
         /// <param name="delegate">The delegate.</param>
-        public BsonCreatorMap(BsonClassMap classMap, MemberInfo memberInfo, Delegate @delegate)
+        public BsonCreatorMap(BsonClassMap classMap, MemberInfo? memberInfo, Delegate @delegate)
         {
             if (classMap == null)
             {
@@ -96,7 +96,7 @@ namespace MongoDB.Bson.Serialization
         /// <summary>
         /// Gets the member info (null if none).
         /// </summary>
-        public MemberInfo MemberInfo
+        public MemberInfo? MemberInfo
         {
             get { return _memberInfo; }
         }
@@ -125,7 +125,7 @@ namespace MongoDB.Bson.Serialization
                 var allMemberMaps = _classMap.AllMemberMaps;
 
                 var elementNames = new List<string>();
-                var defaultValues = new Dictionary<string, object>();
+                var defaultValues = new Dictionary<string, object?>();
 
                 var expectedArgumentsCount = GetExpectedArgumentsCount();
                 if (_arguments != null)
@@ -240,7 +240,7 @@ namespace MongoDB.Bson.Serialization
             return this;
         }
 
-        internal object CreateInstance(Dictionary<string, object> values)
+        internal object CreateInstance(Dictionary<string, object?> values)
         {
             var arguments = new List<object>();
 

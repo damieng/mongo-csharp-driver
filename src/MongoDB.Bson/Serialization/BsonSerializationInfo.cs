@@ -110,7 +110,7 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         /// <param name="value">The value.</param>
         /// <returns>A deserialized value.</returns>
-        public object DeserializeValue(BsonValue value)
+        public object? DeserializeValue(BsonValue value)
         {
             var tempDocument = new BsonDocument("value", value);
             using (var reader = new BsonDocumentReader(tempDocument))

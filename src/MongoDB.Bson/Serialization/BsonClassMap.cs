@@ -111,9 +111,9 @@ namespace MongoDB.Bson.Serialization
         /// <summary>
         /// Gets the base class map.
         /// </summary>
-        public BsonClassMap BaseClassMap
+        public BsonClassMap? BaseClassMap
         {
-            get { return _baseClassMap!; }
+            get { return _baseClassMap; }
         }
 
         /// <summary>
@@ -167,9 +167,9 @@ namespace MongoDB.Bson.Serialization
         /// <summary>
         /// Gets the member map of the member used to hold extra elements.
         /// </summary>
-        public BsonMemberMap ExtraElementsMemberMap
+        public BsonMemberMap? ExtraElementsMemberMap
         {
-            get { return _extraElementsMemberMap!; }
+            get { return _extraElementsMemberMap; }
         }
 
         /// <summary>
@@ -191,9 +191,9 @@ namespace MongoDB.Bson.Serialization
         /// <summary>
         /// Gets the Id member map (null if none).
         /// </summary>
-        public BsonMemberMap IdMemberMap
+        public BsonMemberMap? IdMemberMap
         {
-            get { return _idMemberMap!; }
+            get { return _idMemberMap; }
         }
 
         /// <summary>
@@ -597,7 +597,7 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         /// <param name="memberName">The member name.</param>
         /// <returns>The member map (or null if the member was not found).</returns>
-        public BsonMemberMap GetMemberMap(string memberName)
+        public BsonMemberMap? GetMemberMap(string memberName)
         {
             if (memberName == null)
             {
@@ -605,15 +605,15 @@ namespace MongoDB.Bson.Serialization
             }
 
             // can be called whether frozen or not
-            return _declaredMemberMaps.Find(m => m.MemberName == memberName)!;
+            return _declaredMemberMaps.Find(m => m.MemberName == memberName);
         }
 
         /// <summary>
         /// Gets the member map for a BSON element.
         /// </summary>
         /// <param name="elementName">The name of the element.</param>
-        /// <returns>The member map.</returns>
-        public BsonMemberMap GetMemberMapForElement(string elementName)
+        /// <returns>The member map (or null if there is no member map for the element).</returns>
+        public BsonMemberMap? GetMemberMapForElement(string elementName)
         {
             if (elementName == null)
             {
@@ -624,7 +624,7 @@ namespace MongoDB.Bson.Serialization
             int memberIndex;
             if (!_elementTrie.TryGetValue(elementName, out memberIndex))
             {
-                return null!;
+                return null;
             }
             var memberMap = _allMemberMaps[memberIndex];
             return memberMap;
@@ -680,7 +680,7 @@ namespace MongoDB.Bson.Serialization
             }
 
             if (_frozen) { ThrowFrozenException(); }
-            var creatorMap = new BsonCreatorMap(this, null!, @delegate);
+            var creatorMap = new BsonCreatorMap(this, null, @delegate);
             _creatorMaps.Add(creatorMap);
             return creatorMap;
         }
@@ -922,12 +922,12 @@ namespace MongoDB.Bson.Serialization
             if (_frozen) { ThrowFrozenException(); }
 
             _creatorMaps.Clear();
-            _creator = null!;
+            _creator = null;
             _declaredMemberMaps = new List<BsonMemberMap>();
             _discriminator = BsonUtils.GetFriendlyTypeName(_classType);
             _discriminatorIsRequired = false;
-            _extraElementsMemberMap = null!;
-            _idMemberMap = null!;
+            _extraElementsMemberMap = null;
+            _idMemberMap = null;
             _ignoreExtraElements = true; // TODO: should this really be false?
             _ignoreExtraElementsIsInherited = false;
             _isRootClass = false;
@@ -1027,7 +1027,7 @@ namespace MongoDB.Bson.Serialization
         /// Sets the Id member.
         /// </summary>
         /// <param name="memberMap">The Id member (null if none).</param>
-        public void SetIdMember(BsonMemberMap memberMap)
+        public void SetIdMember(BsonMemberMap? memberMap)
         {
             if (memberMap != null)
             {
@@ -1036,7 +1036,7 @@ namespace MongoDB.Bson.Serialization
 
             if (_frozen) { ThrowFrozenException(); }
 
-            _idMemberMap = memberMap!;
+            _idMemberMap = memberMap;
         }
 
         /// <summary>
@@ -1149,11 +1149,11 @@ namespace MongoDB.Bson.Serialization
                 _declaredMemberMaps.Remove(memberMap);
                 if (_idMemberMap == memberMap)
                 {
-                    _idMemberMap = null!;
+                    _idMemberMap = null;
                 }
                 if (_extraElementsMemberMap == memberMap)
                 {
-                    _extraElementsMemberMap = null!;
+                    _extraElementsMemberMap = null;
                 }
             }
         }
@@ -1326,7 +1326,7 @@ namespace MongoDB.Bson.Serialization
             return _creator;
         }
 
-        private Func<object, bool> GetShouldSerializeMethod(MemberInfo memberInfo)
+        private Func<object, bool>? GetShouldSerializeMethod(MemberInfo memberInfo)
         {
             var shouldSerializeMethodName = "ShouldSerialize" + memberInfo.Name;
             var shouldSerializeMethodInfo = _classType.GetTypeInfo().GetMethod(shouldSerializeMethodName, new Type[] { });
@@ -1341,7 +1341,7 @@ namespace MongoDB.Bson.Serialization
             }
             else
             {
-                return null!;
+                return null;
             }
         }
 
@@ -1421,7 +1421,7 @@ namespace MongoDB.Bson.Serialization
         /// <typeparam name="TMember">The member type.</typeparam>
         /// <param name="memberLambda">A lambda expression specifying the member.</param>
         /// <returns>The member map.</returns>
-        public BsonMemberMap GetMemberMap<TMember>(Expression<Func<TClass, TMember>> memberLambda)
+        public BsonMemberMap? GetMemberMap<TMember>(Expression<Func<TClass, TMember>> memberLambda)
         {
             var memberName = GetMemberNameFromLambda(memberLambda);
             return GetMemberMap(memberName);

@@ -51,7 +51,7 @@ namespace MongoDB.Bson.Serialization
         /// </summary>
         /// <param name="typeName">The type name.</param>
         /// <returns>The type if type type name can be resolved; otherwise, null.</returns>
-        public static Type GetActualType(string typeName)
+        public static Type? GetActualType(string typeName)
         {
             var type = Type.GetType(typeName);
             if (type != null)
@@ -93,7 +93,7 @@ namespace MongoDB.Bson.Serialization
                 }
             }
 
-            return null!;
+            return null;
         }
 
         /// <summary>

@@ -14,6 +14,7 @@
  */
 
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 namespace MongoDB.Bson.Serialization
 {
     /// <summary>
@@ -27,6 +28,6 @@ namespace MongoDB.Bson.Serialization
         /// <param name="memberName">Name of the member.</param>
         /// <param name="serializationInfo">The serialization information.</param>
         /// <returns><c>true</c> if the serialization info exists; otherwise <c>false</c>.</returns>
-        bool TryGetMemberSerializationInfo(string memberName, out BsonSerializationInfo serializationInfo);
+        bool TryGetMemberSerializationInfo(string memberName, [NotNullWhen(true)] out BsonSerializationInfo? serializationInfo);
     }
 }

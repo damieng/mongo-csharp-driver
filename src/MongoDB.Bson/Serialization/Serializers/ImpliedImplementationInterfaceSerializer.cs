@@ -14,6 +14,7 @@
  */
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using MongoDB.Bson.Serialization.Options;
 
@@ -241,7 +242,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <returns>
         ///   <c>true</c> if the serialization info exists; otherwise <c>false</c>.
         /// </returns>
-        public bool TryGetItemSerializationInfo(out BsonSerializationInfo serializationInfo)
+        public bool TryGetItemSerializationInfo([NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             var arraySerializer = _lazyImplementationSerializer.Value as IBsonArraySerializer;
             if (arraySerializer != null)
@@ -249,7 +250,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 return arraySerializer.TryGetItemSerializationInfo(out serializationInfo);
             }
 
-            serializationInfo = null!;
+            serializationInfo = null;
             return false;
         }
 
@@ -261,7 +262,7 @@ namespace MongoDB.Bson.Serialization.Serializers
         /// <returns>
         ///   <c>true</c> if the serialization info exists; otherwise <c>false</c>.
         /// </returns>
-        public bool TryGetMemberSerializationInfo(string memberName, out BsonSerializationInfo serializationInfo)
+        public bool TryGetMemberSerializationInfo(string memberName, [NotNullWhen(true)] out BsonSerializationInfo? serializationInfo)
         {
             var documentSerializer = _lazyImplementationSerializer.Value as IBsonDocumentSerializer;
             if (documentSerializer != null)
@@ -269,7 +270,7 @@ namespace MongoDB.Bson.Serialization.Serializers
                 return documentSerializer.TryGetMemberSerializationInfo(memberName, out serializationInfo);
             }
 
-            serializationInfo = null!;
+            serializationInfo = null;
             return false;
         }
 

@@ -78,9 +78,9 @@ namespace MongoDB.Bson.IO
         /// <summary>
         /// Gets the current name.
         /// </summary>
-        protected string CurrentName
+        protected string? CurrentName
         {
-            get { return _currentName!; }
+            get { return _currentName; }
             set { _currentName = value; }
         }
 
